@@ -18,13 +18,16 @@
       /* v9 스낵 과금 — 가장 궁금한 한 장만 먼저. 본편·입문 결제 시 전액 차감 */
       snack: { price: 990 },
       products: {
-        reunion: { was: 39800, price: 29900, chapters: 12 },
-        destiny: { was: 34800, price: 24900, chapters: 10 },
-        love:    { was: 34800, price: 24900, chapters: 10 },
-        newyear: { was: 29800, price: 19900, chapters: 12 },
-        match:   { was: 29800, price: 19900, chapters: 10 }
+        wealth:  { was: 29900, price: 4900, chapters: 12 },
+        love:    { was: 29900, price: 4900, chapters: 10 },
+        match:   { was: 29900, price: 4900, chapters: 10 },
+        newyear: { was: 29900, price: 4900, chapters: 12 },
+        reunion: { was: 29900, price: 4900, chapters: 12 },
+        destiny: { was: 29900, price: 4900, chapters: 10 }
       },
-      addQuestions: { count: 3, price: 4900 }
+      addQuestions: { count: 3, price: 990 },
+      /* v13 — 사주 맞춤 부적 (결과지 안에서 따로 판다) */
+      talisman: { price: 1990 }
     },
     /* 오프라인 상담 시중 통상 가격대 — 막대 길이 계산에만 쓴다 */
     ANCHORS: [
@@ -48,8 +51,8 @@
      --------------------------------------------------------- */
   var STATE = {
     view: 'home',
-    lpKey: 'reunion',
-    menu: 'reunion',
+    lpKey: 'wealth',
+    menu: 'wealth',
     name: '',
     gender: 'f', genderSet: false,
     y: null, m: null, d: null, birthRaw: '',
@@ -281,6 +284,8 @@
   }
   function show(view) {
     if (view !== 'chat') chatStop();
+    var dockHost0 = $('#result-dock');
+    if (dockHost0 && view !== 'result') dockHost0.innerHTML = '';
     var tt = $('#toast'); if (tt) tt.classList.remove('is-on');
     $$('.view').forEach(function (v) { v.classList.toggle('is-active', v.getAttribute('data-view') === view); });
     window.scrollTo(0, 0);
@@ -321,7 +326,7 @@
     if (h.indexOf('#share=') === 0) return { v: 'share' };
     if (inviteParam()) return { v: 'invite' };
     if (h === '#/invite') return { v: 'invite' };
-    var m = h.match(/^#\/(reunion|destiny|love|newyear|match)$/);
+    var m = h.match(/^#\/(wealth|reunion|destiny|love|newyear|match)$/);
     if (m) return { v: 'lp', k: m[1] };
     if (h === '#/daily') return { v: 'daily' };
     if (h === '#/mine') return { v: 'mine' };
@@ -350,8 +355,8 @@
   }
   /* 홈 첫 화면 — 선생 네 명을 타로 카드처럼 부채꼴로 펼친다 (v12.2)
      슬롯 0 왼쪽 끝(−12°) · 1 안쪽 왼쪽(−4°) · 2 앞(활성, +4°) · 3 오른쪽 끝(+12°) */
-  var FAN_KEYS = ['reunion', 'destiny', 'match', 'newyear'];
-  var FAN_TAG = { reunion: '재회운', destiny: '인연운', match: '궁합', newyear: '신년운세' };
+  var FAN_KEYS = ['wealth', 'love', 'match', 'newyear'];
+  var FAN_TAG = { wealth: '재물운', love: '연애운', match: '궁합', newyear: '신년운세' };
   var FAN_ACTIVE = 0;
 
   function fanSlot(idx, active) { return ((idx - active) % 4 + 4 + 2) % 4; }
@@ -366,7 +371,8 @@
       '<span class="fan-in">' +
       '<img class="fan-art" src="' + ex.hero + '" alt="" ' + (on ? 'fetchpriority="high"' : 'loading="lazy"') +
       ' style="object-position:' + (ex.heroPos || '50% 6%') + '">' +
-      '<span class="fan-cap"><i>' + esc(FAN_TAG[key] || C.PRODUCTS[key].name) + '</i><b>' + esc(ex.name) + '</b></span>' +
+      '<span class="fan-cap"><i>' + esc(FAN_TAG[key] || C.PRODUCTS[key].name) + '</i><b>' + esc(ex.name) + '</b>' +
+      '<em class="fan-price">한 장 ' + won(CONFIG.PRICING.snack.price) + '</em></span>' +
       '</span></button>';
   }
 
@@ -380,9 +386,10 @@
     return '<section class="fan-wrap" aria-label="네 선생">' +
       '<div class="fan" id="home-fan">' + FAN_KEYS.map(function (k, i) { return fanCard(k, i); }).join('') + '</div>' +
       '<div class="fan-tabs" role="tablist" aria-label="선생 선택">' + tabs + '</div>' +
-      '<p class="fan-ask">오늘은 어떤 선생님께 들어볼까요?</p>' +
-      '<div class="fan-cta"><button type="button" class="cta cta-main" data-start="reunion" id="fan-start">선생님 카드 뽑기</button>' +
-      '<p class="fan-cta-note">생년월일만 넣으면 바로 열려요</p></div>' +
+      '<p class="fan-ask">궁금한 것 하나만 고르세요</p>' +
+      '<div class="fan-cta"><button type="button" class="cta cta-main" data-start="wealth" id="fan-start">' +
+      esc(C.expertFor('wealth').name) + ' · ' + won(CONFIG.PRICING.snack.price) + '에 한 장 뽑기</button>' +
+      '<p class="fan-price-line">직답 ' + won(CONFIG.PRICING.intro.price) + ' · 전체 ' + won(P.wealth.price) + ' · 먼저 낸 돈은 전액 차감</p></div>' +
       '</section>';
   }
 
@@ -415,7 +422,10 @@
         t.classList.toggle('is-on', on);
         t.setAttribute('aria-selected', on ? 'true' : 'false');
       });
-      if (startBtn) startBtn.setAttribute('data-start', FAN_KEYS[FAN_ACTIVE]);
+      if (startBtn) {
+        startBtn.setAttribute('data-start', FAN_KEYS[FAN_ACTIVE]);
+        startBtn.innerHTML = esc(C.expertFor(FAN_KEYS[FAN_ACTIVE]).name) + ' · ' + won(CONFIG.PRICING.snack.price) + '에 한 장 뽑기';
+      }
     }
     function setActive(key) {
       var i = idxOf(key);
@@ -525,7 +535,7 @@
       '<span class="pcard-body"><b>' + esc(p.name) + '</b>' +
       '<em>' + esc(p.h1) + '</em>' +
       '<i class="pcard-ex">' + esc(C.expertFor(key).name) + ' · ' + esc(C.expertFor(key).title) + '</i>' +
-      '<span class="pcard-meta"><u>본편 ' + won(pr.price) + '</u></span>' +
+      '<span class="pcard-meta"><u>한 장 ' + won(CONFIG.PRICING.snack.price) + '</u><u class="pm-total">전체 ' + won(pr.price) + '</u></span>' +
       '</span></button>';
   }
 
@@ -543,9 +553,8 @@
 
     html += '<section class="block" id="menu"><div class="block-head"><h2>무엇이 궁금하십니까</h2>' +
       '<p>네 분야 중 하나만 고르십시오. 다 보면 머리가 아픕니다.</p></div>' +
-      '<div class="pcard-list">' + productCard('reunion') + productCard('destiny') + '</div>' +
-      '<div class="pcard-list pcard-sub">' + productCard('match') + productCard('newyear') + '</div>' +
-      '<p class="block-note">첫 네 장은 그냥 보여 드려요 · 이어서는 한 장 990원부터</p>' +
+      '<div class="pcard-list">' + FAN_KEYS.map(function (k) { return productCard(k); }).join('') + '</div>' +
+      '<p class="block-note">첫 네 장은 그냥 보여 드려요 · 한 장 ' + won(CONFIG.PRICING.snack.price) + ', 전체 ' + won(P.wealth.price) + '</p>' +
       '</section>';
 
     html += '<section class="block"><div class="block-head"><h2>사주서당이 다른 이유</h2></div><ul class="why">' +
@@ -555,13 +564,9 @@
       '<li><span class="why-no">04</span><h4>만세력은 같은 엔진, 해석은 우리 것</h4><p>절기·음력·윤달까지 직접 계산합니다.</p></li>' +
       '</ul></section>';
 
-    html += '<section class="block"><div class="block-head"><h2>가격은 이렇습니다</h2><p>구독 아닙니다. 한 번 보고 끝.</p></div>' +
-      anchorBars(null) +
-      '<details class="fold"><summary><span>자주 묻는 질문</span><i>3</i></summary><ul class="faq">' +
-      '<li><b>정말 맞습니까?</b><p>동양 사주명리학의 원리(천간·지지·오행·대운)로 계산하고, 그 계산을 문장으로 옮깁니다. 미래를 단정하지 않고, 시기와 조건을 짚습니다.</p></li>' +
-      '<li><b>결제 후 바로 볼 수 있습니까?</b><p>지금은 결제 연동 준비 중입니다. 첫 네 장은 그냥 보여 드리고, 이어지는 장은 결제 없이 미리 열어 볼 수 있습니다.</p></li>' +
-      '<li><b>개인정보는 어떻게 씁니까?</b><p>이름·생년월일은 사주를 세우는 데만 씁니다. 공유 링크에는 이름도 생년월일도 들어가지 않습니다.</p></li>' +
-      '</ul></details></section>';
+    html += '<section class="block"><p class="home-price-line">한 장 ' + won(CONFIG.PRICING.snack.price) +
+      ' · 직답 ' + won(CONFIG.PRICING.intro.price) + ' · 전체 ' + won(P.wealth.price) + '<br>' +
+      '<span>첫 네 장은 그냥 보여 드려요. 먼저 낸 돈은 전체 값에서 전액 차감됩니다.</span></p></section>';
 
     html += footHtml();
     host.innerHTML = html;
@@ -1231,14 +1236,18 @@
         '<p class="ch-sub">' + esc(ch.sub) + '</p><div class="ch-body">' + parts[0] +
         (more ? '<details class="ch-more"><summary>더 읽기</summary>' + more + '</details>' : '') +
         '</div></article>';
+      html += freeNextCta(c, ch.no);
     });
     html += '</div>';
 
-    /* v9 — 무료 4장 끝, 페이월 직전: 내 수호 부적 뒤집기 */
-    html += C.util.amuletZone(c);
+    /* v13 — 무료 4장 끝: 사주 맞춤 부적 (1,990원 · 잠금) */
+    html += talismanZone(c);
 
     /* 05장부터 — 스낵/입문/본편 상태에 따라 갈린다 */
     html += '<div id="paid-zone">' + paidZone(c) + '</div>';
+
+    /* 다른 선생님은 뭐라 할까? */
+    html += othersZone(c);
 
     /* 공유 */
     html += shareZone(c);
@@ -1251,8 +1260,53 @@
     html += '</div>';
 
     host.innerHTML = html;
+    var dockHost = $('#result-dock');
+    if (dockHost) dockHost.innerHTML = resultDock(c);
     anim();
     setTimeout(function () { drawCardPreview(true); }, 120);
+    setTimeout(function () { bindDock(); }, 60);
+  }
+
+  /* 카드 CTA가 화면 밖으로 나가면 아래에 얇은 결제 바를 띄운다 */
+  function resultDock(c) {
+    if (isOpen(c, 'full')) return '';
+    var in1 = '';
+    if (isOpen(c, 'intro')) in1 = '<button type="button" class="cta cta-main cta-sm" data-unlock>남은 풀이 전체 · ' + won(fullPriceOf(c)) + '</button>';
+    else if (isOpen(c, 'snack')) in1 = '<button type="button" class="cta cta-main cta-sm" data-intro>' + won(introPriceOf(c)) + '만 더 내고 직답</button>' +
+      '<button type="button" class="cta cta-sub cta-sm" data-unlock>전체 · ' + won(fullPriceOf(c)) + '</button>';
+    else in1 = '<button type="button" class="cta cta-main cta-sm" data-intro>직답 듣기 · ' + won(CONFIG.PRICING.intro.price) + '</button>' +
+      '<button type="button" class="cta cta-sub cta-sm" data-snack>한 장 · ' + won(CONFIG.PRICING.snack.price) + '</button>';
+    return '<div class="res-dock" id="res-dock"><div class="rd-in">' + in1 + '</div></div>';
+  }
+  function bindDock() {
+    var dock = $('#res-dock'), target = $('#res-card .rc-acts');
+    if (!dock || !target) return;
+    if (!('IntersectionObserver' in window)) { dock.classList.add('is-on'); return; }
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { dock.classList.toggle('is-on', !e.isIntersecting); });
+    }, { rootMargin: '0px 0px -10% 0px', threshold: 0.01 });
+    io.observe(target);
+  }
+
+  /* 무료장 끝마다 그 가격대 버튼으로 자연스럽게 잇는다 (990 → 1,990 → 4,900) */
+  function freeNextCta(c, no) {
+    if (isOpen(c, 'full') || isOpen(c, 'intro')) return '';
+    if (no === 1 && !isOpen(c, 'snack')) {
+      return '<div class="free-next"><p class="fn-pitch">“' + esc(pitchOf(c, 's')) + '”</p>' +
+        '<button type="button" class="cta cta-main cta-sm" data-snack>가장 궁금한 한 장 보기 · ' + won(CONFIG.PRICING.snack.price) + '</button>' +
+        '<p class="fn-note">한 장만 먼저. 먼저 낸 돈은 전액 차감돼요</p></div>';
+    }
+    if (no === 2 && !isOpen(c, 'snack')) {
+      return '<div class="free-next"><p class="fn-pitch">“' + esc(pitchOf(c, 'i')) + '”</p>' +
+        '<button type="button" class="cta cta-main cta-sm" data-intro>내 질문에 직답 듣기 · ' + won(CONFIG.PRICING.intro.price) + '</button>' +
+        '<p class="fn-note">질문 하나에 한 줄로 답해 드려요</p></div>';
+    }
+    if (no === 3) {
+      return '<div class="free-next"><p class="fn-pitch">“' + esc(pitchOf(c, 'f')) + '”</p>' +
+        '<button type="button" class="cta cta-sub cta-sm" data-unlock>전체 풀이 열기 · ' + won(fullPriceOf(c)) + '</button>' +
+        '<p class="fn-note">첫 네 장 뒤 남은 ' + (c.nCh - CONFIG.PRICING.freeChapters) + '장 전부</p></div>';
+    }
+    return '';
   }
 
   function lackComment(c) {
@@ -1304,12 +1358,26 @@
   /* 결과 카드 아래 결제 유도 — 기존 버튼(data-intro·data-snack·data-unlock)에 그대로 연결
      v12.2 — 첫 화면에는 1,990원(직답)이 주인공, 990원(한 장)은 보조. 본편 가격은 이 화면에 노출하지 않는다 */
   var SNACK_LINE = {
+    wealth: '돈 새는 구멍, 한 장으로',
+    love: '그 사람 속마음, 한 장으로',
+    match: '둘이 부딪히는 지점, 한 장으로',
+    newyear: '올해 터지는 달, 한 장으로',
     reunion: '그 사람 속마음, 한 장으로',
-    destiny: '인연이 오는 달, 한 장으로',
-    love: '그 사람 본심, 한 장으로',
-    newyear: '가장 좋은 달, 한 장으로',
-    match: '부딪히는 지점, 한 장으로'
+    destiny: '인연이 오는 달, 한 장으로'
   };
+  /* 캐릭터별 구매 유도 한 마디 — 무료장 끝과 카드에서 같은 말을 쓴다 */
+  var PITCH = {
+    wealth: { s: '그 구멍이 어딘지, 한 장으로 짚어 드리리다.', i: '올해 그 결정, 돈이 되는지 직접 물어보시오.', f: '돈 들어오는 달과 막아야 할 달까지, 끝까지 보시오.' },
+    love: { s: '그 사람도 같은 마음인지, 한 장으로 확인해요.', i: '궁금한 거 하나만 골라요. 바로 답해 드릴게요.', f: '언제, 어떻게 다가가야 하는지까지 다 알려 드릴게요.' },
+    match: { s: '그래서 계속 만나도 되는지, 한 장으로 봐줄게.', i: '궁금한 거 하나만 물어봐. 바로 말해줄게.', f: '둘의 1년치 다 봐줄게. 싸우는 달까지.' },
+    newyear: { s: '몇 월에 움직여야 하는지, 한 장으로 봐요.', i: '올해 결정 하나, 직접 물어봐요.', f: '열두 달 흐름을 달마다 짚어 드릴게요.' },
+    reunion: { s: '그 사람 속마음, 한 장으로 집어 드리겠습니다.', i: '물어보실 것 하나만 적으십시오.', f: '문이 열리는 달까지 전부 짚겠습니다.' },
+    destiny: { s: '인연이 오는 달, 한 장으로 보여 드리겠습니다.', i: '궁금한 것 하나만 적으십시오.', f: '열두 달의 문을 전부 짚겠습니다.' }
+  };
+  function pitchOf(c, which) {
+    var p = PITCH[c.menu] || PITCH.wealth;
+    return p[which] || p.s;
+  }
   function cardCta(c) {
     var full = isOpen(c, 'full'), intro = isOpen(c, 'intro'), snack = isOpen(c, 'snack');
     var ip = introPriceOf(c), sp = CONFIG.PRICING.snack.price;
@@ -1325,7 +1393,8 @@
         '<small>이미 낸 ' + won(sp) + '은 차감됩니다</small></button>';
     }
     return '<button type="button" class="cta cta-main rc-main" data-intro>내 질문에 직답 듣기 · ' + won(ip) + '</button>' +
-      '<button type="button" class="cta cta-sub rc-sub" data-snack>' + (SNACK_LINE[c.menu] || '가장 궁금한 한 장') + ' · ' + won(sp) + '</button>';
+      '<button type="button" class="cta cta-sub rc-sub" data-snack>' + (SNACK_LINE[c.menu] || '가장 궁금한 한 장') + ' · ' + won(sp) + '</button>' +
+      '<p class="rc-pitch">“' + esc(pitchOf(c, 's')) + '”</p>';
   }
 
   function resultCard(c) {
@@ -1333,11 +1402,13 @@
     var kw = C.util.keyTags(c);
     var art = ex.hero || c.prod.motif;
     var hourTxt = c.sj.pillars[3].s === null ? '시간 모름' : hourLabel(STATE.hour);
+    var f = cl.fun;
     return '<section class="res-card" id="res-card">' +
       '<div class="rc-art">' +
       '<img src="' + art + '" alt="" style="object-position:' + (ex.heroPos || '50% 20%') + '">' +
       '<span class="rc-prod">' + esc(c.prod.name) + '</span>' +
-      '<span class="rc-seal">書</span>' +
+      '<span class="rc-seal">' + esc(ex.seal || '書') + '</span>' +
+      '<span class="rc-teacher">' + esc(ex.name) + '</span>' +
       '</div>' +
       '<div class="rc-body">' +
       '<div class="rc-id"><b>' + esc(c.name) + '</b>' +
@@ -1346,11 +1417,19 @@
       '<p class="rc-kicker">' + esc(ex.name) + ' · ' + esc(ex.field) + '</p>' +
       '<h1 class="rc-h">' + esc(cl.title) + '</h1>' +
       '<p class="rc-line">' + esc(cl.line) + '</p>' +
-      '<p class="rc-el"><span>' + esc(cl.key) + ' 일주</span>' + esc(cl.el) + '</p>' +
+      '<p class="rc-punch"><span class="rp-who">' + esc(ex.name) + '</span>' + esc(cl.punch) + '</p>' +
+      '<div class="rc-fun"><div class="rf-top"><span>' + esc(f.label) + '</span><b>' + f.value + '<i>/100</i></b></div>' +
+      '<div class="rf-bar"><i style="width:' + f.value + '%"></i></div>' +
+      '<div class="rf-cap">' + esc(f.cap) + '</div></div>' +
       '<div class="rc-kw">' + kw.map(function (x, i) { return '<span><i>' + (i + 1) + '</i>' + esc(x) + '</span>'; }).join('') + '</div>' +
+      '<p class="rc-tip"><span>福</span>' + esc(cl.tip) + '</p>' +
+      '<p class="rc-el"><span>' + esc(cl.key) + ' 일주 · ' + esc(cl.img) + '</span>' + esc(cl.el) + '</p>' +
       '<div class="rc-acts">' + cardCta(c) + '</div>' +
-      '<button type="button" class="rc-free" data-rc-free>먼저 보여 드리는 장부터 읽어 보기 ↓</button>' +
-      '<p class="rc-note">먼저 낸 돈은 본편에서 전액 차감돼요.</p>' +
+      '<div class="rc-share-row">' +
+      '<button type="button" class="rc-share" data-card-share><span>자랑하기 · 카드 저장</span></button>' +
+      '</div>' +
+      '<button type="button" class="rc-free" data-rc-free>여기까지는 그냥 보여 드려요 ↓</button>' +
+      '<p class="rc-note">먼저 낸 돈은 전체 풀이(' + won(P[c.menu].price) + ')에서 전액 차감돼요.</p>' +
       '</div></section>';
   }
 
@@ -1669,6 +1748,200 @@
     return h;
   }
 
+  /* ---------------------------------------------------------
+     v13 — 사주 맞춤 부적: 괴황지 + 주사 붓글씨, 잠금/해제
+     --------------------------------------------------------- */
+  var TAL = {
+    wealth: {
+      names: [['招財進寶', '초재진보부'], ['財數大吉', '재수대길부']], motif: 'coin',
+      cap: '엽전과 재물 길상 문양을 넣어 돈이 들어오는 문을 여는 부적'
+    },
+    love: {
+      names: [['因緣成就', '인연성취부'], ['桃花合心', '도화합심부']], motif: 'knot',
+      cap: '쌍희와 연결 매듭을 넣어 마음이 닿게 하는 부적'
+    },
+    match: {
+      names: [['男女和合', '남녀화합부'], ['琴瑟和鳴', '금슬화명부']], motif: 'yinyang',
+      cap: '음양 조화와 이음 문양을 넣어 두 사람이 부딪히지 않게 하는 부적'
+    },
+    newyear: {
+      names: [['萬事亨通', '만사형통부'], ['所望成就', '소망성취부']], motif: 'chilseong',
+      cap: '삼재 액막이와 칠성을 넣어 한 해의 문을 여는 부적'
+    },
+    reunion: {
+      names: [['再會成就', '재회성취부'], ['因緣再續', '인연재속부']], motif: 'knot',
+      cap: '끊긴 인연을 잇는 부적'
+    },
+    destiny: {
+      names: [['良緣到來', '양연도래부'], ['百年偕老', '백년해로부']], motif: 'knot',
+      cap: '오는 사람을 알아보게 하는 부적'
+    }
+  };
+  var EL_TAL = { mok: '生氣木旺', hwa: '光明火旺', to: '安泰土旺', geum: '堅固金旺', su: '智慧水旺' };
+  function talOf(c) {
+    var m = TAL[c.menu] || TAL.wealth;
+    var s = (c.seed >>> 0);
+    var pick = m.names[s % m.names.length];
+    return {
+      main: pick[0],
+      ko: pick[1],
+      label: pick[1],
+      first: pick[0].charAt(0),
+      el: EL_TAL[c.pro.lack || c.lack] || '安泰土旺',
+      elHan: E.EL_HAN[c.lack] || '土',
+      elKo: E.EL_KO[c.lack],
+      yongHan: E.EL_HAN[c.pro.yongsin.el] || '土',
+      yongKo: E.EL_KO[c.pro.yongsin.el],
+      ju: c.sjWord + '日柱',
+      motif: m.motif, cap: m.cap,
+      name: c.name,
+      date: (function () { var d = new Date(); return d.getFullYear() + '.' + pad2(d.getMonth() + 1) + '.' + pad2(d.getDate()); })()
+    };
+  }
+
+  /* 부적 문양 — 종목별 */
+  function talMotif(kind, x, y, s) {
+    var R = '#B91C1C';
+    if (kind === 'coin') {
+      return '<g transform="translate(' + x + ',' + y + ') scale(' + s + ')" fill="none" stroke="' + R + '" stroke-width="3.4">' +
+        '<circle r="17"/><rect x="-6" y="-6" width="12" height="12"/>' +
+        '<circle cx="0" cy="30" r="12" stroke-width="2.6"/><rect x="-4" y="26" width="8" height="8" stroke-width="2.2"/></g>';
+    }
+    if (kind === 'knot') {
+      /* 매듭 — 고리 두 개가 겹친 모양 + 아래 술 */
+      return '<g transform="translate(' + x + ',' + y + ') scale(' + s + ')" fill="none" stroke="' + R + '" stroke-width="3.2" stroke-linecap="round">' +
+        '<circle cx="-8" cy="-2" r="11"/><circle cx="8" cy="-2" r="11"/>' +
+        '<path d="M0-13v-9"/>' +
+        '<path d="M-7 12v12M0 13v15M7 12v12" stroke-width="2.6"/></g>';
+    }
+    if (kind === 'yinyang') {
+      return '<g transform="translate(' + x + ',' + y + ') scale(' + s + ')" fill="none" stroke="' + R + '" stroke-width="3.2">' +
+        '<circle r="19"/><path d="M0-19a9.5 9.5 0 0 1 0 19 9.5 9.5 0 0 0 0 19"/></g>';
+    }
+    /* 칠성 · 액막이 */
+    return '<g transform="translate(' + x + ',' + y + ') scale(' + s + ')" fill="none" stroke="' + R + '" stroke-width="3">' +
+      '<path d="M-18 12h10v-8h10v-8h10v8h10v-8h10" stroke-width="3.2"/>' +
+      '<circle cx="-18" cy="-14" r="2.6" fill="' + R + '" stroke="none"/><circle cx="2" cy="-20" r="2.6" fill="' + R + '" stroke="none"/>' +
+      '<circle cx="22" cy="-14" r="2.6" fill="' + R + '" stroke="none"/></g>';
+  }
+
+  /* 부적 SVG — 괴황지(치자물 든 한지) + 경면주사 붓획 */
+  function talSvg(a, on) {
+    var R = '#B91C1C', RD = '#9A1717';
+    var chars = a.main.split('');
+    var ju = a.ju.replace(/\s/g, '').split('');
+    var el = a.el.replace(/\s/g, '').split('');
+    var G = on ? '' : ' filter="url(#tal-blur)" opacity=".42"';
+    var h = '';
+    h += '<svg class="tal-svg" viewBox="0 0 300 420" role="img" aria-label="' + esc(a.ko + ' ' + a.main) + '">';
+    h += '<defs>' +
+      '<linearGradient id="talPaper" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#F7E7B4"/><stop offset=".45" stop-color="#F0DC9E"/><stop offset="1" stop-color="#E3C783"/></linearGradient>' +
+      '<filter id="talFiber" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="4" seed="11" result="n"/>' +
+      '<feColorMatrix in="n" type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".16"/></feComponentTransfer></filter>' +
+      '<filter id="talInk" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="5" result="t"/>' +
+      '<feDisplacementMap in="SourceGraphic" in2="t" scale="1.7" xChannelSelector="R" yChannelSelector="G"/></filter>' +
+      '<filter id="talBlur"><feGaussianBlur stdDeviation="2.6"/></filter>' +
+      '<linearGradient id="talBand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C81E1E"/><stop offset="1" stop-color="#8E1212"/></linearGradient>' +
+      '</defs>';
+    /* 종이 */
+    h += '<rect x="0" y="0" width="300" height="420" fill="url(#talPaper)"/>';
+    h += '<rect x="0" y="0" width="300" height="420" filter="url(#talFiber)" opacity=".55"/>';
+    h += '<g stroke="#B98A3C" fill="none" opacity=".55"><path d="M0 7h300M0 413h300M7 0v420M293 0v420" stroke-width="2.2"/></g>';
+    h += '<g stroke="#A9712E" fill="none" opacity=".55"><path d="M10 14h280M10 406h280M14 10v400M286 10v400" stroke-width="1"/></g>';
+
+    /* 勅令 */
+    h += '<g filter="url(#talInk)"><text x="150" y="52" text-anchor="middle" font-family="Nanum Myeongjo,serif" font-size="30" font-weight="700" fill="' + R + '" letter-spacing="6">勅 令</text></g>';
+    h += '<g stroke="' + R + '" opacity=".75" stroke-width="2.4" filter="url(#talInk)"><path d="M92 62h116"/></g>';
+
+    /* 북두칠성 */
+    var sx = 96, sy = 82, pts = [[0,0],[16,7],[32,12],[50,8],[64,20],[80,26],[96,17]];
+    h += '<g filter="url(#talInk)">';
+    for (var i = 0; i < pts.length; i++) {
+      if (i < pts.length - 1) h += '<line x1="' + (sx + pts[i][0]) + '" y1="' + (sy + pts[i][1]) + '" x2="' + (sx + pts[i + 1][0]) + '" y2="' + (sy + pts[i + 1][1]) + '" stroke="' + R + '" stroke-width="1.4" opacity=".6"/>';
+      h += '<circle cx="' + (sx + pts[i][0]) + '" cy="' + (sy + pts[i][1]) + '" r="' + (i === 3 ? 3.4 : 2.6) + '" fill="' + R + '"/>';
+    }
+    h += '</g>';
+
+    /* 측면 세로글씨 — 일주 / 부족 오행 보강 한자 */
+    h += '<g font-family="Nanum Myeongjo,serif" font-size="15" font-weight="700" fill="' + RD + '" filter="url(#talInk)">';
+    for (var j = 0; j < ju.length; j++) h += '<text x="26" y="' + (150 + j * 21) + '" text-anchor="middle">' + esc(ju[j]) + '</text>';
+    for (var k = 0; k < el.length; k++) h += '<text x="274" y="' + (150 + k * 21) + '" text-anchor="middle" fill="' + R + '">' + esc(el[k]) + '</text>';
+    h += '</g>';
+
+    /* 중심 한자 — 붓획처럼 살짝 기울여 크게 */
+    h += '<g' + G + ' font-family="Nanum Myeongjo,serif" font-weight="700" fill="' + R + '" filter="url(#talInk)">';
+    for (var m2 = 0; m2 < chars.length; m2++) {
+      var ty = 150 + m2 * 55;
+      var rot = (m2 % 2 ? 1.4 : -1.6);
+      h += '<text x="150" y="' + ty + '" text-anchor="middle" font-size="50" transform="rotate(' + rot + ' 150 ' + ty + ')">' + esc(chars[m2]) + '</text>';
+    }
+    h += '</g>';
+    /* 중심 받침 — 붓으로 한 번 그은 듯한 긴 세로획 */
+    h += '<g stroke="' + R + '" stroke-linecap="round" opacity=".16" filter="url(#talInk)"><path d="M150 132v206" stroke-width="7"/></g>';
+
+    /* 와문(계단형) + 소용돌이 */
+    h += '<g' + G + ' fill="none" stroke="' + R + '" stroke-width="3.2" stroke-linecap="square" filter="url(#talInk)">';
+    h += '<path d="M80 340h13v-13h13v13h13v-13h13v13h13v-13h13v13h13v-13h13"/>';
+    h += '<path d="M112 362c0-5 4-9 9-9s9 4 9 9-4 9-9 9" stroke-width="2.2" opacity=".9"/>';
+    h += '<path d="M188 362c0 5-4 9-9 9s-9-4-9-9 4-9 9-9" stroke-width="2.2" opacity=".9"/>';
+    h += '</g>';
+
+    /* 종목 문양 */
+    h += '<g' + G + '>' + talMotif(a.motif, 252, 250, .85) + '</g>';
+    h += '<g' + G + '>' + talMotif(a.motif, 48, 250, .85) + '</g>';
+
+    /* 낙관 */
+    h += '<g' + G + '><rect x="106" y="374" width="88" height="32" rx="2" fill="' + R + '" opacity=".93"/>' +
+      '<rect x="109" y="377" width="82" height="26" rx="1" fill="none" stroke="#F8E9C6" stroke-width="1"/>' +
+      '<text x="150" y="396" text-anchor="middle" font-family="Nanum Myeongjo,serif" font-size="14" font-weight="700" fill="#FBEEDC" letter-spacing="3">四柱書堂</text></g>';
+
+    /* 잠금 띠 */
+    if (!on) {
+      h += '<g><rect x="-46" y="196" width="392" height="64" fill="url(#talBand)" transform="rotate(-13 150 228)"/></g>';
+      h += '<g opacity=".22"><rect x="-46" y="196" width="392" height="64" fill="none" stroke="#FBEEDC" stroke-width="1.2" transform="rotate(-13 150 228)"/></g>';
+      h += '<g filter="url(#talInk)"><text x="150" y="236" text-anchor="middle" font-family="Nanum Myeongjo,serif" font-size="21" font-weight="700" fill="#FBEEDC" letter-spacing="10">封 印</text></g>';
+    }
+    h += '</svg>';
+    return h;
+  }
+  function talismanUnlocked(c) { return !!(c.open && c.open.talisman); }
+
+  function talismanZone(c) {
+    var a = talOf(c), on = talismanUnlocked(c);
+    return '<div class="sec talisman-sec" id="talisman-zone">' +
+      '<div class="sec-top"><h3>내 사주 맞춤 부적</h3><span>' + (on ? '열림' : won(CONFIG.PRICING.talisman.price)) + '</span></div>' +
+      '<div class="tal-wrap' + (on ? ' is-open' : ' is-locked') + '">' +
+      '<div class="tal-frame">' + talSvg(a, on) +
+      (on ? '' : '<div class="tal-lock-ui"><span>🔒</span></div>') +
+      '</div>' +
+      '<p class="tal-name"><b>' + esc(a.ko) + '</b><em>' + esc(a.main) + '</em>' +
+      '<span>' + esc(a.elKo) + ' 보강 ' + esc(a.el) + ' · ' + esc(a.ju) + ' · 용신 ' + esc(a.yongKo) + '</span></p>' +
+      '<p class="tal-cap">' + esc(a.cap) + '</p>' +
+      (on
+        ? '<div class="tal-acts"><button type="button" class="cta cta-main cta-sm" data-talisman-save>부적 저장</button>' +
+        '<button type="button" class="cta cta-sub cta-sm" data-talisman-share>자랑하기</button></div>' +
+        '<p class="pw-note">내 사주로 그린 부적입니다 · 화면을 길게 눌러 저장해도 됩니다</p>'
+        : '<button type="button" class="cta cta-main" data-talisman>내 사주 맞춤 ' + esc(a.ko) + ' 풀기 · ' + won(CONFIG.PRICING.talisman.price) + '</button>' +
+        '<p class="pw-note">결제하면 봉인이 풀리고 저장·공유할 수 있습니다 · 지금은 결제 없이 바로 열립니다</p>') +
+      '<canvas id="talisman-canvas" width="1080" height="1440" style="display:none"></canvas>' +
+      '</div></div>';
+  }
+
+  function othersZone(c) {
+    var rest = FAN_KEYS.filter(function (k) { return k !== c.menu; });
+    return '<div class="sec others-zone" id="others-zone">' +
+      '<div class="sec-top"><h3>다른 선생님은 뭐라 할까?</h3><span>한 장 ' + won(CONFIG.PRICING.snack.price) + '</span></div>' +
+      '<p class="others-lead">같은 사주도 보는 자리가 다릅니다. 다른 선생님 카드도 한 장 뽑아 보세요.</p>' +
+      '<div class="others-list">' + rest.map(function (k) {
+        var ex = C.expertFor(k), p = C.PRODUCTS[k];
+        return '<button type="button" class="other-card" data-start="' + k + '">' +
+          '<span class="oc-face"><img src="' + ex.portrait + '" alt="" loading="lazy" style="object-position:' + (ex.pos || '50% 20%') + '"></span>' +
+          '<span class="oc-body"><i>' + esc(FAN_TAG[k]) + '</i><b>' + esc(ex.name) + '</b>' +
+          '<em>“' + esc(ex.quote) + '”</em></span>' +
+          '<span class="oc-go">' + won(CONFIG.PRICING.snack.price) + ' →</span></button>';
+      }).join('') + '</div></div>';
+  }
+
   function shareZone(c) {
     var k = C.util.keyTags(c);
     return '<div class="sec share-zone" id="share-zone">' +
@@ -1705,6 +1978,16 @@
     scrollPaid();
   }
   /* 990원 스낵 — 가장 궁금한 한 장만 연다 */
+  /* 1,990원 부적 — 시안에서는 결제 즉시 잠금 해제 (실서비스는 PG 결제 후 같은 플래그를 켠다) */
+  function unlockTalisman() {
+    var c = CTX; if (!c) return;
+    if (talismanUnlocked(c)) return;
+    var y = window.scrollY || 0;
+    c.open.talisman = true;
+    renderResult();
+    window.scrollTo(0, y);
+    toast(won(CONFIG.PRICING.talisman.price) + ' 부적을 열었습니다. 저장하거나 보내 보세요');
+  }
   function unlockSnack() {
     var c = CTX; if (!c) return;
     if (isOpen(c, 'full') || isOpen(c, 'snack')) { scrollPaid(); return; }
@@ -1830,57 +2113,79 @@
     ctx.fillStyle = '#FBEEDC';
     ctx.font = '700 56px "Nanum Myeongjo", serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('緣', 148, 152);
+    ctx.fillText('書', 148, 152);
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 
-    var y = 890;
+    var y = 880;
     /* 이름 */
     ctx.fillStyle = '#F7F2E9';
-    ctx.font = '700 76px "Nanum Myeongjo", serif';
+    ctx.font = '700 72px "Nanum Myeongjo", serif';
     ctx.fillText(data.name || '나의 사주', 96, y);
-    y += 62;
+    y += 56;
 
-    /* 정체성 */
-    ctx.fillStyle = '#D8B26A';
-    ctx.font = '500 34px "Noto Sans KR", sans-serif';
+    /* 선생 · 상품 */
+    ctx.fillStyle = '#C9A96C';
+    ctx.font = '500 30px "Noto Sans KR", sans-serif';
     ctx.fillText(data.sub, 96, y);
-    y += 52;
+    y += 66;
 
-    /* v9 — 키워드 3개 */
+    /* 큰 판정 — 이 카드의 주인공 */
+    ctx.fillStyle = '#FBF2DF';
+    ctx.font = '700 58px "Nanum Myeongjo", serif';
+    var hl = wrapLines(ctx, data.hook, W - 192);
+    hl.slice(0, 3).forEach(function (l, i) { ctx.fillText(l, 96, y + i * 74); });
+    y += hl.slice(0, 3).length * 74 + 26;
+
+    /* 팩폭 한 줄 */
+    ctx.fillStyle = '#E4CFA6';
+    ctx.font = '400 38px "Gowun Batang", "Nanum Myeongjo", serif';
+    var pl = wrapLines(ctx, data.punch, W - 200);
+    pl.slice(0, 3).forEach(function (l, i) { ctx.fillText(l, 96, y + i * 56); });
+    y += pl.slice(0, 3).length * 56 + 30;
+
+    /* 키워드 3개 */
     if (data.kws && data.kws.length) {
-      var kx = 96, ky = y + 6;
-      ctx.font = '500 30px "Noto Sans KR", sans-serif';
-      data.kws.forEach(function (t) {
-        var tw = ctx.measureText(t).width + 44;
-        if (kx + tw > W - 96) { kx = 96; ky += 58; }
+      var kx = 96, ky = y + 4;
+      ctx.font = '500 28px "Noto Sans KR", sans-serif';
+      data.kws.forEach(function (txt) {
+        var tw = ctx.measureText(txt).width + 40;
+        if (kx + tw > W - 96) { kx = 96; ky += 54; }
         ctx.strokeStyle = 'rgba(216,178,106,.45)'; ctx.lineWidth = 1.5;
-        ctx.strokeRect(kx, ky - 38, tw, 52);
+        ctx.strokeRect(kx, ky - 34, tw, 46);
         ctx.fillStyle = '#EBD9B4';
-        ctx.fillText(t, kx + 22, ky);
-        kx += tw + 14;
+        ctx.fillText(txt, kx + 20, ky);
+        kx += tw + 12;
       });
-      y = ky + 46;
+      y = ky + 58;
     }
 
-    ctx.strokeStyle = 'rgba(216,178,106,.35)'; ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(216,178,106,.32)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(96, y); ctx.lineTo(W - 96, y); ctx.stroke();
-    y += 78;
+    y += 62;
 
-    /* 점수 */
-    if (data.score) {
+    /* 재미 지수 */
+    if (data.fun) {
       ctx.fillStyle = '#8C847E';
       ctx.font = '400 28px "Noto Sans KR", sans-serif';
-      ctx.fillText('사회 가면 점수', 96, y);
+      ctx.fillText(data.fun.label, 96, y);
       ctx.fillStyle = '#F3DCA4';
-      ctx.font = '700 62px "Nanum Myeongjo", serif';
-      ctx.fillText(String(data.score), 96, y + 76);
-      var numW = ctx.measureText(String(data.score)).width;
+      ctx.font = '700 58px "Nanum Myeongjo", serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(String(data.fun.value), W - 96, y + 4);
+      ctx.textAlign = 'left';
       ctx.fillStyle = '#7C7364';
-      ctx.font = '400 30px "Noto Sans KR", sans-serif';
-      ctx.fillText('/ 100', 96 + numW + 12, y + 76);
-      y += 158;
-    } else {
-      y += 6;
+      ctx.font = '400 26px "Noto Sans KR", sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('/ 100', W - 96, y + 40);
+      ctx.textAlign = 'left';
+      /* 막대 */
+      var bw = W - 192;
+      ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.fillRect(96, y + 22, bw, 8);
+      ctx.fillStyle = '#D8B26A'; ctx.fillRect(96, y + 22, bw * Math.min(1, data.fun.value / 100), 8);
+      ctx.fillStyle = '#9C9184';
+      ctx.font = '400 26px "Noto Sans KR", sans-serif';
+      ctx.fillText(data.fun.cap, 96, y + 70);
+      y += 108;
     }
 
     /* 일주 워터마크 — 남는 자리를 채운다 */
@@ -1899,15 +2204,9 @@
     ctx.fillStyle = '#EBDCC0';
     ctx.font = '400 44px "Gowun Batang", "Nanum Myeongjo", serif';
     var qlines = wrapLines(ctx, data.quote, W - 192);
-    var lh = 66;
-    var qy;
-    if (data.score) {
-      qy = H - 330 - (qlines.length - 1) * lh;
-      if (qy < y + 40) qy = y + 40;
-    } else {
-      var avail = (H - 330) - (y + 10);
-      qy = y + 10 + Math.max(0, (avail - (qlines.length - 1) * lh) / 2);
-    }
+    var lh = 60;
+    var qy = H - 330 - (qlines.length - 1) * lh;
+    if (qy < y + 26) qy = y + 26;
     qlines.forEach(function (l, i) { ctx.fillText(l, 96, qy + i * lh); });
 
     /* 하단 */
@@ -1933,14 +2232,18 @@
   }
 
   function cardDataFor(c) {
+    var cl = C.util.cardLine(c);
     return {
       name: c.name,
       pillar: c.sjWord,
-      sub: c.sj.igLabel + ' · ' + c.prod.name,
+      sub: c.tone.name + ' · ' + c.prod.name,
+      hook: cl.title,
+      punch: '“' + cl.punch + '”',
       kws: C.util.keyTags(c),
+      fun: cl.fun,
       score: c.mask,
       quote: '“' + c.toneEnd + '”',
-      foot1: '사주서당 · 인연을 읽는 밤',
+      foot1: '사주서당 · ' + c.tone.name,
       foot2: 'pokokuji.kr/saju'
     };
   }
@@ -1977,6 +2280,12 @@
           : '카드 이미지를 저장했습니다. (내려받기 폴더에서 확인하십시오)');
       }, 'image/png');
     } catch (e) { toast('이 브라우저에서는 저장이 안 됩니다. 이미지를 길게 눌러 저장하십시오.'); }
+  }
+
+  function cardShare() {
+    var c = CTX; if (!c) return;
+    drawCardPreview(true);
+    setTimeout(function () { shareNative(c); }, 60);
   }
 
   function copyShare(anchor) {
@@ -2071,92 +2380,151 @@
     copyText(inviteUrl(CTX), '친구 초대 링크를 복사했습니다. 카톡에 붙여 넣으십시오', anchor);
   }
 
-  /* ---------- 수호 부적 카드 이미지 ---------- */
-  function drawAmulet(canvas, c) {
+  /* ---------- 사주 맞춤 부적 이미지 (괴황지 + 주사) ---------- */
+  function talBg(ctx, W, H) {
+    var g = ctx.createLinearGradient(0, 0, W * 0.4, H);
+    g.addColorStop(0, '#F6E7B8'); g.addColorStop(.45, '#EFDCA6'); g.addColorStop(1, '#E2C88A');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    /* 한지 섬유 결 — 결정적 난수로 결을 흩뿌린다 */
+    var s = 20261217;
+    function rnd() { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }
+    ctx.strokeStyle = 'rgba(120,88,40,.10)'; ctx.lineWidth = 1;
+    for (var i = 0; i < 220; i++) {
+      var x = rnd() * W, y = rnd() * H, len = 6 + rnd() * 26;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y + (rnd() - .5) * 4); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(120,88,40,.07)';
+    for (var j = 0; j < 260; j++) { ctx.fillRect(rnd() * W, rnd() * H, 2, 2); }
+    /* 테두리 */
+    ctx.strokeStyle = 'rgba(150,40,28,.55)'; ctx.lineWidth = 4;
+    ctx.strokeRect(52, 52, W - 104, H - 104);
+    ctx.strokeStyle = 'rgba(150,40,28,.30)'; ctx.lineWidth = 1.5;
+    ctx.strokeRect(74, 74, W - 148, H - 148);
+  }
+  function drawTalisman(canvas, c) {
     var ctx = canvas.getContext('2d');
     var W = canvas.width, H = canvas.height;
-    var a = C.util.amuletFor(c);
+    var a = talOf(c);
+    var RED = '#B91C1C', DEEP = '#8E1F16';
     ctx.clearRect(0, 0, W, H);
-    var g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#171019'); g.addColorStop(.55, '#0C0A0E'); g.addColorStop(1, '#0A080C');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    talBg(ctx, W, H);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
 
-    /* 테두리 — 부적 종이 느낌 */
-    ctx.strokeStyle = 'rgba(216,178,106,.55)'; ctx.lineWidth = 3;
-    ctx.strokeRect(56, 56, W - 112, H - 112);
-    ctx.strokeStyle = 'rgba(216,178,106,.22)'; ctx.lineWidth = 1;
-    ctx.strokeRect(74, 74, W - 148, H - 148);
+    /* 勅令 */
+    ctx.fillStyle = RED;
+    ctx.font = '700 84px "Nanum Myeongjo", serif';
+    ctx.fillText('勅 令', W / 2, 150);
+    ctx.strokeStyle = 'rgba(185,28,28,.55)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(W / 2 - 190, 178); ctx.lineTo(W / 2 + 190, 178); ctx.stroke();
 
-    /* 오행 기둥 — 오른쪽 여백에 떠 보이던 두꺼운 띠를 안쪽 테두리에 붙은 얇은 세로선으로 정리 */
-    ctx.fillStyle = a.col;
-    ctx.globalAlpha = .55; ctx.fillRect(W - 104, 110, 6, H - 220); ctx.globalAlpha = 1;
+    /* 칠성 */
+    var stars = [[0, 0], [70, 26], [140, 44], [214, 30], [268, 74], [330, 96], [392, 66]];
+    stars.forEach(function (p, i) {
+      ctx.fillStyle = RED;
+      ctx.beginPath(); ctx.arc(W / 2 - 196 + p[0], 226 + p[1], i === 3 ? 12 : 9, 0, Math.PI * 2); ctx.fill();
+      if (i < stars.length - 1) {
+        ctx.strokeStyle = 'rgba(185,28,28,.55)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(W / 2 - 196 + p[0], 226 + p[1]); ctx.lineTo(W / 2 - 196 + stars[i + 1][0], 226 + stars[i + 1][1]); ctx.stroke();
+      }
+    });
 
-    /* 인주 도장 */
-    ctx.fillStyle = '#A9352B'; ctx.fillRect(120, 120, 116, 116);
+    /* 중심 한자 */
+    ctx.fillStyle = RED;
+    ctx.font = '700 150px "Nanum Myeongjo", "Noto Serif CJK KR", serif';
+    for (var i = 0; i < a.main.length; i++) {
+      ctx.save();
+      ctx.translate(W / 2, 400 + i * 156);
+      ctx.rotate((i % 2 ? 1.2 : -1.4) * Math.PI / 180);
+      ctx.fillText(a.main.charAt(i), 0, 0);
+      ctx.restore();
+    }
+
+    /* 측면 — 일주 / 부족 오행 */
+    ctx.font = '700 46px "Nanum Myeongjo", serif';
+    ctx.fillStyle = DEEP;
+    var ju = a.ju.replace(/\s/g, '');
+    for (var m = 0; m < ju.length; m++) ctx.fillText(ju.charAt(m), 140, 420 + m * 56);
+    ctx.fillStyle = RED;
+    var el = a.el.replace(/\s/g, '');
+    for (var n = 0; n < el.length; n++) ctx.fillText(el.charAt(n), W - 140, 420 + n * 56);
+
+    /* 문양 — 종목별 */
+    ctx.strokeStyle = RED; ctx.lineWidth = 7; ctx.fillStyle = RED;
+    var mx = 220, my = 760, R2 = 62;
+    if (a.motif === 'coin' || a.motif === 'chilseong') {
+      [mx, W - mx].forEach(function (cx) {
+        ctx.beginPath(); ctx.arc(cx, my, R2, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeRect(cx - 22, my - 22, 44, 44);
+      });
+    } else if (a.motif === 'yinyang') {
+      [mx, W - mx].forEach(function (cx) {
+        ctx.beginPath(); ctx.arc(cx, my, R2, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx, my - R2 / 2, R2 / 2, -Math.PI / 2, Math.PI / 2, false);
+        ctx.arc(cx, my + R2 / 2, R2 / 2, -Math.PI / 2, Math.PI / 2, true);
+        ctx.stroke();
+      });
+    } else {
+      [mx, W - mx].forEach(function (cx) {
+        ctx.beginPath();
+        ctx.moveTo(cx - 50, my); ctx.bezierCurveTo(cx - 50, my - 60, cx + 50, my - 60, cx + 50, my);
+        ctx.bezierCurveTo(cx + 50, my + 60, cx - 50, my + 60, cx - 50, my);
+        ctx.stroke();
+      });
+    }
+
+    /* 와문 */
+    ctx.strokeStyle = 'rgba(185,28,28,.85)'; ctx.lineWidth = 6;
+    ctx.beginPath();
+    var cx2 = W / 2 - 150, cy2 = H - 400;
+    ctx.moveTo(cx2, cy2 + 60);
+    for (var k = 0; k < 5; k++) {
+      ctx.lineTo(cx2 + k * 60 + 24, cy2 + 60);
+      ctx.lineTo(cx2 + k * 60 + 24, cy2 + 12);
+      ctx.lineTo(cx2 + k * 60 + 54, cy2 + 12);
+      ctx.lineTo(cx2 + k * 60 + 54, cy2 + 60);
+    }
+    ctx.lineTo(cx2 + 324, cy2 + 60);
+    ctx.stroke();
+
+    /* 낙관 */
+    ctx.fillStyle = 'rgba(185,28,28,.95)';
+    ctx.fillRect(W - 250, H - 330, 150, 96);
     ctx.fillStyle = '#FBEEDC';
-    ctx.font = '700 62px "Nanum Myeongjo", serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(a.seal, 178, 180);
-    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.font = '700 38px "Nanum Myeongjo", serif';
+    ctx.fillText('四柱書堂', W - 175, H - 268);
 
-    /* 이름 */
-    ctx.fillStyle = '#F7F2E9';
-    ctx.font = '700 86px "Nanum Myeongjo", serif';
-    ctx.fillText(a.name, 120, 360);
-    ctx.fillStyle = '#D8B26A';
-    ctx.font = '500 40px "Noto Sans KR", sans-serif';
-    ctx.fillText(a.han + ' · ' + c.name + ' 님', 120, 430);
-
-    /* 처방 — 남는 세로 공간 가운데에 놓아 아래 여백이 한쪽으로 몰리지 않게 한다 */
-    ctx.strokeStyle = 'rgba(216,178,106,.35)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(120, 490); ctx.lineTo(W - 120, 490); ctx.stroke();
-    ctx.fillStyle = '#EBDCC0';
-    ctx.font = '400 52px "Gowun Batang", "Nanum Myeongjo", serif';
-    var lines = wrapLines(ctx, a.line, W - 300);
-    var lh = 78;
-    var areaTop = 560, areaBottom = H - 300;
-    var startY = areaTop + Math.max(0, ((areaBottom - areaTop) - (lines.length - 1) * lh) / 2);
-    lines.forEach(function (l, i) { ctx.fillText(l, 120, startY + i * lh); });
-
-    /* 작은 글씨 — 오늘 날짜를 함께 남긴다 (‘오늘의 처방’) */
-    var td = new Date();
-    var dateKo = td.getFullYear() + '.' + pad2(td.getMonth() + 1) + '.' + pad2(td.getDate());
-    ctx.strokeStyle = 'rgba(216,178,106,.28)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(120, H - 250); ctx.lineTo(W - 120, H - 250); ctx.stroke();
-    ctx.fillStyle = '#8C817A';
-    ctx.font = '400 30px "Noto Sans KR", sans-serif';
-    ctx.fillText('용신 ' + a.el + ' 기운으로 그린 수호 부적', 120, H - 196);
-    ctx.fillStyle = '#C9A05B';
-    ctx.font = '500 32px "Noto Sans KR", sans-serif';
-    ctx.fillText('오늘의 처방 · ' + dateKo, 120, H - 142);
-    ctx.fillStyle = '#6A6366';
-    ctx.font = '400 26px "Noto Sans KR", sans-serif';
-    ctx.fillText('사주서당 · 인연을 읽는 밤 · pokokuji.kr/saju', 120, H - 96);
+    /* 아래 — 부적 이름과 날짜 */
+    ctx.strokeStyle = 'rgba(150,40,28,.30)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(120, H - 150); ctx.lineTo(W - 120, H - 150); ctx.stroke();
+    ctx.fillStyle = '#6B4A22';
+    ctx.font = '500 34px "Noto Sans KR", sans-serif';
+    ctx.fillText(a.ko + ' · ' + a.main + ' · ' + a.name + ' 님 · ' + a.date, W / 2, H - 96);
   }
-  function saveAmulet() {
+  function saveTalisman() {
     var c = CTX; if (!c) return;
-    var canvas = $('#amulet-canvas');
-    if (!canvas) { toast('부적 카드를 만들지 못했습니다'); return; }
-    try { drawAmulet(canvas, c); } catch (e) { }
-    downloadCanvas('#amulet-canvas', '사주서당_수호부적.png');
+    var canvas = $('#talisman-canvas');
+    if (!canvas) { toast('부적을 만들지 못했습니다'); return; }
+    try { drawTalisman(canvas, c); } catch (e) { }
+    downloadCanvas('#talisman-canvas', '사주서당_맞춤부적.png');
   }
-  function shareAmulet() {
+  function shareTalisman() {
     var c = CTX; if (!c) return;
-    var canvas = $('#amulet-canvas');
-    var a = C.util.amuletFor(c);
+    var canvas = $('#talisman-canvas');
+    var a = talOf(c);
     var url = inviteUrl(c);
-    var fallback = function () { saveAmulet(); toast('공유 창을 쓸 수 없어 이미지로 저장했습니다'); };
+    var fallback = function () { saveTalisman(); toast('공유 창을 쓸 수 없어 이미지로 저장했습니다'); };
     if (!navigator.share || !canvas || !canvas.toBlob) { fallback(); return; }
-    try { drawAmulet(canvas, c); } catch (e) { }
+    try { drawTalisman(canvas, c); } catch (e) { }
     canvas.toBlob(function (blob) {
       try {
-        var file = blob ? new File([blob], 'hongyeondang-amulet.png', { type: 'image/png' }) : null;
+        var file = blob ? new File([blob], 'sajuseodang-talisman.png', { type: 'image/png' }) : null;
         if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-          navigator.share({ files: [file], title: '사주서당 · 내 수호 부적', text: a.name + ' · ' + a.line, url: url }).catch(fallback);
+          navigator.share({ files: [file], title: '사주서당 · 내 맞춤 부적', text: a.label + ' · ' + a.main, url: url }).catch(fallback);
           return;
         }
       } catch (e) { }
-      navigator.share({ title: '사주서당 · 내 수호 부적', text: a.name + ' · ' + a.line, url: url }).catch(fallback);
+      navigator.share({ title: '사주서당 · 내 맞춤 부적', text: a.label + ' · ' + a.main, url: url }).catch(fallback);
     }, 'image/png');
   }
 
@@ -2210,7 +2578,7 @@
       host.innerHTML = '<header class="subbar"><button type="button" class="icon-btn" data-back="home" aria-label="뒤로">←</button>' +
         '<span class="subbar-title">친구가 보낸 사주</span></header><div class="empty"><p>초대 링크가 올바르지 않습니다.</p>' +
         '<span>친구에게 링크를 다시 받아 주십시오. 링크에는 이름과 생년월일이 들어가지 않습니다.</span>' +
-        '<button type="button" class="cta cta-main" data-start="reunion">내 사주로 다음 궁금증 열기</button></div>';
+        '<button type="button" class="cta cta-main" data-start="wealth">내 사주로 다음 궁금증 열기</button></div>';
       show('invite'); setTab(''); hideTabs(false);
       return;
     }
@@ -2250,7 +2618,7 @@
       '<div class="kw-row">' + r.kws.map(function (x, i) { return '<span class="kw"><i>' + (i + 1) + '</i>' + esc(x) + '</span>'; }).join('') + '</div>' +
       '<p class="inv-my">내 유형은 <b>' + esc(r.type.name) + '</b>, 일간은 <b>' + esc(r.ig.ko) + ' ' + esc(r.ig.img) + '</b>입니다.</p>' +
       '<button type="button" class="cta cta-main" data-start="match">두 사람 궁합 본편 보기</button>' +
-      '<button type="button" class="cta cta-ghost cta-sm" data-start="reunion">내 사주로 다음 궁금증 열기</button>' +
+      '<button type="button" class="cta cta-ghost cta-sm" data-start="wealth">내 사주로 다음 궁금증 열기</button>' +
       '</div>';
     anim();
     out.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -2280,7 +2648,7 @@
       '<div class="card-wrap"><img id="daily-preview" alt="오늘의 한 줄 카드 미리보기"></div>' +
       '<canvas id="daily-canvas" width="1080" height="1920" style="display:none"></canvas>' +
       '<button type="button" class="cta cta-sub" data-daily-card>오늘의 한 줄 카드 저장</button>' +
-      '<button type="button" class="cta cta-main" data-start="reunion">내 사주로 다음 궁금증 열기</button>' +
+      '<button type="button" class="cta cta-main" data-start="wealth">내 사주로 다음 궁금증 열기</button>' +
       '<p class="fine">' + esc(D.fine) + '</p>' +
       '</div>';
     $('#view-daily').innerHTML = html;
@@ -2325,7 +2693,7 @@
     html += '<div class="mine">';
     if (!list.length) {
       html += '<div class="empty"><p>아직 저장된 사주가 없습니다.</p><span>결과지를 보면 이 기기에 자동으로 남습니다. 이름·일간·요약만 저장하고, 생년월일은 저장하지 않습니다.</span>' +
-        '<button type="button" class="cta cta-main" data-start="reunion">내 사주로 다음 궁금증 열기</button></div>';
+        '<button type="button" class="cta cta-main" data-start="wealth">내 사주로 다음 궁금증 열기</button></div>';
     } else {
       html += '<p class="mine-note">최근 6개 · 이 기기에만 저장됩니다.</p>';
       list.forEach(function (it) {
@@ -2353,7 +2721,7 @@
       host.innerHTML = '<header class="subbar"><button type="button" class="icon-btn" data-back="home" aria-label="뒤로">←</button>' +
         '<span class="subbar-title">공유된 결과</span></header><div class="empty"><p>링크가 올바르지 않습니다.</p>' +
         '<span>공유 링크는 결과지 하단에서 만들 수 있습니다.</span>' +
-        '<button type="button" class="cta cta-main" data-start="reunion">내 사주 보기</button></div>';
+        '<button type="button" class="cta cta-main" data-start="wealth">내 사주 보기</button></div>';
       show('share'); setTab(''); hideTabs(false);
       return;
     }
@@ -2371,7 +2739,7 @@
       (p.q ? '<blockquote class="daily-quote">“' + esc(p.q) + '”</blockquote>' : '') +
       '<p class="shared-note">이 링크에는 이름도 생년월일도 담기지 않습니다. 일간·가면 점수·키워드 3개만 옮겨집니다.</p>' +
       '<button type="button" class="cta cta-ghost cta-sm" data-invite-copy>친구 초대 링크 만들기</button>' +
-      '<button type="button" class="cta cta-main" data-start="reunion">내 사주로 다음 궁금증 열기</button>' +
+      '<button type="button" class="cta cta-main" data-start="wealth">내 사주로 다음 궁금증 열기</button>' +
       '</div>';
     host.innerHTML = html;
     show('share'); setTab(''); hideTabs(false);
@@ -2400,7 +2768,8 @@
   function bind() {
     document.addEventListener('click', function (e) {
       var t = e.target.closest('[data-start],[data-lp],[data-tab],[data-tab-go],[data-back],[data-chat-back],[data-edit],[data-gender],[data-next],[data-skip],[data-cast],[data-intro],[data-unlock],[data-unlock-jump],[data-rc-jump],[data-rc-free],[data-card],[data-copy],[data-daily-card],[data-del],' +
-        '[data-snack],[data-amulet],[data-amulet-card],[data-amulet-share],[data-share-native],[data-invite-copy],[data-invite-go]');
+        '[data-snack],[data-amulet],[data-amulet-card],[data-amulet-share],[data-share-native],[data-invite-copy],[data-invite-go],' +
+        '[data-talisman],[data-talisman-save],[data-talisman-share],[data-card-share]');
       if (!t) return;
 
       if (t.hasAttribute('data-start')) { startFunnel(t.getAttribute('data-start')); return; }
@@ -2464,17 +2833,21 @@
       if (t.hasAttribute('data-card')) { downloadCanvas('#card-canvas', '사주서당_결과카드.png'); return; }
       if (t.hasAttribute('data-daily-card')) { downloadCanvas('#daily-canvas', '사주서당_오늘의한줄.png'); return; }
       if (t.hasAttribute('data-copy')) { copyShare(t); return; }
+      if (t.hasAttribute('data-talisman')) { unlockTalisman(); return; }
+      if (t.hasAttribute('data-talisman-save')) { saveTalisman(); return; }
+      if (t.hasAttribute('data-talisman-share')) { shareTalisman(); return; }
+      if (t.hasAttribute('data-card-share')) { cardShare(); return; }
       if (t.hasAttribute('data-snack')) { unlockSnack(); return; }
       if (t.hasAttribute('data-amulet')) {
         t.classList.toggle('is-flipped');
         if (t.classList.contains('is-flipped') && CTX) {
           var ac = $('#amulet-canvas');
-          if (ac) { try { drawAmulet(ac, CTX); } catch (e) { } }
+          if (ac) { try { drawTalisman(ac, CTX); } catch (e) { } }
         }
         return;
       }
-      if (t.hasAttribute('data-amulet-card')) { saveAmulet(); return; }
-      if (t.hasAttribute('data-amulet-share')) { shareAmulet(); return; }
+      if (t.hasAttribute('data-amulet-card')) { saveTalisman(); return; }
+      if (t.hasAttribute('data-amulet-share')) { shareTalisman(); return; }
       if (t.hasAttribute('data-share-native')) { shareNative(CTX); return; }
       if (t.hasAttribute('data-invite-copy')) { shareInviteCopy(t); return; }
       if (t.hasAttribute('data-invite-go')) { inviteGo(); return; }
