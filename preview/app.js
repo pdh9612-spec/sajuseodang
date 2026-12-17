@@ -38,11 +38,23 @@
     ],
     /* 실제 집계값만 넣는다. 0이면 화면은 정직하게 0으로 표시한다. */
     LIVE: { reviews: 0, readings: null },
+    /* 사업자 정보 — 사업자등록증과 글자 그대로 맞춰 여기만 채우면 푸터·공지·약관 안내에 동시에 반영된다.
+       값이 빈 항목은 화면에서 자동으로 빠지고, 전부 비어 있으면 '준비 중' 한 줄만 남는다. */
     BIZ: {
-      name: '스튜디오 초연',
-      ceo: '조미연',
-      reg: '396-21-01389',
-      addr: '서울 마포구 마포대로 73 17층'
+      name: '',        // 상호 (사업자등록증 그대로)
+      ceo: '',         // 대표자
+      reg: '',         // 사업자등록번호
+      mailorder: '',   // 통신판매업 신고번호
+      addr: '',        // 사업장 주소 (도로명 + 상세)
+      tel: '',         // 고객센터 유선번호 (휴대폰 불가)
+      email: '',       // 고객센터 이메일
+      host: ''         // 호스팅 제공자
+    },
+    /* 약관·정책 페이지 — 푸터에서 링크한다 */
+    LEGAL: {
+      terms: 'terms.html',
+      privacy: 'privacy.html',
+      refund: 'refund.html'
     }
   };
 
@@ -130,7 +142,7 @@
   function toast(msg) {
     var t = $('#toast'); if (!t) return;
     t.textContent = msg; t.classList.add('is-on');
-    clearTimeout(t._tm); t._tm = setTimeout(function () { t.classList.remove('is-on'); }, 2600);
+    clearTimeout(t._tm); t._tm = setTimeout(function () { t.classList.remove('is-on'); }, 2000);
   }
   function anim() {
     requestAnimationFrame(function () {
@@ -402,7 +414,8 @@
       '<p class="fan-ask">궁금한 것 하나만 고르세요 · 좌우로 넘겨 고르세요</p>' +
       '<div class="fan-cta"><button type="button" class="cta cta-main" data-start="wealth" id="fan-start">' +
       FAN_BTN.wealth + '</button>' +
-      '<p class="fan-cta-note">생년월일만 넣으면 바로 열려요 · 한 장 ' + won(CONFIG.PRICING.snack.price) + '부터</p></div>' +
+      '<p class="fan-cta-note">생년월일만 넣으면 바로 열려요 · 한 장 ' + won(CONFIG.PRICING.snack.price) + '부터</p>' +
+      '<button type="button" class="fan-more" data-lp="wealth" id="fan-more">' + C.PRODUCTS.wealth.name + ' ' + C.CHAPTERS.wealth.length + '장 구성과 가격 보기</button></div>' +
       '</section>';
   }
 
@@ -439,6 +452,11 @@
         var key0 = FAN_KEYS[FAN_ACTIVE];
         startBtn.setAttribute('data-start', key0);
         startBtn.textContent = FAN_BTN[key0] || '상담 시작하기';
+        var moreBtn = wrap.querySelector('#fan-more');
+        if (moreBtn) {
+          moreBtn.setAttribute('data-lp', key0);
+          moreBtn.textContent = C.PRODUCTS[key0].name + ' ' + C.CHAPTERS[key0].length + '장 구성과 가격 보기';
+        }
       }
     }
     function setActive(key) {
@@ -519,7 +537,8 @@
       function go() {
         c.classList.remove('is-press');
         STATE.lpKey = key;
-        navigate('lp', { key: key });
+        /* v19 — 카드 탭과 CTA가 같은 곳(상담 시작)으로 가도록 통일. 상품 안내는 별도 링크로 뺀다 */
+        startFunnel(key);
       }
       if (reduce) { go(); return; }
       c.classList.add('is-press');
@@ -569,11 +588,10 @@
 
     html += fanHtml();
 
-    html += '<section class="block" id="menu"><div class="block-head"><h2>무엇이 궁금하십니까</h2>' +
-      '<p>네 분야 중 하나만 고르십시오. 다 보면 머리가 아픕니다.</p></div>' +
-      '<div class="pcard-list">' + FAN_KEYS.map(function (k) { return productCard(k); }).join('') + '</div>' +
-      '<p class="block-note">카드를 눌러 그 선생과 바로 시작하세요 · 첫 네 장은 그냥 보여 드려요</p>' +
-      '</section>';
+    /* v19 — 부채꼴과 같은 네 선생을 카드로 한 번 더 늘어놓지 않는다.
+       스크롤 아래는 '상담 시작'이 아니라 '구경거리' — 부적소로 역할을 나눈다. */
+    html += '<section class="block" id="menu"><div class="block-head"><h2>서당 구경하기</h2>' +
+      '<p>사주 말고도 서당에 있는 것들입니다.</p></div>' + bjBannerHtml() + '</section>';
 
     html += '<section class="block"><div class="block-head"><h2>사주서당이 다른 이유</h2></div><ul class="why">' +
       '<li><span class="why-no">01</span><h4>위로하지 않습니다</h4><p>“괜찮아질 거야”는 사주에 없는 말입니다. 원국에 적힌 결만 읽습니다.</p></li>' +
@@ -581,8 +599,6 @@
       '<li><span class="why-no">03</span><h4>시기까지 짚습니다</h4><p>“언젠가”는 답이 아닙니다. 연락이 열리는 달을 짚습니다.</p></li>' +
       '<li><span class="why-no">04</span><h4>만세력은 같은 엔진, 해석은 우리 것</h4><p>절기·음력·윤달까지 직접 계산합니다.</p></li>' +
       '</ul></section>';
-
-    html += bjBannerHtml();
 
     html += footHtml();
     host.innerHTML = html;
@@ -630,15 +646,43 @@
       '<p class="fine">* 오프라인 상담 가격은 시중 통상 가격대 기준입니다.</p></div>';
   }
 
+  /* 사업자 정보 — 값이 있는 항목만 [항목, 값] 쌍으로 돌려준다 */
+  function bizRows() {
+    var b = CONFIG.BIZ, rows = [];
+    if (b.name) rows.push(['상호', b.name]);
+    if (b.ceo) rows.push(['대표자', b.ceo]);
+    if (b.reg) rows.push(['사업자등록번호', b.reg]);
+    if (b.mailorder) rows.push(['통신판매업 신고번호', b.mailorder]);
+    if (b.addr) rows.push(['사업장 주소', b.addr]);
+    if (b.tel) rows.push(['고객센터', b.tel]);
+    if (b.email) rows.push(['이메일', b.email]);
+    if (b.host) rows.push(['호스팅 제공자', b.host]);
+    return rows;
+  }
+  function bizHtml(cls) {
+    var rows = bizRows();
+    if (!rows.length) {
+      return '<p class="' + (cls || 'foot-line') + ' foot-pending">사업자 정보는 준비 중입니다.</p>';
+    }
+    return '<dl class="foot-biz">' + rows.map(function (r) {
+      return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>';
+    }).join('') + '</dl>';
+  }
+
+  /* 하단 푸터 — 홈·상품 안내·부적소·결제 결과지에 같은 구조로 들어간다 */
   function footHtml() {
-    var b = CONFIG.BIZ;
-    return '<footer class="foot"><div class="seal seal-sm">四柱<br>書堂</div>' +
-      '<p class="foot-brand">사주서당 · 인연을 읽는 밤</p>' +
+    return '<footer class="foot">' +
+      '<div class="foot-top"><div class="seal seal-sm">四柱<br>書堂</div>' +
+      '<p class="foot-brand">사주서당</p><p class="foot-tag">인연을 읽는 밤</p></div>' +
+      '<nav class="foot-links" aria-label="약관 및 정책">' +
+      '<a href="' + esc(CONFIG.LEGAL.terms) + '">이용약관</a>' +
+      '<a href="' + esc(CONFIG.LEGAL.privacy) + '">개인정보 처리방침</a>' +
+      '<a href="' + esc(CONFIG.LEGAL.refund) + '">환불·청약철회</a></nav>' +
+      bizHtml() +
       '<p class="foot-line">동양 사주명리학의 원리로 계산하고 AI로 해석을 작성합니다. 오락 목적의 콘텐츠이며 미래를 단정하지 않습니다.</p>' +
       '<p class="foot-line">' + esc(E.NOTE_JEOL) + '</p>' +
       (BOUNDARY ? '<p class="foot-line">' + esc(BOUNDARY) + '</p>' : '') +
-      '<p class="foot-line">' + esc(b.name) + ' · 대표 ' + esc(b.ceo) + ' · 사업자등록번호 ' + esc(b.reg) + ' · ' + esc(b.addr) + '</p>' +
-      '<p class="foot-line"><a href="/terms">이용약관</a> · <a href="/privacy">개인정보 처리방침</a> · 만 19세 미만은 보호자 동의가 필요합니다.</p>' +
+      '<p class="foot-line">미성년자가 결제한 경우 법정대리인의 동의가 필요하며, 동의 없이 결제한 경우 본인 또는 법정대리인이 취소할 수 있습니다.</p>' +
       '<p class="foot-line dim">© 2026 사주서당</p></footer>';
   }
 
@@ -975,7 +1019,8 @@
         '</div><p class="hint">모르셔도 됩니다. 모름을 누르면 그 사람 시주를 비우고 두 원국을 겹칩니다.</p></div>';
     }
     if (ask.id === 'question') {
-      return '<div class="panel"><textarea id="in-q" class="text-in" rows="2" maxlength="80" placeholder="예: 그 사람이랑 다시 만날 수 있을까">' + esc(STATE.question) + '</textarea>' +
+      var qEx = (p.qChips && p.qChips[0]) ? p.qChips[0] : '지금 가장 궁금한 것';
+      return '<div class="panel"><textarea id="in-q" class="text-in" rows="2" maxlength="80" placeholder="예: ' + esc(qEx) + '">' + esc(STATE.question) + '</textarea>' +
         '<div class="chip-row chip-row-left">' + p.qChips.map(function (q) { return '<button type="button" class="chip chip-btn" data-q="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') + '</div>' +
         '<button type="button" class="cta cta-main cta-sm" data-next="question">다음</button>' +
         '<button type="button" class="cta cta-ghost" data-skip="question">질문 없이 보기</button></div>';
@@ -1272,11 +1317,11 @@
     });
     html += '</div>';
 
-    /* v13 — 무료 4장 끝: 사주 맞춤 부적 (1,990원 · 잠금) */
-    html += talismanZone(c);
-
     /* 05장부터 — 스낵/입문/본편 상태에 따라 갈린다 */
     html += '<div id="paid-zone">' + paidZone(c) + '</div>';
+
+    /* v19 — 맞춤 부적은 풀이를 다 읽은 뒤의 기념품. 전체 결제 패널 위에 끼어 서로를 가리지 않게 맨 뒤로 옮겼다 */
+    html += talismanZone(c);
 
     /* 다른 선생님은 뭐라 할까? */
     html += othersZone(c);
@@ -1289,6 +1334,7 @@
       '<p>“' + esc(c.toneEnd) + '”</p></div>';
 
     html += '<p class="fine center">동양 사주명리학의 원리로 계산하고 AI로 해석을 작성한 참고·오락용 콘텐츠입니다. 미래를 단정하지 않습니다.</p>';
+    html += footHtml();
     html += '</div>';
 
     host.innerHTML = html;
@@ -1458,12 +1504,11 @@
   }
 
   function noticeBlock() {
-    var b = CONFIG.BIZ;
     return '<div class="sec"><div class="notice">' +
       '<p><b>AI 고지</b> 이 리포트는 동양 사주명리학의 원리(천간·지지·오행·대운)로 계산하고 AI로 해석을 작성한 <b>참고·오락용 콘텐츠</b>입니다. 의료·법률·투자 판단의 근거로 쓰지 마십시오. 미래를 단정하지 않습니다.</p>' +
-      '<p><b>환불</b> 디지털 콘텐츠 특성상 결과 열람을 시작한 뒤에는 청약철회가 제한됩니다. 시스템 오류로 결과를 받지 못한 경우 전액 환불합니다.</p>' +
-      '<p><b>사업자</b> ' + esc(b.name) + ' · 대표 ' + esc(b.ceo) + ' · 사업자등록번호 <span class="nowrap">' + esc(b.reg) + '</span> · ' + esc(b.addr) + '</p>' +
-      '<p><b>약관</b> <a href="/terms">이용약관</a> · <a href="/privacy">개인정보 처리방침</a> · 만 19세 미만은 보호자 동의가 필요합니다.</p>' +
+      '<p><b>환불</b> 디지털 콘텐츠 특성상 결과 열람을 시작한 뒤에는 청약철회가 제한됩니다. 시스템 오류로 결과를 받지 못한 경우 전액 환불합니다. <a href="' + esc(CONFIG.LEGAL.refund) + '">환불·청약철회 정책</a></p>' +
+      '<p><b>사업자 정보</b></p>' + bizHtml('foot-line') +
+      '<p><b>약관</b> <a href="' + esc(CONFIG.LEGAL.terms) + '">이용약관</a> · <a href="' + esc(CONFIG.LEGAL.privacy) + '">개인정보 처리방침</a></p>' +
       '<p class="dim">' + esc(E.NOTE_JEOL) + '</p>' +
       (BOUNDARY ? '<p class="dim">' + esc(BOUNDARY) + '</p>' : '') +
       '</div></div>';
@@ -1527,13 +1572,10 @@
       '<div class="unlock-rows">';
     h += '<button type="button" class="unlock-row is-main" data-unlock>' +
       '<span class="ur-k">전체</span><span class="ur-t">남은 ' + rest + '장 전부</span><b>' + won(fullPriceOf(c)) + '</b></button>';
+    /* v19 — 한 장·직답은 본문 중간(02·04장 끝)에서 이미 한 번 제안한다. 여기서는 전체와 직답만 남긴다 */
     if (!intro) {
       h += '<button type="button" class="unlock-row" data-intro>' +
         '<span class="ur-k">직답</span><span class="ur-t">' + pad2(introNo(c)) + '장 한 장 + 내 질문 1줄 직답</span><b>' + won(introPriceOf(c)) + '</b></button>';
-    }
-    if (!snack && !intro) {
-      h += '<button type="button" class="unlock-row" data-snack>' +
-        '<span class="ur-k">한 장</span><span class="ur-t">가장 궁금한 한 장만</span><b>' + won(CONFIG.PRICING.snack.price) + '</b></button>';
     }
     h += '</div><p class="pw-note">결제 연동 준비 중 · 지금은 결제 없이 바로 열립니다</p></div>';
     h += '<div class="pf-stats pw-facts">' +
@@ -1796,6 +1838,8 @@
     var a = talOf(c), on = talismanUnlocked(c);
     return '<div class="sec talisman-sec" id="talisman-zone">' +
       '<div class="sec-top"><h3>내 사주 맞춤 부적</h3><span>' + (on ? '열림' : won(CONFIG.PRICING.talisman.price)) + '</span></div>' +
+      '<p class="tal-lead">이름과 사주로 고른 한 장입니다. 고민으로 고르는 스무 장은 부적소에 있습니다. ' +
+      '<a class="tal-link" href="#/bujeok/' + esc(a.key) + '">이 부적 설명</a></p>' +
       '<div class="tal-wrap' + (on ? ' is-open' : ' is-locked') + '">' +
       talImg(a, on) +
       '<p class="tal-name"><b>' + esc(a.ko) + '</b><em>' + esc(a.main) + '</em>' +
@@ -1839,10 +1883,13 @@
       }).join('') + '</div>' +
       '<div class="card-wrap"><img id="card-preview" alt="결과 카드 미리보기"></div>' +
       '<div class="share-btns">' +
-      '<button type="button" class="cta cta-main" data-share-native>카톡·SNS로 보내기</button>' +
+      '<button type="button" class="cta cta-main" data-share-native>자랑하기</button>' +
       '<button type="button" class="cta cta-sub" data-card>카드 이미지 저장</button>' +
-      '<button type="button" class="cta cta-ghost" data-copy>공유 링크 복사</button>' +
-      '<button type="button" class="cta cta-ghost" data-invite-copy data-invite-url="' + esc(inviteUrl(c)) + '">친구 초대 링크 복사</button>' +
+      '</div>' +
+      '<div class="share-links">' +
+      '<button type="button" class="link-btn" data-copy>링크 복사</button>' +
+      '<span>·</span>' +
+      '<button type="button" class="link-btn" data-invite-copy data-invite-url="' + esc(inviteUrl(c)) + '">친구 초대 링크</button>' +
       '</div>' +
       '<p class="fine">친구가 이 링크로 들어오면 \"' + esc(k[1]) + ' 유형이 보낸 사주\"를 보고, 자기 생년월일만 넣어 궁합 점수를 바로 볼 수 있습니다. 링크에는 이름·생년월일·태어난 시각이 들어가지 않고, 일간·유형·키워드 3개만 담깁니다. 카드 이미지에는 이름이 들어가니, 익명으로 보내려면 링크만 보내십시오.</p>' +
       '<canvas id="card-canvas" width="1080" height="1920" style="display:none"></canvas>' +
@@ -2132,7 +2179,7 @@
       score: c.mask,
       quote: '“' + c.toneEnd + '”',
       foot1: '사주서당 · ' + c.tone.name,
-      foot2: 'pokokuji.kr/saju'
+      foot2: 'sajuseodang.kr'
     };
   }
 
@@ -2399,10 +2446,10 @@
   function bjCard(id) {
     var t = TAL8[id], on = bjHas(id);
     return '<button type="button" class="bj-card' + (on ? ' is-open' : '') + '" data-bj-open="' + esc(id) + '"' +
-      ' aria-label="' + esc(t.ko + ' ' + (on ? '열림 · 눌러서 보기' : won(bjPr().one) + ' 잠김')) + '">' +
+      ' aria-label="' + esc(t.ko + ' ' + (on ? '열림 · 눌러서 보기' : '잠김 · 눌러서 보기')) + '">' +
       '<span class="bj-art">' + bjArt(t, on, 'mini') + '</span>' +
       '<span class="bj-card-txt"><b>' + esc(t.ko) + '</b><i>' + esc(t.hanja) + '</i></span>' +
-      '<span class="bj-price' + (on ? ' is-on' : '') + '">' + (on ? '열림' : won(bjPr().one)) + '</span></button>';
+      '<span class="bj-price' + (on ? ' is-on' : ' is-lock') + '">' + (on ? '열림' : '잠김') + '</span></button>';
   }
 
   function bjListHtml() {
@@ -2428,14 +2475,15 @@
       '<span class="subbar-title">부적소</span><span class="tag-free">' + TAL_ORDER.length + '종</span></header>' +
       '<div class="bj-hero"><p class="bj-hero-han">符籍所</p><h1 class="bj-hero-h">부적소</h1>' +
       '<p class="bj-hero-l">스무 장의 부적을 벽에 걸어 두었습니다. 고민을 고르면 그 자리에 맞는 부적을 내어 드립니다.</p>' +
-      '<p class="bj-hero-n">한 장 ' + won(bjPr().one) + ' · 고민 3장 묶음 ' + won(bjPr().three) + '</p></div>' +
+      '<p class="bj-hero-n">한 장 ' + won(bjPr().one) + ' · 같은 고민 3장 묶음 ' + won(bjPr().three) + '</p>' +
+      '<p class="bj-hero-hint">부적을 하나 고르면 같은 갈래에서 세 장으로 묶어 드립니다.</p></div>' +
       '<div class="bj-filter" role="group" aria-label="고민 분류">' + chips + '</div>' +
       '<div class="bj-tagrow" role="group" aria-label="고민으로 찾기"><span class="bj-tagrow-k">고민으로 찾기</span>' + tags + '</div>' +
       '<p class="bj-count">' + ids.length + '장' + (BJ.tag ? ' · “' + esc(BJ.tag) + '”' : (cat === 'all' ? '' : ' · ' + esc(bjCatKo(cat)))) + '</p>' +
       '<div class="bj-grid">' + ids.map(bjCard).join('') + '</div>' +
       (ids.length ? '' : '<div class="empty"><p>이 고민에 걸린 부적이 없습니다.</p><span>분류를 전체로 바꿔 다시 보십시오.</span></div>') +
       '<section class="bj-note"><p>부적은 마음을 정하는 도구입니다. 진료·법률 판단·투자 결정을 대신하지 않습니다.</p>' +
-      '<p>지금은 결제 연동 전이라 결제 없이 열립니다. 해제한 부적은 이 기기에만 남습니다.</p></section>' +
+      '<p>해제한 부적은 이 기기에만 남습니다.</p></section>' +
       footHtml();
     return h;
   }
@@ -2495,6 +2543,7 @@
         '<button type="button" class="cta cta-main" data-bj-one="' + esc(id) + '">이 부적 한 장 풀기 · ' + won(bjPr().one) + '</button>' +
         '<button type="button" class="cta cta-sub" data-bj-three="' + esc(id) + '">고민 3장 묶음 · ' + won(bjPr().three) +
         '<em>' + esc(bjThreeNames(id).join(' · ')) + '</em></button>' +
+        '<button type="button" class="cta cta-ghost cta-sm" data-bj-gift>친구에게 이 부적 보내기</button>' +
         '<p class="pw-note">결제 연동 준비 중 · 지금은 결제 없이 바로 열립니다</p></div>';
     } else {
       h += bjNakHtml(t);
@@ -2811,7 +2860,7 @@
         var i = kv.indexOf('='); if (i < 0) return;
         try { q[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1)); } catch (e) { }
       });
-      return { v: 'bujeok', gift: q.gift || '', from: q.from || '', msg: q.msg || '' };
+      return { v: 'bujeok', gift: q.gift || '', from: q.from || '', msg: q.msg || '', id: q.id || '' };
     }
     var m = rest.match(/^\/([a-z]+)$/);
     if (m) return { v: 'bujeok', id: m[1] };
@@ -2963,7 +3012,7 @@
           score: null,
           quote: '“' + line + '”',
           foot1: '사주서당 · 인연을 읽는 밤',
-          foot2: 'pokokuji.kr/saju'
+          foot2: 'sajuseodang.kr'
         }, img || null);
         preview.src = canvas.toDataURL('image/png');
       } catch (e) { }

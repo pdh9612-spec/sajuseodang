@@ -304,9 +304,28 @@ a{color:#DCC9A4;text-decoration:none}
 .faq p{margin:0;font-size:11.5px;line-height:1.65;color:#847C7A;font-weight:300}
 
 /* ---------- footer ---------- */
-.foot{padding:22px 22px 28px;text-align:center;border-top:1px solid rgba(255,255,255,.05);margin-top:6px}
-.foot-brand{margin:0 0 8px;font-family:var(--serif);font-size:12px;letter-spacing:.12em;color:#C7B48F}
-.foot-line{margin:0 0 5px;font-size:11.5px;line-height:1.65;color:#6A6366}
+.foot{padding:26px 22px 30px;text-align:center;border-top:1px solid rgba(255,255,255,.05);margin-top:10px}
+.foot-top{display:flex;flex-direction:column;align-items:center;gap:2px;margin-bottom:14px}
+.foot-brand{margin:0;font-family:var(--serif);font-size:13px;letter-spacing:.16em;color:#D8C49B}
+.foot-tag{margin:0;font-size:10px;letter-spacing:.1em;color:#6E6669}
+/* 약관·정책 링크 — 손가락으로 누를 수 있는 높이를 준다 */
+.foot-links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:0 0 16px}
+.foot-links a{
+  display:inline-block;padding:5px 0;font-size:11.5px;color:#B6A587;text-decoration:none;
+  border-bottom:1px solid rgba(182,165,135,.28);
+}
+.foot-links a:active{color:#E3C68C}
+/* 사업자 정보 — 항목당 한 줄, 라벨은 왼쪽 고정폭 */
+.foot-biz{
+  display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 8px;
+  margin:0 auto 14px;max-width:340px;padding:13px 14px;text-align:left;
+  border:1px solid rgba(255,255,255,.055);border-radius:10px;background:rgba(255,255,255,.018);
+}
+.foot-biz>div{display:contents}
+.foot-biz dt{font-size:10px;letter-spacing:.02em;color:#6A6366;white-space:nowrap;padding-top:1px}
+.foot-biz dd{margin:0;font-size:11px;line-height:1.5;color:#8C8386;word-break:keep-all}
+.foot-pending{font-size:11px;color:#5E585B}
+.foot-line{margin:0 0 5px;font-size:11px;line-height:1.7;color:#655F62;word-break:keep-all}
 .foot-line a{color:#9E8F73}
 .foot-line.dim{color:#4E484C;margin-top:10px}
 
@@ -1513,7 +1532,7 @@ a{color:#DCC9A4;text-decoration:none}
   background:rgba(12,10,14,.6);border:1px solid rgba(255,236,198,.5);font-size:15px;
   box-shadow:0 3px 10px rgba(0,0,0,.45);
 }
-.tal-wrap.is-locked .tal-img{filter:blur(2.3px) saturate(.95) brightness(.88)}
+.tal-wrap.is-locked .tal-img{filter:blur(1px) saturate(.96) brightness(.92)}
 .tal-why{
   margin:10px 0 0;padding:9px 11px;border-radius:8px;text-align:left;
   background:rgba(178,26,26,.13);border:1px solid rgba(178,26,26,.3);
@@ -1643,7 +1662,7 @@ a{color:#DCC9A4;text-decoration:none}
 
 /* 부적 그림 — 이미지가 없으면 한지 대체 그림 */
 .bj-art{position:relative;display:block;width:100%;aspect-ratio:9/16;border-radius:3px;overflow:hidden;background:#E9BC2C;isolation:isolate}
-.bj-img{position:relative;z-index:1;width:100%;height:100%;object-fit:cover;background:#E9BC2C}
+.bj-img{position:relative;z-index:1;width:100%;height:100%;object-fit:cover;background:transparent}
 .bj-img.is-missing{display:none}
 .bj-ph{
   position:absolute;inset:0;z-index:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
@@ -1677,16 +1696,16 @@ a{color:#DCC9A4;text-decoration:none}
 .tal-frame .bj-ph-nm{font-size:22px}
 .bj-veil{position:absolute;inset:0;z-index:2;background:linear-gradient(180deg,rgba(12,10,14,.14),rgba(12,10,14,.4))}
 .bj-seal{
-  position:absolute;z-index:3;left:-10%;right:-10%;top:50%;transform:translateY(-50%) rotate(-12deg);
+  position:absolute;z-index:3;left:-10%;right:-10%;bottom:14%;transform:rotate(-6deg);
   padding:5px 0;background:rgba(178,26,26,.92);color:#FBEEDC;
   font-family:var(--serif);font-size:10.5px;font-weight:700;letter-spacing:5px;text-indent:5px;text-align:center;
   box-shadow:0 5px 14px rgba(0,0,0,.45);
 }
 .bj-seal-mini{
-  position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-8deg);
-  width:26px;height:26px;display:grid;place-items:center;border-radius:3px;
-  background:rgba(178,26,26,.9);color:#FBEEDC;font-family:var(--serif);font-size:12px;font-weight:700;
-  box-shadow:0 4px 10px rgba(0,0,0,.45);
+  position:absolute;z-index:3;right:6px;bottom:6px;transform:rotate(-6deg);
+  width:22px;height:22px;display:grid;place-items:center;border-radius:3px;
+  background:rgba(178,26,26,.88);color:#FBEEDC;font-family:var(--serif);font-size:11px;font-weight:700;
+  box-shadow:0 3px 8px rgba(0,0,0,.4);
 }
 .bj-open-mark{
   position:absolute;z-index:3;right:6px;top:6px;padding:2px 7px;border-radius:999px;
@@ -1701,8 +1720,14 @@ a{color:#DCC9A4;text-decoration:none}
 .bj-hero-h{margin:4px 0 0;font-family:var(--serif);font-size:27px;font-weight:800;letter-spacing:.08em;color:#F6E7C4}
 .bj-hero-l{margin:8px 0 0;font-size:12px;line-height:1.66;color:#B3A48B;letter-spacing:-.01em}
 .bj-hero-n{margin:8px 0 0;font-size:11px;color:#8E8375;letter-spacing:.01em}
-.bj-filter{display:flex;gap:6px;overflow-x:auto;padding:14px 20px 0;scrollbar-width:none}
+.bj-filter{
+  display:flex;gap:6px;overflow-x:auto;padding:14px 20px 0;scrollbar-width:none;
+  scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;
+  -webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 26px),transparent 100%);
+  mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 26px),transparent 100%);
+}
 .bj-filter::-webkit-scrollbar{display:none}
+.bj-filter>*{scroll-snap-align:start}
 .bj-chip{
   flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border-radius:999px;
   border:1px solid var(--line);background:rgba(255,255,255,.02);
@@ -1717,7 +1742,7 @@ a{color:#DCC9A4;text-decoration:none}
   padding:5px 9px;border-radius:8px;border:1px dashed rgba(216,178,106,.26);
   font-size:10.5px;color:#B3A48B;letter-spacing:-.01em;
 }
-.bj-tagchip.is-on{border-style:solid;border-color:rgba(216,178,106,.62);background:rgba(169,53,43,.2);color:#F2E2C0}
+.bj-tagchip.is-on{border-style:solid;border-color:rgba(216,178,106,.8);background:rgba(216,178,106,.9);color:#1A1512;font-weight:700}
 .bj-count{margin:12px 20px 0;font-size:10.5px;letter-spacing:.02em;color:#8E8375}
 .bj-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px 8px;padding:8px 18px 0}
 .bj-card{position:relative;display:block;width:100%;text-align:left}
@@ -1726,10 +1751,11 @@ a{color:#DCC9A4;text-decoration:none}
 .bj-card-txt b{display:block;font-family:var(--serif);font-size:11.5px;font-weight:700;color:#F1E2C2;letter-spacing:-.02em;line-height:1.3}
 .bj-card-txt i{display:block;margin-top:1px;font-style:normal;font-family:var(--serif);font-size:8.5px;letter-spacing:0;color:#9C8B6E}
 .bj-price{
-  position:absolute;z-index:6;left:4px;top:4px;padding:1.5px 6px;border-radius:999px;
-  background:rgba(12,10,14,.7);border:1px solid rgba(244,227,190,.3);
+  position:absolute;z-index:6;right:4px;top:4px;padding:1.5px 6px;border-radius:999px;
+  background:rgba(12,10,14,.62);border:1px solid rgba(244,227,190,.26);
   font-size:8.5px;font-weight:700;letter-spacing:0;color:#EBD9A0;
 }
+.bj-price.is-lock{color:#C9BCA4;border-color:rgba(244,227,190,.22);background:rgba(12,10,14,.5)}
 .bj-price.is-on{color:#9BE0A8;border-color:rgba(155,224,168,.42)}
 .bj-note{margin:18px 20px 6px;padding:12px 13px;border-radius:10px;background:rgba(255,255,255,.025);border:1px solid var(--line)}
 .bj-note p{margin:0;font-size:10px;line-height:1.6;color:#7E7674}
@@ -1805,3 +1831,25 @@ a{color:#DCC9A4;text-decoration:none}
   .bj-card-txt b{font-size:10.5px}
   .bj-art-big{width:min(228px,70vw)}
 }
+
+/* v19 — 팬 CTA 아래 상품 안내 링크 */
+.fan-more{
+  display:inline-block;margin:3px auto 0;padding:5px 2px;background:none;border:0;
+  font-size:10.5px;letter-spacing:.02em;color:#8A8079;text-decoration:underline;text-underline-offset:3px;
+}
+.fan-more:active{color:#C9A96C}
+/* v19 — 결과지 맞춤 부적 안내 링크 */
+.tal-lead{margin:0 0 10px;font-size:11.5px;line-height:1.6;color:#8A8079;word-break:keep-all}
+.tal-link{color:#C9A96C;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+
+/* v19 — 공유 버튼 두 개 + 링크 한 줄 */
+.share-links{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:9px}
+.share-links span{color:#4E484C;font-size:10px}
+.link-btn{
+  background:none;border:0;padding:4px 2px;font-family:var(--sans);font-size:11.5px;
+  color:#A8998A;text-decoration:underline;text-underline-offset:3px;
+}
+.link-btn:active{color:#E3C68C}
+
+/* v19 — 부적소 묶음 안내 한 줄 */
+.bj-hero-hint{margin:6px 0 0;font-size:10.5px;line-height:1.5;color:#7E7674}
