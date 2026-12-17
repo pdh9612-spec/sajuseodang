@@ -348,9 +348,87 @@
       '<span class="ex-body"><b>' + esc(ex.name) + '</b><em>' + esc(ex.title) + '</em>' +
       '<i>' + esc(ex.field) + '</i><u>' + esc(p.name) + '</u></span></button>';
   }
-  function expertRow() {
-    var keys = ['reunion', 'destiny', 'love', 'newyear', 'match'];
-    return '<div class="expert-grid">' + keys.map(function (k) { return expertCard(k); }).join('') + '</div>';
+  /* 홈 첫 화면 — 선생 다섯 명을 타로 카드처럼 부채꼴로 펼친다 */
+  var FAN_KEYS = ['reunion', 'destiny', 'love', 'newyear', 'match'];
+  var FAN_TAG = { reunion: '재회운', destiny: '인연운', love: '연애', newyear: '신년운세', match: '궁합' };
+  var FAN_OFF = 0;
+
+  function fanCard(key, i) {
+    var ex = C.expertFor(key);
+    return '<button type="button" class="fan-card" data-lp="' + key + '" data-i="' + i + '" aria-label="' +
+      esc(FAN_TAG[key] || C.PRODUCTS[key].name) + ' — ' + esc(ex.name) + ' · ' + esc(ex.title) + ' 상담 보기">' +
+      '<span class="fan-in">' +
+      '<img class="fan-art" src="' + ex.hero + '" alt="" ' + (i === 0 ? 'fetchpriority="high"' : 'loading="lazy"') +
+      ' style="object-position:' + (ex.heroPos || '50% 6%') + '">' +
+      '<span class="fan-cap"><i>' + esc(FAN_TAG[key] || C.PRODUCTS[key].name) + '</i><b>' + esc(ex.name) + '</b></span>' +
+      '</span></button>';
+  }
+
+  function fanHtml() {
+    return '<section class="fan-wrap" aria-label="다섯 선생">' +
+      '<div class="fan" id="home-fan">' + FAN_KEYS.map(function (k, i) { return fanCard(k, ((i - FAN_OFF) % 5 + 5) % 5 - 2); }).join('') + '</div>' +
+      '<p class="fan-ask">오늘은 어떤 선생님께 들어볼까요?</p>' +
+      '<p class="fan-link"><button type="button" data-start="reunion">재회운 ' + chRange() + ' 무료로 보기</button></p>' +
+      '</section>';
+  }
+
+  /* 부채 펼침 · 좌우로 밀면 카드가 한 칸씩 돌아간다(가운데 카드가 맨 앞) */
+  function initFan() {
+    var fan = $('#home-fan');
+    if (!fan) return;
+    var cards = [].slice.call(fan.querySelectorAll('.fan-card'));
+    var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var seen = false;
+    try { seen = sessionStorage.getItem('sd.fan') === '1'; sessionStorage.setItem('sd.fan', '1'); } catch (e) { }
+    if (reduce || seen) fan.classList.add('is-dealt');
+    else setTimeout(function () { fan.classList.add('is-dealt'); }, 700);
+
+    var sx = 0, sy = 0, down = false, moved = false, off = FAN_OFF;
+    function place() {
+      FAN_OFF = off;
+      cards.forEach(function (c) {
+        var idx = FAN_KEYS.indexOf(c.getAttribute('data-lp'));
+        var slot = ((idx - off) % 5 + 5) % 5 - 2;
+        c.setAttribute('data-i', slot);
+      });
+    }
+    fan.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      down = true; moved = false; sx = e.clientX; sy = e.clientY;
+    });
+    fan.addEventListener('pointermove', function (e) {
+      if (!down || moved) return;
+      var dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy)) moved = true;
+    });
+    fan.addEventListener('pointerup', function (e) {
+      if (!down) return;
+      down = false;
+      var dx = e.clientX - sx;
+      if (moved && Math.abs(dx) > 44) {
+        off += (dx < 0 ? 1 : -1);
+        place();
+        fan.setAttribute('data-swiped', '1');
+        setTimeout(function () { fan.removeAttribute('data-swiped'); }, 80);
+      }
+    });
+    fan.addEventListener('pointercancel', function () { down = false; });
+    /* 탭 — 그 카드가 살짝 앞으로 나온 뒤에 그 선생의 상담으로 넘어간다 */
+    fan.addEventListener('click', function (e) {
+      if (fan.getAttribute('data-swiped')) { e.preventDefault(); e.stopPropagation(); return; }
+      var c = e.target && e.target.closest ? e.target.closest('.fan-card') : null;
+      if (!c) return;
+      e.preventDefault(); e.stopPropagation();
+      var key = c.getAttribute('data-lp');
+      function go() {
+        c.classList.remove('is-press');
+        STATE.lpKey = key;
+        navigate('lp', { key: key });
+      }
+      if (reduce) { go(); return; }
+      c.classList.add('is-press');
+      setTimeout(go, 170);
+    }, true);
   }
   /* 결과지 상단 프로필 — 이 리포트를 쓴 선생 */
   function expertHero(c) {
@@ -375,7 +453,6 @@
 
   function renderHome() {
     var host = $('#view-home');
-    var pr = P.reunion;
     var html = '';
 
     html += '<button type="button" class="ribbon" data-tab-go="daily">' +
@@ -384,25 +461,7 @@
     html += '<header class="topbar"><div class="brand"><span class="seal">四柱<br>書堂</span><span class="brand-txt">사주서당</span></div>' +
       '<button type="button" class="ghost-pill" data-tab-go="mine"><span class="dot"></span>내 사주</button></header>';
 
-    html += '<div class="hero">' +
-      '<div class="hero-img"><img src="assets/yeonji-hero.webp" alt="사주서당 — 붉은 인장을 든 여인" fetchpriority="high"></div>' +
-      '<div class="hero-fade"></div>' +
-      '<div class="hero-body">' +
-      '<p class="eyebrow">정통 명리 · 다섯 분야 전담</p>' +
-      '<h1 class="hero-title"><span class="u-gold">끊어진 인연에는</span><br>명분이<br>있습니다</h1>' +
-      '<p class="hero-sub">달래주는 말은 하지 않습니다.<br>팔자에 적힌 것만 읽습니다.</p>' +
-      '<div class="chip-row"><span class="chip">내 사주 원국</span><span class="chip">가면 점수</span><span class="chip">인생 흐름</span></div>' +
-      '<button type="button" class="cta cta-main" data-start="reunion">무료로 ' + chRange() + ' 읽기</button>' +
-      '<p class="cta-note">3분 · 카드 등록 없음 · ' + chRange() + ' 무료 · ' + pad2(CONFIG.PRICING.freeChapters + 1) + '장부터 ' + won(CONFIG.PRICING.intro.price) + ' 입문</p>' +
-      '</div></div>';
-
-    html += '<p class="proof-line"><span class="live-dot"></span>' +
-      (CONFIG.LIVE.reviews > 0 ? '실제 후기 ' + CONFIG.LIVE.reviews + '건' : '후기 0건') +
-      '<em>집계된 후기만 표시합니다</em></p>';
-
-    html += '<section class="block"><div class="block-head"><h2>다섯 분야, 다섯 선생</h2>' +
-      '<p>상담을 고르면 그 분야 전담 선생이 원국을 처음부터 끝까지 맡습니다. 상품을 고르는 것이 곧 선생을 고르는 일입니다.</p></div>' +
-      expertRow() + '</section>';
+    html += fanHtml();
 
     html += '<section class="block" id="menu"><div class="block-head"><h2>무엇이 궁금하십니까</h2>' +
       '<p>다섯 개 중 하나만 고르십시오. 다 보면 머리가 아픕니다.</p></div>' +
@@ -414,21 +473,22 @@
     html += '<section class="block"><div class="block-head"><h2>사주서당이 다른 이유</h2></div><ul class="why">' +
       '<li><span class="why-no">01</span><h4>위로하지 않습니다</h4><p>“괜찮아질 거야”는 사주에 없는 말입니다. 원국에 적힌 결만 읽습니다.</p></li>' +
       '<li><span class="why-no">02</span><h4>한 사람만 보지 않습니다</h4><p>재회든 궁합이든, 두 사람 원국을 나란히 세워야 선이 보입니다.</p></li>' +
-      '<li><span class="why-no">03</span><h4>시기까지 짚습니다</h4><p>“언젠가”는 답이 아닙니다. 연락이 열리는 달, 움직이면 안 되는 달을 갈라 드립니다.</p></li>' +
-      '<li><span class="why-no">04</span><h4>만세력은 같은 엔진, 해석은 우리 것</h4><p>연·월·일·시 네 기둥과 절기·음력·윤달을 직접 계산합니다. 같은 생년월일에서 다른 곳과 같은 원국이 나옵니다. 다른 건 그 뒤의 해석입니다.</p></li>' +
+      '<li><span class="why-no">03</span><h4>시기까지 짚습니다</h4><p>“언젠가”는 답이 아닙니다. 연락이 열리는 달을 짚습니다.</p></li>' +
+      '<li><span class="why-no">04</span><h4>만세력은 같은 엔진, 해석은 우리 것</h4><p>절기·음력·윤달까지 직접 계산합니다.</p></li>' +
       '</ul></section>';
 
     html += '<section class="block"><div class="block-head"><h2>가격은 이렇습니다</h2><p>구독 아닙니다. 한 번 보고 끝.</p></div>' +
       anchorBars(null) +
-      '<ul class="faq">' +
+      '<details class="fold"><summary><span>자주 묻는 질문</span><i>3</i></summary><ul class="faq">' +
       '<li><b>정말 맞습니까?</b><p>동양 사주명리학의 원리(천간·지지·오행·대운)로 계산하고, 그 계산을 문장으로 옮깁니다. 미래를 단정하지 않고, 시기와 조건을 짚습니다.</p></li>' +
       '<li><b>결제 후 바로 볼 수 있습니까?</b><p>지금은 결제 연동 준비 중입니다. ' + chRange() + '은 무료로 끝까지 읽을 수 있고, 전체 결과지는 샘플로 열어 볼 수 있습니다.</p></li>' +
       '<li><b>개인정보는 어떻게 씁니까?</b><p>이름·생년월일은 사주를 세우는 데만 씁니다. 공유 링크에는 이름도 생년월일도 들어가지 않습니다.</p></li>' +
-      '</ul></section>';
+      '</ul></details></section>';
 
     html += footHtml();
     host.innerHTML = html;
     anim();
+    initFan();
   }
 
   function anchorBars(key) {

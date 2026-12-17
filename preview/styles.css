@@ -1246,3 +1246,99 @@ a{color:#DCC9A4;text-decoration:none}
 .ms-btn{padding:10px 8px;border-radius:9px;border:1px solid rgba(216,178,106,.3);
   background:rgba(216,178,106,.06);font-size:12px;color:#E8D6B0;text-align:center;letter-spacing:-.01em}
 .ms-btn:active{background:rgba(216,178,106,.14)}
+
+/* ============================================================
+   v12.1 홈 첫 화면 — 선생 다섯, 타로 부채꼴
+   ============================================================ */
+.fan-wrap{position:relative;container-type:inline-size;padding:14px 0 0;margin-bottom:16px}
+.fan-wrap::before{
+  content:"";position:absolute;left:50%;top:8%;width:82%;height:76%;transform:translateX(-50%);
+  background:radial-gradient(58% 56% at 50% 44%,rgba(216,178,106,.15),rgba(216,178,106,0) 72%);
+  filter:blur(4px);pointer-events:none;
+}
+.fan{
+  position:relative;width:100%;height:calc(37.6cqw + 6px);margin:0 auto;
+  touch-action:pan-y;user-select:none;-webkit-user-select:none;
+}
+.fan-card{
+  position:absolute;left:50%;top:0;width:21.5cqw;aspect-ratio:2/3;
+  transform:translateX(-50%) translate(var(--tx,0cqw),var(--ty,0cqw)) rotate(var(--rot,0deg)) scale(var(--sc,1));
+  transform-origin:50% 100%;z-index:var(--z,1);
+  border-radius:calc(2.4cqw);
+  animation:fanDeal .46s cubic-bezier(.34,.06,.22,1) both;
+  animation-delay:calc(var(--d,0) * 1ms);
+  transition:transform .42s cubic-bezier(.2,.85,.25,1);
+  -webkit-tap-highlight-color:transparent;
+}
+.fan-card[data-i="-2"]{--tx:-32.8cqw;--rot:-9deg;--ty:4.1cqw;--z:1;--d:100;--sc:.97}
+.fan-card[data-i="-1"]{--tx:-16.4cqw;--rot:-4.5deg;--ty:1.9cqw;--z:3;--d:50;--sc:.99}
+.fan-card[data-i="0"]{--tx:0cqw;--rot:0deg;--ty:0cqw;--z:5;--d:0;--sc:1.035}
+.fan-card[data-i="1"]{--tx:16.4cqw;--rot:4.5deg;--ty:1.9cqw;--z:3;--d:50;--sc:.99}
+.fan-card[data-i="2"]{--tx:32.8cqw;--rot:9deg;--ty:4.1cqw;--z:1;--d:100;--sc:.97}
+.fan.is-dealt .fan-card{animation:none}
+
+@keyframes fanDeal{
+  from{opacity:0;transform:translateX(-50%) translate(0,3cqw) rotate(0deg) scale(.88)}
+}
+
+.fan-in{
+  position:absolute;inset:0;border-radius:calc(2.4cqw);overflow:hidden;
+  background:#151019;border:1px solid rgba(216,178,106,.34);
+  box-shadow:0 10px 22px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.04) inset;
+  transition:transform .18s ease,box-shadow .18s ease;
+}
+.fan-art{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  filter:saturate(.96) contrast(1.03);
+}
+.fan-in::before{
+  content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:linear-gradient(180deg,rgba(9,7,11,.42) 0%,rgba(9,7,11,.04) 30%,rgba(9,7,11,.12) 56%,rgba(9,7,11,.88) 88%,rgba(9,7,11,.97) 100%);
+}
+.fan-in::after{
+  content:"";position:absolute;inset:1.15cqw;z-index:3;pointer-events:none;
+  border:1px solid rgba(216,178,106,.20);border-radius:1.5cqw;
+}
+.fan-cap{
+  position:absolute;left:0;right:0;bottom:0;z-index:4;
+  display:flex;flex-direction:column;gap:0;
+  padding:0 1.5cqw 2.6cqw;
+}
+.fan-cap i{
+  font-style:normal;font-size:max(11px,2.8cqw);line-height:1.25;color:#D9BC85;letter-spacing:.01em;
+  text-shadow:0 1px 5px rgba(0,0,0,.8);white-space:nowrap;
+}
+.fan-cap b{
+  font-family:var(--serif);font-size:max(11.8px,3.3cqw);line-height:1.2;font-weight:700;
+  color:#F8ECD4;letter-spacing:-.05em;text-shadow:0 1px 6px rgba(0,0,0,.85);white-space:nowrap;
+}
+.fan-card[data-i="-2"] .fan-cap,.fan-card[data-i="-1"] .fan-cap{align-items:flex-start}
+.fan-card[data-i="1"] .fan-cap,.fan-card[data-i="2"] .fan-cap{align-items:flex-end}
+.fan-card[data-i="0"] .fan-cap{align-items:center}
+
+.fan-card:active .fan-in{
+  transform:translateY(-4px) scale(1.03);
+  box-shadow:0 15px 26px rgba(0,0,0,.6),0 0 0 1px rgba(216,178,106,.5) inset;
+}
+.fan-card.is-press{z-index:20}
+.fan-card.is-press .fan-in{
+  transform:translateY(-10px) scale(1.07);
+  box-shadow:0 20px 32px rgba(0,0,0,.66),0 0 0 1px rgba(216,178,106,.6) inset;
+}
+.fan-card:focus-visible .fan-in{box-shadow:0 0 0 2px rgba(216,178,106,.75),0 10px 22px rgba(0,0,0,.55)}
+
+.fan-ask{
+  margin:16px 0 0;text-align:center;
+  font-family:var(--serif);font-size:14.5px;letter-spacing:-.02em;color:#E9DCC4;font-weight:400;
+}
+.fan-link{margin:2px 0 0;text-align:center}
+.fan-link button{
+  font-size:11.5px;color:#AC9268;letter-spacing:-.01em;padding:7px 10px 8px;
+  border-bottom:1px solid rgba(216,178,106,.20);
+}
+.fan-link button:active{color:#E7D2A6}
+
+@media (prefers-reduced-motion:reduce){
+  .fan-card{animation:none !important;transition:none !important}
+  .fan-in{transition:none !important}
+}
