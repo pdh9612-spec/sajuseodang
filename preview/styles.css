@@ -1853,3 +1853,14 @@ a{color:#DCC9A4;text-decoration:none}
 
 /* v19 — 부적소 묶음 안내 한 줄 */
 .bj-hero-hint{margin:6px 0 0;font-size:10.5px;line-height:1.5;color:#7E7674}
+
+/* v19 — 3장 묶음 버튼: 세 장 썸네일 + 절감 표시 */
+.bj-three{display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 14px}
+.bj3-k{font-size:13px;font-weight:700;letter-spacing:-.01em}
+.bj3-thumbs{display:flex;gap:5px;justify-content:center}
+.bj3-thumbs img{
+  width:26px;height:46px;object-fit:cover;border-radius:2px;
+  box-shadow:0 0 0 1px rgba(244,227,190,.28);
+}
+.bj3-save{font-size:10.5px;color:#C9A96C;letter-spacing:0}
+.bj-three em{font-size:9.5px;line-height:1.4;color:#8E8375}

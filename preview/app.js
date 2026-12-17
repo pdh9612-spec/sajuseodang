@@ -455,7 +455,7 @@
         var moreBtn = wrap.querySelector('#fan-more');
         if (moreBtn) {
           moreBtn.setAttribute('data-lp', key0);
-          moreBtn.textContent = C.PRODUCTS[key0].name + ' ' + C.CHAPTERS[key0].length + '장 구성과 가격 보기';
+          moreBtn.textContent = C.PRODUCTS[key0].name + ' 구성·가격·환불 안내';
         }
       }
     }
@@ -677,7 +677,8 @@
       '<nav class="foot-links" aria-label="약관 및 정책">' +
       '<a href="' + esc(CONFIG.LEGAL.terms) + '">이용약관</a>' +
       '<a href="' + esc(CONFIG.LEGAL.privacy) + '">개인정보 처리방침</a>' +
-      '<a href="' + esc(CONFIG.LEGAL.refund) + '">환불·청약철회</a></nav>' +
+      '<a href="' + esc(CONFIG.LEGAL.refund) + '">환불·청약철회</a>' +
+      '<a href="#/wealth">상품 안내</a></nav>' +
       bizHtml() +
       '<p class="foot-line">동양 사주명리학의 원리로 계산하고 AI로 해석을 작성합니다. 오락 목적의 콘텐츠이며 미래를 단정하지 않습니다.</p>' +
       '<p class="foot-line">' + esc(E.NOTE_JEOL) + '</p>' +
@@ -748,6 +749,16 @@
       '<li><b>어디까지 그냥 볼 수 있습니까?</b><p>01~04장(타고난 성격·빈자리와 반복·사람이 들어오는 자리·지금과 앞으로)은 그냥 보여 드립니다. 가장 궁금한 한 장은 ' + won(CONFIG.PRICING.snack.price) + '으로 먼저 열 수 있고, 낸 돈은 본편에서 전액 차감됩니다.</p></li>' +
       '<li><b>AI가 씁니까?</b><p>사주명리학 원리로 계산하고, 그 계산을 AI로 문장화합니다. 계산 자체는 만세력 엔진이 합니다.</p></li>' +
       '</ul></section>';
+
+    /* v19 — 상품 상세 고지: 제공 시점·이용 기간·차감·청약철회 (PG 심사 요건) */
+    html += '<section class="block"><div class="block-head"><h2>결제·제공·환불 안내</h2></div>' +
+      '<div class="notice">' +
+      '<p><b>제공 시점</b> 결제가 끝나면 잠긴 장이 바로 열립니다. 따로 기다리는 시간은 없습니다.</p>' +
+      '<p><b>이용 기간</b> 한 번 열면 계속 읽을 수 있습니다. 다만 열람 기록은 쓰고 계신 기기의 브라우저에 남으므로, 기록을 지우거나 기기를 바꾸면 다시 결제해야 합니다.</p>' +
+      '<p><b>금액</b> 한 장 ' + won(CONFIG.PRICING.snack.price) + ' · 직답 ' + won(CONFIG.PRICING.intro.price) + ' · 전체 ' + won(pr.price) + '. 먼저 낸 돈은 다음 단계에서 전액 차감합니다(포인트 충전이 아닙니다).</p>' +
+      '<p><b>청약철회</b> 결제하고 열어 보기 전에는 전액 환불됩니다. 열어 본 뒤에는 디지털 콘텐츠 특성상 청약철회가 제한되며, 열지 않은 장은 환불 대상입니다. 시스템 오류로 결과를 받지 못하면 전액 환불합니다. <a href="' + esc(CONFIG.LEGAL.refund) + '">환불·청약철회 정책</a></p>' +
+      '<p><b>결제 수단</b> 신용·체크카드 (결제 연동 준비 중입니다)</p>' +
+      '</div></section>';
 
     html += footHtml();
     host.innerHTML = html;
@@ -2541,7 +2552,12 @@
     if (!on) {
       h += '<div class="bj-buy">' +
         '<button type="button" class="cta cta-main" data-bj-one="' + esc(id) + '">이 부적 한 장 풀기 · ' + won(bjPr().one) + '</button>' +
-        '<button type="button" class="cta cta-sub" data-bj-three="' + esc(id) + '">고민 3장 묶음 · ' + won(bjPr().three) +
+        '<button type="button" class="cta cta-sub bj-three" data-bj-three="' + esc(id) + '">' +
+        '<span class="bj3-k">고민 3장 묶음 · ' + won(bjPr().three) + '</span>' +
+        '<span class="bj3-thumbs">' + bjThreePicks(id).map(function (k) {
+          return '<img src="' + esc(TAL8[k].img) + '" alt="' + esc(TAL8[k].ko) + '" loading="lazy" decoding="async">';
+        }).join('') + '</span>' +
+        '<span class="bj3-save">한 장씩 사면 ' + won(bjPr().one * 3) + ' → ' + won(bjPr().three) + '</span>' +
         '<em>' + esc(bjThreeNames(id).join(' · ')) + '</em></button>' +
         '<button type="button" class="cta cta-ghost cta-sm" data-bj-gift>친구에게 이 부적 보내기</button>' +
         '<p class="pw-note">결제 연동 준비 중 · 지금은 결제 없이 바로 열립니다</p></div>';
