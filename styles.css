@@ -1485,20 +1485,34 @@ a{color:#DCC9A4;text-decoration:none}
   overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .oc-go{flex:0 0 auto;font-family:var(--sans);font-size:11px;font-weight:700;color:#EBD9A0;white-space:nowrap}
 
-/* --- 사주 맞춤 부적 (괴황지 + 경면주사) --- */
+/* --- 사주 맞춤 부적 (노란 한지 + 주사 붓글씨) --- */
 .talisman-sec .tal-wrap{margin-top:4px;text-align:center}
 .tal-frame{
-  position:relative;width:min(252px,74vw);margin:4px auto 0;
-  filter:drop-shadow(0 16px 30px rgba(0,0,0,.55));
+  position:relative;width:min(252px,74vw);margin:6px auto 0;border-radius:3px;overflow:hidden;
+  box-shadow:0 14px 34px rgba(0,0,0,.6),0 0 0 1px rgba(244,227,190,.18);
 }
-.tal-svg{display:block;width:100%;height:auto;border-radius:2px}
+.tal-img{display:block;width:100%;height:auto;aspect-ratio:9/16;object-fit:cover}
+.tal-veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,10,14,.12),rgba(12,10,14,.34))}
+.tal-seal{
+  position:absolute;left:-12%;right:-12%;top:50%;transform:translateY(-50%) rotate(-13deg);
+  padding:10px 0;background:rgba(178,26,26,.94);color:#FBEEDC;
+  font-family:var(--serif);font-size:15px;font-weight:700;letter-spacing:10px;text-indent:10px;text-align:center;
+  border-top:1px solid rgba(255,236,198,.42);border-bottom:1px solid rgba(255,236,198,.42);
+  box-shadow:0 6px 18px rgba(0,0,0,.5);
+}
 .tal-lock-ui{
   position:absolute;right:9px;top:9px;
   width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
-  background:rgba(12,10,14,.55);border:1px solid rgba(255,236,198,.5);font-size:15px;
+  background:rgba(12,10,14,.6);border:1px solid rgba(255,236,198,.5);font-size:15px;
   box-shadow:0 3px 10px rgba(0,0,0,.45);
 }
-.tal-wrap.is-locked .tal-frame{filter:drop-shadow(0 16px 30px rgba(0,0,0,.55)) saturate(.96)}
+.tal-wrap.is-locked .tal-img{filter:blur(2.3px) saturate(.95) brightness(.88)}
+.tal-why{
+  margin:10px 0 0;padding:9px 11px;border-radius:8px;text-align:left;
+  background:rgba(178,26,26,.13);border:1px solid rgba(178,26,26,.3);
+  font-size:11.5px;line-height:1.62;color:#EADFC8;letter-spacing:-.01em;
+}
+.tal-why i{display:block;font-style:normal;font-size:9.5px;font-weight:700;letter-spacing:.14em;color:#E3836F;margin-bottom:3px}
 .tal-name{margin:11px 0 0;font-family:var(--serif);letter-spacing:-.02em;line-height:1.35}
 .tal-name b{display:block;font-size:16px;color:#F4E3BE;font-weight:700}
 .tal-name em{display:block;margin-top:2px;font-style:normal;font-size:12px;color:#C9A96C;letter-spacing:.06em}

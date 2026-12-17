@@ -1282,10 +1282,23 @@
     var dock = $('#res-dock'), target = $('#res-card .rc-acts');
     if (!dock || !target) return;
     if (!('IntersectionObserver' in window)) { dock.classList.add('is-on'); return; }
+    /* 카드 CTA도, 부적 영역도 화면에 없을 때만 결제 바를 띄운다 —
+       부적의 저장·풀기 버튼을 결제 바가 가리지 않도록 */
+    var tal = $('#talisman-zone');
+    var seen = {};
+    var apply = function () {
+      var anyOn = false;
+      for (var k in seen) if (seen[k]) anyOn = true;
+      dock.classList.toggle('is-on', !anyOn);
+    };
     var io = new IntersectionObserver(function (es) {
-      es.forEach(function (e) { dock.classList.toggle('is-on', !e.isIntersecting); });
+      es.forEach(function (e) {
+        seen[e.target.id || 'card'] = e.isIntersecting;
+      });
+      apply();
     }, { rootMargin: '0px 0px -10% 0px', threshold: 0.01 });
     io.observe(target);
+    if (tal) io.observe(tal);
   }
 
   /* 무료장 끝마다 그 가격대 버튼으로 자연스럽게 잇는다 (990 → 1,990 → 4,900) */
@@ -1749,161 +1762,194 @@
   }
 
   /* ---------------------------------------------------------
-     v13 — 사주 맞춤 부적: 괴황지 + 주사 붓글씨, 잠금/해제
+     v13.1 — 사주 맞춤 전통 부적 8종
+     미리 그린 붓글씨 부적 이미지 중에서 종목과 사주 계산값
+     (돈 새는 지수·비겁/재성·도화·합충·삼재·변동운)으로 한 장을 고른다
      --------------------------------------------------------- */
-  var TAL = {
-    wealth: {
-      names: [['招財進寶', '초재진보부'], ['財數大吉', '재수대길부']], motif: 'coin',
-      cap: '엽전과 재물 길상 문양을 넣어 돈이 들어오는 문을 여는 부적'
+  var TAL8 = {
+    jaesu: {
+      ko: '재수대길부', hanja: '財數大吉符', img: 'assets/talisman-jaesu.webp',
+      cap: '재수가 크게 트여 들어온 돈이 머무는 부적',
+      origin: '장시 날 새벽, 장사치들이 문을 열기 전에 붙이던 부적입니다. 들어온 재물이 다시 새어 나가지 않고 그 자리에 머물라는 뜻입니다. 지갑 안쪽이나 금고 문 안쪽에 접어 넣어 두십시오.'
     },
-    love: {
-      names: [['因緣成就', '인연성취부'], ['桃花合心', '도화합심부']], motif: 'knot',
-      cap: '쌍희와 연결 매듭을 넣어 마음이 닿게 하는 부적'
+    sonjae: {
+      ko: '손재방지부', hanja: '損財防止符', img: 'assets/talisman-sonjae.webp',
+      cap: '새어 나가는 돈의 구멍을 막는 부적',
+      origin: '살림이 자꾸 비는 집의 대문 안쪽에 붙이던 부적입니다. 나가는 자리를 먼저 막아야 들어온 것이 남는다는 뜻입니다. 통장이나 카드지갑 안쪽에 넣어 두고, 큰 결제 앞에서 한 번 꺼내 보십시오.'
     },
-    match: {
-      names: [['男女和合', '남녀화합부'], ['琴瑟和鳴', '금슬화명부']], motif: 'yinyang',
-      cap: '음양 조화와 이음 문양을 넣어 두 사람이 부딪히지 않게 하는 부적'
+    inyeon: {
+      ko: '인연성취부', hanja: '因緣成就符', img: 'assets/talisman-inyeon.webp',
+      cap: '좋은 인연을 만나 사랑이 이어지는 부적',
+      origin: '혼례를 앞둔 집에서 신부 방문 위에 붙이던 부적입니다. 두 사람의 인연이 끊어지지 않고 끝까지 이어지라는 뜻입니다. 지갑 사진 칸이나 휴대폰 케이스 안쪽에 넣어 두십시오.'
     },
-    newyear: {
-      names: [['萬事亨通', '만사형통부'], ['所望成就', '소망성취부']], motif: 'chilseong',
-      cap: '삼재 액막이와 칠성을 넣어 한 해의 문을 여는 부적'
+    gwirae: {
+      ko: '귀래심부', hanja: '歸來心符', img: 'assets/talisman-gwirae.webp',
+      cap: '떠난 마음을 되돌려 인연을 붙잡는 부적',
+      origin: '멀리 나간 사람의 옷깃 안쪽에 넣어 두던 부적입니다. 歸來는 돌아온다는 뜻으로, 흩어진 마음이 다시 이쪽으로 돌아오라는 기원입니다. 그 사람의 사진 뒤나 베개 밑에 넣어 두었다고 전합니다.'
     },
-    reunion: {
-      names: [['再會成就', '재회성취부'], ['因緣再續', '인연재속부']], motif: 'knot',
-      cap: '끊긴 인연을 잇는 부적'
+    hwahap: {
+      ko: '남녀화합부', hanja: '男女和合符', img: 'assets/talisman-hwahap.webp',
+      cap: '두 사람의 기운이 어긋나지 않고 맞물리는 부적',
+      origin: '혼인 날 신랑 신부의 이불 밑에 함께 넣던 부적입니다. 음양이 맞물려 서로 부딪히지 않는다는 뜻입니다. 두 사람이 함께 쓰는 물건 — 이불 밑이나 같이 쓰는 서랍 안쪽에 넣어 두십시오.'
     },
-    destiny: {
-      names: [['良緣到來', '양연도래부'], ['百年偕老', '백년해로부']], motif: 'knot',
-      cap: '오는 사람을 알아보게 하는 부적'
+    ibyeol: {
+      ko: '이별방지부', hanja: '離別防止符', img: 'assets/talisman-ibyeol.webp',
+      cap: '다툼과 갈등을 눌러 인연을 지키는 부적',
+      origin: '부부가 크게 다툰 뒤 방문 위에 걸어 두던 부적입니다. 말이 날카로워지는 때를 눌러 이별까지 가지 않게 한다는 뜻입니다. 현관 안쪽이나 두 사람이 자는 방 문 안쪽에 붙여 두십시오.'
+    },
+    mansa: {
+      ko: '만사형통부', hanja: '萬事亨通符', img: 'assets/talisman-mansa.webp',
+      cap: '한 해 모든 일이 막힘없이 풀리는 부적',
+      origin: '정월 초에 대문 위에 붙이던 부적입니다. 萬事亨通 — 막히던 일이 뚫리고 길이 열린다는 뜻입니다. 새해 첫날 현관 안쪽에 붙이고 한 해가 갈 때까지 두는 것이 전합니다.'
+    },
+    samjae: {
+      ko: '삼재소멸부', hanja: '三災消滅符', img: 'assets/talisman-samjae.webp',
+      cap: '삼재와 액운을 막아 큰 탈 없이 지나가는 부적',
+      origin: '삼재가 드는 해에 신발장 안쪽이나 문지방 밑에 넣어 두던 부적입니다. 三災消滅 — 세 가지 재앙이 사라진다는 뜻입니다. 삼재가 드는 해에는 몸에 지니고, 해가 지나면 태워 보내는 것이 전합니다.'
     }
   };
   var EL_TAL = { mok: '生氣木旺', hwa: '光明火旺', to: '安泰土旺', geum: '堅固金旺', su: '智慧水旺' };
-  function talOf(c) {
-    var m = TAL[c.menu] || TAL.wealth;
-    var s = (c.seed >>> 0);
-    var pick = m.names[s % m.names.length];
+
+  /* 삼재 — 태어난 해 지지로 묶음을 잡고, 그 해 지지가 세 자리 안에 들면 삼재 */
+  var SAMJAE = [
+    { born: [8, 0, 4], years: [2, 3, 4] },     /* 申子辰 → 寅卯辰 */
+    { born: [5, 9, 1], years: [11, 0, 1] },    /* 巳酉丑 → 亥子丑 */
+    { born: [2, 6, 10], years: [8, 9, 10] },   /* 寅午戌 → 申酉戌 */
+    { born: [11, 3, 7], years: [5, 6, 7] }     /* 亥卯未 → 巳午未 */
+  ];
+  var SAMJAE_STAGE = ['복삼재', '삼재', '말삼재'];
+  function samjaeOf(c, branch) {
+    var yb = (c.sj && c.sj.pillars && c.sj.pillars[0]) ? c.sj.pillars[0].b : null;
+    if (yb === null || yb === undefined) return null;
+    for (var i = 0; i < SAMJAE.length; i++) {
+      if (SAMJAE[i].born.indexOf(yb) >= 0) {
+        var k = SAMJAE[i].years.indexOf(branch);
+        return k >= 0 ? { stage: SAMJAE_STAGE[k], born: ZODIAC[yb] } : null;
+      }
+    }
+    return null;
+  }
+
+  /* 여덟 장 중 한 장을 사주값으로 고른다 — 고른 이유(why)도 함께 돌려준다 */
+  function talPick(c) {
+    var sip = (c.pro && c.pro.sipseong) || {};
+    var bi = sip.bi || 0, jae = sip.jae || 0, gwan = sip.gwan || 0;
+    var fi = null;
+    try { fi = C.funIndex(c); } catch (e) { fi = null; }
+    var fiV = fi ? fi.value : 50;
+    var sals = ((c.pro && c.pro.sinsal && c.pro.sinsal.sal) || (c.sal && c.sal.sal) || []);
+    var salNames = sals.map(function (x) { return x.name; });
+    var hasDohwa = salNames.indexOf('도화살') >= 0 || salNames.indexOf('홍염살') >= 0;
+    var m = c.menu;
+
+    /* ① 재물운 — 돈이 새는 사주면 막는 부적, 아니면 트는 부적 */
+    if (m === 'wealth') {
+      var leak = fiV;
+      if (leak >= 58 || bi >= 2 || jae === 0) {
+        return {
+          key: 'sonjae',
+          why: '돈 새는 지수 ' + leak + ' · 비겁 ' + bi + '개' + (jae === 0 ? ' · 재성 없음' : ' · 재성 ' + jae + '개') +
+            ' — 새는 자리를 먼저 막아야 남습니다'
+        };
+      }
+      return {
+        key: 'jaesu',
+        why: '돈 새는 지수 ' + leak + ' · 재성 ' + jae + '개 · 식상 ' + (sip.sik || 0) +
+          '개 — 들어오는 문이 열려 있어 그릇을 키우는 쪽입니다'
+      };
+    }
+
+    /* ② 연애·재회·인연 — 지금 붙잡아야 하는 사주면 귀래심부 */
+    if (m === 'love' || m === 'reunion' || m === 'destiny') {
+      if (c.hasPartner && c.cmp) {
+        var cc = c.cmp;
+        var hapN = (cc.hap || []).length, chungN = (cc.chung || []).length;
+        if (cc.score < 60 || (cc.dayChung && cc.dayChung.length)) {
+          return {
+            key: 'gwirae',
+            why: '두 사람 합 ' + hapN + ' · 충 ' + chungN + ' · 궁합 ' + cc.score + '점 — 지금 붙잡지 않으면 흩어지는 쪽입니다'
+          };
+        }
+        return {
+          key: 'inyeon',
+          why: '두 사람 합 ' + hapN + ' · 충 ' + chungN + ' · 궁합 ' + cc.score + '점 — 이어지는 인연을 굳히는 쪽입니다'
+        };
+      }
+      return {
+        key: 'inyeon',
+        why: (hasDohwa ? '도화·홍염이 걸려 사람이 붙는 사주' : '도화가 없어 인연이 늦게 드는 사주') +
+          ' · 관성 ' + gwan + '개 — 들어오는 인연을 세우는 쪽입니다'
+      };
+    }
+
+    /* ③ 궁합 — 부딪히는 사주면 이별방지부 */
+    if (m === 'match') {
+      var cm = c.cmp;
+      if (!cm) {
+        return { key: 'hwahap', why: '두 사람 원국을 아직 견주지 못했습니다 — 어긋남을 맞추는 쪽으로 잡았습니다' };
+      }
+      var clashN = cm.clash || 0;
+      if (cm.score < 61 || (cm.dayChung && cm.dayChung.length)) {
+        return {
+          key: 'ibyeol',
+          why: '부딪힘 지수 ' + fiV + ' · 충·형·원진 ' + clashN + '개 · 궁합 ' + cm.score + '점 — 갈라서는 자리를 눌러야 합니다'
+        };
+      }
+      return {
+        key: 'hwahap',
+        why: '부딪힘 지수 ' + fiV + ' · 합 ' + (cm.hap || []).length + ' · 궁합 ' + cm.score + '점 — 맞물리는 기운을 굳히는 쪽입니다'
+      };
+    }
+
+    /* ④ 신년운세 — 2027 삼재나 큰 변동이면 삼재소멸부 */
+    var sj = samjaeOf(c, 7);
+    if (sj) {
+      return {
+        key: 'samjae',
+        why: '2027 정미년이 ' + sj.born + '띠의 ' + sj.stage + ' — 삼재가 드는 해라 액을 막는 쪽으로 잡았습니다'
+      };
+    }
+    var chN = (c.s27 && c.s27.hit && c.s27.hit.chung) ? c.s27.hit.chung.length : 0;
+    if (fiV >= 74 || chN >= 2) {
+      return {
+        key: 'samjae',
+        why: '변동운 지수 ' + fiV + ' · 세운 충 ' + chN + '개 — 자리가 크게 흔들리는 해입니다'
+      };
+    }
     return {
-      main: pick[0],
-      ko: pick[1],
-      label: pick[1],
-      first: pick[0].charAt(0),
+      key: 'mansa',
+      why: '변동운 지수 ' + fiV + ' · 세운 충 ' + chN + '개 — 크게 흔들리지 않는 해라 길을 트는 쪽으로 잡았습니다'
+    };
+  }
+
+  function talOf(c) {
+    var p = talPick(c);
+    var t = TAL8[p.key] || TAL8.mansa;
+    return {
+      key: p.key, ko: t.ko, main: t.hanja, hanja: t.hanja, label: t.ko,
+      img: t.img, cap: t.cap, origin: t.origin, why: p.why,
       el: EL_TAL[c.pro.lack || c.lack] || '安泰土旺',
       elHan: E.EL_HAN[c.lack] || '土',
       elKo: E.EL_KO[c.lack],
       yongHan: E.EL_HAN[c.pro.yongsin.el] || '土',
       yongKo: E.EL_KO[c.pro.yongsin.el],
       ju: c.sjWord + '日柱',
-      motif: m.motif, cap: m.cap,
       name: c.name,
       date: (function () { var d = new Date(); return d.getFullYear() + '.' + pad2(d.getMonth() + 1) + '.' + pad2(d.getDate()); })()
     };
   }
 
-  /* 부적 문양 — 종목별 */
-  function talMotif(kind, x, y, s) {
-    var R = '#B91C1C';
-    if (kind === 'coin') {
-      return '<g transform="translate(' + x + ',' + y + ') scale(' + s + ')" fill="none" stroke="' + R + '" stroke-width="3.4">' +
-        '<circle r="17"/><rect x="-6" y="-6" width="12" height="12"/>' +
-        '<circle cx="0" cy="30" r="12" stroke-width="2.6"/><rect x="-4" y="26" width="8" height="8" stroke-width="2.2"/></g>';
-    }
-    if (kind === 'knot') {
-      /* 매듭 — 고리 두 개가 겹친 모양 + 아래 술 */
-      return '<g transform="translate(' + x + ',' + y + ') scale(' + s + ')" fill="none" stroke="' + R + '" stroke-width="3.2" stroke-linecap="round">' +
-        '<circle cx="-8" cy="-2" r="11"/><circle cx="8" cy="-2" r="11"/>' +
-        '<path d="M0-13v-9"/>' +
-        '<path d="M-7 12v12M0 13v15M7 12v12" stroke-width="2.6"/></g>';
-    }
-    if (kind === 'yinyang') {
-      return '<g transform="translate(' + x + ',' + y + ') scale(' + s + ')" fill="none" stroke="' + R + '" stroke-width="3.2">' +
-        '<circle r="19"/><path d="M0-19a9.5 9.5 0 0 1 0 19 9.5 9.5 0 0 0 0 19"/></g>';
-    }
-    /* 칠성 · 액막이 */
-    return '<g transform="translate(' + x + ',' + y + ') scale(' + s + ')" fill="none" stroke="' + R + '" stroke-width="3">' +
-      '<path d="M-18 12h10v-8h10v-8h10v8h10v-8h10" stroke-width="3.2"/>' +
-      '<circle cx="-18" cy="-14" r="2.6" fill="' + R + '" stroke="none"/><circle cx="2" cy="-20" r="2.6" fill="' + R + '" stroke="none"/>' +
-      '<circle cx="22" cy="-14" r="2.6" fill="' + R + '" stroke="none"/></g>';
+  /* 미리 그린 부적 이미지 — 잠금이면 흐림 + 封印 띠 + 자물쇠 */
+  function talImg(a, on) {
+    return '<div class="tal-frame' + (on ? ' is-open' : ' is-locked') + '">' +
+      '<img class="tal-img" src="' + esc(a.img) + '" alt="' + esc(a.ko + ' ' + a.main + ' 붓글씨 부적') + '" loading="lazy" decoding="async">' +
+      (on ? '' :
+        '<div class="tal-veil"></div>' +
+        '<div class="tal-seal"><span>封 印</span></div>' +
+        '<div class="tal-lock-ui"><span>🔒</span></div>') +
+      '</div>';
   }
 
-  /* 부적 SVG — 괴황지(치자물 든 한지) + 경면주사 붓획 */
-  function talSvg(a, on) {
-    var R = '#B91C1C', RD = '#9A1717';
-    var chars = a.main.split('');
-    var ju = a.ju.replace(/\s/g, '').split('');
-    var el = a.el.replace(/\s/g, '').split('');
-    var G = on ? '' : ' filter="url(#tal-blur)" opacity=".42"';
-    var h = '';
-    h += '<svg class="tal-svg" viewBox="0 0 300 420" role="img" aria-label="' + esc(a.ko + ' ' + a.main) + '">';
-    h += '<defs>' +
-      '<linearGradient id="talPaper" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#F7E7B4"/><stop offset=".45" stop-color="#F0DC9E"/><stop offset="1" stop-color="#E3C783"/></linearGradient>' +
-      '<filter id="talFiber" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="4" seed="11" result="n"/>' +
-      '<feColorMatrix in="n" type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".16"/></feComponentTransfer></filter>' +
-      '<filter id="talInk" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="5" result="t"/>' +
-      '<feDisplacementMap in="SourceGraphic" in2="t" scale="1.7" xChannelSelector="R" yChannelSelector="G"/></filter>' +
-      '<filter id="talBlur"><feGaussianBlur stdDeviation="2.6"/></filter>' +
-      '<linearGradient id="talBand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C81E1E"/><stop offset="1" stop-color="#8E1212"/></linearGradient>' +
-      '</defs>';
-    /* 종이 */
-    h += '<rect x="0" y="0" width="300" height="420" fill="url(#talPaper)"/>';
-    h += '<rect x="0" y="0" width="300" height="420" filter="url(#talFiber)" opacity=".55"/>';
-    h += '<g stroke="#B98A3C" fill="none" opacity=".55"><path d="M0 7h300M0 413h300M7 0v420M293 0v420" stroke-width="2.2"/></g>';
-    h += '<g stroke="#A9712E" fill="none" opacity=".55"><path d="M10 14h280M10 406h280M14 10v400M286 10v400" stroke-width="1"/></g>';
-
-    /* 勅令 */
-    h += '<g filter="url(#talInk)"><text x="150" y="52" text-anchor="middle" font-family="Nanum Myeongjo,serif" font-size="30" font-weight="700" fill="' + R + '" letter-spacing="6">勅 令</text></g>';
-    h += '<g stroke="' + R + '" opacity=".75" stroke-width="2.4" filter="url(#talInk)"><path d="M92 62h116"/></g>';
-
-    /* 북두칠성 */
-    var sx = 96, sy = 82, pts = [[0,0],[16,7],[32,12],[50,8],[64,20],[80,26],[96,17]];
-    h += '<g filter="url(#talInk)">';
-    for (var i = 0; i < pts.length; i++) {
-      if (i < pts.length - 1) h += '<line x1="' + (sx + pts[i][0]) + '" y1="' + (sy + pts[i][1]) + '" x2="' + (sx + pts[i + 1][0]) + '" y2="' + (sy + pts[i + 1][1]) + '" stroke="' + R + '" stroke-width="1.4" opacity=".6"/>';
-      h += '<circle cx="' + (sx + pts[i][0]) + '" cy="' + (sy + pts[i][1]) + '" r="' + (i === 3 ? 3.4 : 2.6) + '" fill="' + R + '"/>';
-    }
-    h += '</g>';
-
-    /* 측면 세로글씨 — 일주 / 부족 오행 보강 한자 */
-    h += '<g font-family="Nanum Myeongjo,serif" font-size="15" font-weight="700" fill="' + RD + '" filter="url(#talInk)">';
-    for (var j = 0; j < ju.length; j++) h += '<text x="26" y="' + (150 + j * 21) + '" text-anchor="middle">' + esc(ju[j]) + '</text>';
-    for (var k = 0; k < el.length; k++) h += '<text x="274" y="' + (150 + k * 21) + '" text-anchor="middle" fill="' + R + '">' + esc(el[k]) + '</text>';
-    h += '</g>';
-
-    /* 중심 한자 — 붓획처럼 살짝 기울여 크게 */
-    h += '<g' + G + ' font-family="Nanum Myeongjo,serif" font-weight="700" fill="' + R + '" filter="url(#talInk)">';
-    for (var m2 = 0; m2 < chars.length; m2++) {
-      var ty = 150 + m2 * 55;
-      var rot = (m2 % 2 ? 1.4 : -1.6);
-      h += '<text x="150" y="' + ty + '" text-anchor="middle" font-size="50" transform="rotate(' + rot + ' 150 ' + ty + ')">' + esc(chars[m2]) + '</text>';
-    }
-    h += '</g>';
-    /* 중심 받침 — 붓으로 한 번 그은 듯한 긴 세로획 */
-    h += '<g stroke="' + R + '" stroke-linecap="round" opacity=".16" filter="url(#talInk)"><path d="M150 132v206" stroke-width="7"/></g>';
-
-    /* 와문(계단형) + 소용돌이 */
-    h += '<g' + G + ' fill="none" stroke="' + R + '" stroke-width="3.2" stroke-linecap="square" filter="url(#talInk)">';
-    h += '<path d="M80 340h13v-13h13v13h13v-13h13v13h13v-13h13v13h13v-13h13"/>';
-    h += '<path d="M112 362c0-5 4-9 9-9s9 4 9 9-4 9-9 9" stroke-width="2.2" opacity=".9"/>';
-    h += '<path d="M188 362c0 5-4 9-9 9s-9-4-9-9 4-9 9-9" stroke-width="2.2" opacity=".9"/>';
-    h += '</g>';
-
-    /* 종목 문양 */
-    h += '<g' + G + '>' + talMotif(a.motif, 252, 250, .85) + '</g>';
-    h += '<g' + G + '>' + talMotif(a.motif, 48, 250, .85) + '</g>';
-
-    /* 낙관 */
-    h += '<g' + G + '><rect x="106" y="374" width="88" height="32" rx="2" fill="' + R + '" opacity=".93"/>' +
-      '<rect x="109" y="377" width="82" height="26" rx="1" fill="none" stroke="#F8E9C6" stroke-width="1"/>' +
-      '<text x="150" y="396" text-anchor="middle" font-family="Nanum Myeongjo,serif" font-size="14" font-weight="700" fill="#FBEEDC" letter-spacing="3">四柱書堂</text></g>';
-
-    /* 잠금 띠 */
-    if (!on) {
-      h += '<g><rect x="-46" y="196" width="392" height="64" fill="url(#talBand)" transform="rotate(-13 150 228)"/></g>';
-      h += '<g opacity=".22"><rect x="-46" y="196" width="392" height="64" fill="none" stroke="#FBEEDC" stroke-width="1.2" transform="rotate(-13 150 228)"/></g>';
-      h += '<g filter="url(#talInk)"><text x="150" y="236" text-anchor="middle" font-family="Nanum Myeongjo,serif" font-size="21" font-weight="700" fill="#FBEEDC" letter-spacing="10">封 印</text></g>';
-    }
-    h += '</svg>';
-    return h;
-  }
   function talismanUnlocked(c) { return !!(c.open && c.open.talisman); }
 
   function talismanZone(c) {
@@ -1911,19 +1957,19 @@
     return '<div class="sec talisman-sec" id="talisman-zone">' +
       '<div class="sec-top"><h3>내 사주 맞춤 부적</h3><span>' + (on ? '열림' : won(CONFIG.PRICING.talisman.price)) + '</span></div>' +
       '<div class="tal-wrap' + (on ? ' is-open' : ' is-locked') + '">' +
-      '<div class="tal-frame">' + talSvg(a, on) +
-      (on ? '' : '<div class="tal-lock-ui"><span>🔒</span></div>') +
-      '</div>' +
+      talImg(a, on) +
       '<p class="tal-name"><b>' + esc(a.ko) + '</b><em>' + esc(a.main) + '</em>' +
-      '<span>' + esc(a.elKo) + ' 보강 ' + esc(a.el) + ' · ' + esc(a.ju) + ' · 용신 ' + esc(a.yongKo) + '</span></p>' +
-      '<p class="tal-cap">' + esc(a.cap) + '</p>' +
+      '<span>' + esc(a.ju) + ' · ' + esc(a.el) + ' · 용신 ' + esc(a.yongKo) + '</span></p>' +
       (on
-        ? '<div class="tal-acts"><button type="button" class="cta cta-main cta-sm" data-talisman-save>부적 저장</button>' +
+        ? '<p class="tal-why"><i>왜 이 부적</i>' + esc(a.why) + '</p>' +
+        '<p class="tal-cap">' + esc(a.cap) + '. ' + esc(a.origin) + '</p>' +
+        '<div class="tal-acts"><button type="button" class="cta cta-main cta-sm" data-talisman-save>부적 저장</button>' +
         '<button type="button" class="cta cta-sub cta-sm" data-talisman-share>자랑하기</button></div>' +
-        '<p class="pw-note">내 사주로 그린 부적입니다 · 화면을 길게 눌러 저장해도 됩니다</p>'
-        : '<button type="button" class="cta cta-main" data-talisman>내 사주 맞춤 ' + esc(a.ko) + ' 풀기 · ' + won(CONFIG.PRICING.talisman.price) + '</button>' +
+        '<p class="pw-note">내 사주로 고른 부적입니다 · 화면을 길게 눌러 저장해도 됩니다</p>'
+        : '<p class="tal-cap">' + esc(a.cap) + '. ' + esc(a.ju) + ' 여덟 글자와 2027 세운으로 골랐습니다.</p>' +
+        '<button type="button" class="cta cta-main" data-talisman>내 사주 맞춤 ' + esc(a.ko) + ' 풀기 · ' + won(CONFIG.PRICING.talisman.price) + '</button>' +
         '<p class="pw-note">결제하면 봉인이 풀리고 저장·공유할 수 있습니다 · 지금은 결제 없이 바로 열립니다</p>') +
-      '<canvas id="talisman-canvas" width="1080" height="1440" style="display:none"></canvas>' +
+      '<canvas id="talisman-canvas" width="720" height="1280" style="display:none"></canvas>' +
       '</div></div>';
   }
 
@@ -2380,152 +2426,66 @@
     copyText(inviteUrl(CTX), '친구 초대 링크를 복사했습니다. 카톡에 붙여 넣으십시오', anchor);
   }
 
-  /* ---------- 사주 맞춤 부적 이미지 (괴황지 + 주사) ---------- */
-  function talBg(ctx, W, H) {
-    var g = ctx.createLinearGradient(0, 0, W * 0.4, H);
-    g.addColorStop(0, '#F6E7B8'); g.addColorStop(.45, '#EFDCA6'); g.addColorStop(1, '#E2C88A');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    /* 한지 섬유 결 — 결정적 난수로 결을 흩뿌린다 */
-    var s = 20261217;
-    function rnd() { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }
-    ctx.strokeStyle = 'rgba(120,88,40,.10)'; ctx.lineWidth = 1;
-    for (var i = 0; i < 220; i++) {
-      var x = rnd() * W, y = rnd() * H, len = 6 + rnd() * 26;
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y + (rnd() - .5) * 4); ctx.stroke();
-    }
-    ctx.fillStyle = 'rgba(120,88,40,.07)';
-    for (var j = 0; j < 260; j++) { ctx.fillRect(rnd() * W, rnd() * H, 2, 2); }
-    /* 테두리 */
-    ctx.strokeStyle = 'rgba(150,40,28,.55)'; ctx.lineWidth = 4;
-    ctx.strokeRect(52, 52, W - 104, H - 104);
-    ctx.strokeStyle = 'rgba(150,40,28,.30)'; ctx.lineWidth = 1.5;
-    ctx.strokeRect(74, 74, W - 148, H - 148);
-  }
-  function drawTalisman(canvas, c) {
-    var ctx = canvas.getContext('2d');
-    var W = canvas.width, H = canvas.height;
-    var a = talOf(c);
-    var RED = '#B91C1C', DEEP = '#8E1F16';
-    ctx.clearRect(0, 0, W, H);
-    talBg(ctx, W, H);
-    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-
-    /* 勅令 */
-    ctx.fillStyle = RED;
-    ctx.font = '700 84px "Nanum Myeongjo", serif';
-    ctx.fillText('勅 令', W / 2, 150);
-    ctx.strokeStyle = 'rgba(185,28,28,.55)'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(W / 2 - 190, 178); ctx.lineTo(W / 2 + 190, 178); ctx.stroke();
-
-    /* 칠성 */
-    var stars = [[0, 0], [70, 26], [140, 44], [214, 30], [268, 74], [330, 96], [392, 66]];
-    stars.forEach(function (p, i) {
-      ctx.fillStyle = RED;
-      ctx.beginPath(); ctx.arc(W / 2 - 196 + p[0], 226 + p[1], i === 3 ? 12 : 9, 0, Math.PI * 2); ctx.fill();
-      if (i < stars.length - 1) {
-        ctx.strokeStyle = 'rgba(185,28,28,.55)'; ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.moveTo(W / 2 - 196 + p[0], 226 + p[1]); ctx.lineTo(W / 2 - 196 + stars[i + 1][0], 226 + stars[i + 1][1]); ctx.stroke();
-      }
-    });
-
-    /* 중심 한자 */
-    ctx.fillStyle = RED;
-    ctx.font = '700 150px "Nanum Myeongjo", "Noto Serif CJK KR", serif';
-    for (var i = 0; i < a.main.length; i++) {
-      ctx.save();
-      ctx.translate(W / 2, 400 + i * 156);
-      ctx.rotate((i % 2 ? 1.2 : -1.4) * Math.PI / 180);
-      ctx.fillText(a.main.charAt(i), 0, 0);
-      ctx.restore();
-    }
-
-    /* 측면 — 일주 / 부족 오행 */
-    ctx.font = '700 46px "Nanum Myeongjo", serif';
-    ctx.fillStyle = DEEP;
-    var ju = a.ju.replace(/\s/g, '');
-    for (var m = 0; m < ju.length; m++) ctx.fillText(ju.charAt(m), 140, 420 + m * 56);
-    ctx.fillStyle = RED;
-    var el = a.el.replace(/\s/g, '');
-    for (var n = 0; n < el.length; n++) ctx.fillText(el.charAt(n), W - 140, 420 + n * 56);
-
-    /* 문양 — 종목별 */
-    ctx.strokeStyle = RED; ctx.lineWidth = 7; ctx.fillStyle = RED;
-    var mx = 220, my = 760, R2 = 62;
-    if (a.motif === 'coin' || a.motif === 'chilseong') {
-      [mx, W - mx].forEach(function (cx) {
-        ctx.beginPath(); ctx.arc(cx, my, R2, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeRect(cx - 22, my - 22, 44, 44);
-      });
-    } else if (a.motif === 'yinyang') {
-      [mx, W - mx].forEach(function (cx) {
-        ctx.beginPath(); ctx.arc(cx, my, R2, 0, Math.PI * 2); ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(cx, my - R2 / 2, R2 / 2, -Math.PI / 2, Math.PI / 2, false);
-        ctx.arc(cx, my + R2 / 2, R2 / 2, -Math.PI / 2, Math.PI / 2, true);
-        ctx.stroke();
-      });
-    } else {
-      [mx, W - mx].forEach(function (cx) {
-        ctx.beginPath();
-        ctx.moveTo(cx - 50, my); ctx.bezierCurveTo(cx - 50, my - 60, cx + 50, my - 60, cx + 50, my);
-        ctx.bezierCurveTo(cx + 50, my + 60, cx - 50, my + 60, cx - 50, my);
-        ctx.stroke();
-      });
-    }
-
-    /* 와문 */
-    ctx.strokeStyle = 'rgba(185,28,28,.85)'; ctx.lineWidth = 6;
-    ctx.beginPath();
-    var cx2 = W / 2 - 150, cy2 = H - 400;
-    ctx.moveTo(cx2, cy2 + 60);
-    for (var k = 0; k < 5; k++) {
-      ctx.lineTo(cx2 + k * 60 + 24, cy2 + 60);
-      ctx.lineTo(cx2 + k * 60 + 24, cy2 + 12);
-      ctx.lineTo(cx2 + k * 60 + 54, cy2 + 12);
-      ctx.lineTo(cx2 + k * 60 + 54, cy2 + 60);
-    }
-    ctx.lineTo(cx2 + 324, cy2 + 60);
-    ctx.stroke();
-
-    /* 낙관 */
-    ctx.fillStyle = 'rgba(185,28,28,.95)';
-    ctx.fillRect(W - 250, H - 330, 150, 96);
-    ctx.fillStyle = '#FBEEDC';
-    ctx.font = '700 38px "Nanum Myeongjo", serif';
-    ctx.fillText('四柱書堂', W - 175, H - 268);
-
-    /* 아래 — 부적 이름과 날짜 */
-    ctx.strokeStyle = 'rgba(150,40,28,.30)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(120, H - 150); ctx.lineTo(W - 120, H - 150); ctx.stroke();
-    ctx.fillStyle = '#6B4A22';
-    ctx.font = '500 34px "Noto Sans KR", sans-serif';
-    ctx.fillText(a.ko + ' · ' + a.main + ' · ' + a.name + ' 님 · ' + a.date, W / 2, H - 96);
+  /* ---------- 사주 맞춤 부적 이미지 (미리 그린 붓글씨 한지 부적) ---------- */
+  function talBlob(a, cb) {
+    var done = false;
+    var finish = function (b) { if (done) return; done = true; cb(b); };
+    try {
+      var img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = function () {
+        try {
+          var cv = document.createElement('canvas');
+          cv.width = img.naturalWidth || 720;
+          cv.height = img.naturalHeight || 1280;
+          cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+          cv.toBlob(function (b) { finish(b); }, 'image/jpeg', 0.93);
+        } catch (e) { finish(null); }
+      };
+      img.onerror = function () { finish(null); };
+      img.src = a.img;
+    } catch (e) { finish(null); }
+    setTimeout(function () { finish(null); }, 8000);
   }
   function saveTalisman() {
     var c = CTX; if (!c) return;
-    var canvas = $('#talisman-canvas');
-    if (!canvas) { toast('부적을 만들지 못했습니다'); return; }
-    try { drawTalisman(canvas, c); } catch (e) { }
-    downloadCanvas('#talisman-canvas', '사주서당_맞춤부적.png');
+    var a = talOf(c);
+    var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    talBlob(a, function (blob) {
+      if (!blob) {
+        var l = document.createElement('a');
+        l.href = a.img; l.download = '사주서당_' + a.ko + '.webp';
+        document.body.appendChild(l); l.click(); l.remove();
+        toast(a.ko + ' 이미지를 저장했습니다');
+        return;
+      }
+      var url = URL.createObjectURL(blob);
+      var el = document.createElement('a');
+      el.href = url; el.download = '사주서당_' + a.ko + '.jpg';
+      document.body.appendChild(el); el.click();
+      setTimeout(function () { URL.revokeObjectURL(url); el.remove(); }, 4000);
+      toast(ios
+        ? a.ko + '을 저장했습니다. (iPhone은 파일 앱 > 다운로드에서 확인하십시오)'
+        : a.ko + '을 저장했습니다. (내려받기 폴더에서 확인하십시오)');
+    });
   }
   function shareTalisman() {
     var c = CTX; if (!c) return;
-    var canvas = $('#talisman-canvas');
     var a = talOf(c);
     var url = inviteUrl(c);
+    var text = a.ko + ' · ' + a.main + ' — 내 사주로 고른 부적';
     var fallback = function () { saveTalisman(); toast('공유 창을 쓸 수 없어 이미지로 저장했습니다'); };
-    if (!navigator.share || !canvas || !canvas.toBlob) { fallback(); return; }
-    try { drawTalisman(canvas, c); } catch (e) { }
-    canvas.toBlob(function (blob) {
+    if (!navigator.share) { fallback(); return; }
+    talBlob(a, function (blob) {
       try {
-        var file = blob ? new File([blob], 'sajuseodang-talisman.png', { type: 'image/png' }) : null;
+        var file = blob ? new File([blob], 'sajuseodang-' + a.key + '.jpg', { type: 'image/jpeg' }) : null;
         if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-          navigator.share({ files: [file], title: '사주서당 · 내 맞춤 부적', text: a.label + ' · ' + a.main, url: url }).catch(fallback);
+          navigator.share({ files: [file], title: '사주서당 · 내 맞춤 부적', text: text, url: url }).catch(fallback);
           return;
         }
       } catch (e) { }
-      navigator.share({ title: '사주서당 · 내 맞춤 부적', text: a.label + ' · ' + a.main, url: url }).catch(fallback);
-    }, 'image/png');
+      navigator.share({ title: '사주서당 · 내 맞춤 부적', text: text, url: url }).catch(fallback);
+    });
   }
 
   /* ---------- 친구 초대 화면 (?invite=) ---------- */
@@ -2838,14 +2798,7 @@
       if (t.hasAttribute('data-talisman-share')) { shareTalisman(); return; }
       if (t.hasAttribute('data-card-share')) { cardShare(); return; }
       if (t.hasAttribute('data-snack')) { unlockSnack(); return; }
-      if (t.hasAttribute('data-amulet')) {
-        t.classList.toggle('is-flipped');
-        if (t.classList.contains('is-flipped') && CTX) {
-          var ac = $('#amulet-canvas');
-          if (ac) { try { drawTalisman(ac, CTX); } catch (e) { } }
-        }
-        return;
-      }
+      if (t.hasAttribute('data-amulet')) { t.classList.toggle('is-flipped'); return; }
       if (t.hasAttribute('data-amulet-card')) { saveTalisman(); return; }
       if (t.hasAttribute('data-amulet-share')) { shareTalisman(); return; }
       if (t.hasAttribute('data-share-native')) { shareNative(CTX); return; }
