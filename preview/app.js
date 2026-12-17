@@ -14,15 +14,15 @@
     PRICING: {
       freeChapters: 4,
       /* 입문 단계 — 05장 한 장 + 내 질문 1줄 직답. 본편 값에서 이만큼 차감된다 */
-      intro: { price: 1900, chapters: 1 },
+      intro: { price: 1990, chapters: 1 },
       /* v9 스낵 과금 — 가장 궁금한 한 장만 먼저. 본편·입문 결제 시 전액 차감 */
       snack: { price: 990 },
       products: {
-        reunion: { was: 39800, price: 29800, chapters: 12 },
-        destiny: { was: 34800, price: 24800, chapters: 10 },
-        love:    { was: 34800, price: 24800, chapters: 10 },
-        newyear: { was: 29800, price: 19800, chapters: 12 },
-        match:   { was: 29800, price: 19800, chapters: 10 }
+        reunion: { was: 39800, price: 29900, chapters: 12 },
+        destiny: { was: 34800, price: 24900, chapters: 10 },
+        love:    { was: 34800, price: 24900, chapters: 10 },
+        newyear: { was: 29800, price: 19900, chapters: 12 },
+        match:   { was: 29800, price: 19900, chapters: 10 }
       },
       addQuestions: { count: 3, price: 4900 }
     },
@@ -79,7 +79,7 @@
     return h >>> 0;
   }
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
-  function won(n) { return '₩' + Number(n).toLocaleString('ko-KR'); }
+  function won(n) { return Number(n).toLocaleString('ko-KR') + '원'; }
   function dateStr(y, m, d) { return y + '.' + pad2(m) + '.' + pad2(d); }
   function unitPrice(key) {
     var p = P[key]; return Math.round(p.price / p.chapters) * 1;
@@ -348,34 +348,52 @@
       '<span class="ex-body"><b>' + esc(ex.name) + '</b><em>' + esc(ex.title) + '</em>' +
       '<i>' + esc(ex.field) + '</i><u>' + esc(p.name) + '</u></span></button>';
   }
-  /* 홈 첫 화면 — 선생 다섯 명을 타로 카드처럼 부채꼴로 펼친다 */
-  var FAN_KEYS = ['reunion', 'destiny', 'love', 'newyear', 'match'];
-  var FAN_TAG = { reunion: '재회운', destiny: '인연운', love: '연애', newyear: '신년운세', match: '궁합' };
-  var FAN_OFF = 0;
+  /* 홈 첫 화면 — 선생 네 명을 타로 카드처럼 부채꼴로 펼친다 (v12.2)
+     슬롯 0 왼쪽 끝(−12°) · 1 안쪽 왼쪽(−4°) · 2 앞(활성, +4°) · 3 오른쪽 끝(+12°) */
+  var FAN_KEYS = ['reunion', 'destiny', 'match', 'newyear'];
+  var FAN_TAG = { reunion: '재회운', destiny: '인연운', match: '궁합', newyear: '신년운세' };
+  var FAN_ACTIVE = 0;
 
-  function fanCard(key, i) {
+  function fanSlot(idx, active) { return ((idx - active) % 4 + 4 + 2) % 4; }
+
+  function fanCard(key, idx) {
     var ex = C.expertFor(key);
-    return '<button type="button" class="fan-card" data-lp="' + key + '" data-i="' + i + '" aria-label="' +
-      esc(FAN_TAG[key] || C.PRODUCTS[key].name) + ' — ' + esc(ex.name) + ' · ' + esc(ex.title) + ' 상담 보기">' +
+    var slot = fanSlot(idx, FAN_ACTIVE);
+    var on = slot === 2;
+    return '<button type="button" class="fan-card' + (on ? ' is-active' : '') + '" data-lp="' + key + '" data-slot="' + slot + '" data-i="' + slot + '"' +
+      (on ? ' aria-current="true"' : '') +
+      ' aria-label="' + esc(FAN_TAG[key] || C.PRODUCTS[key].name) + ' — ' + esc(ex.name) + ' · ' + esc(ex.title) + ' 상담 보기">' +
       '<span class="fan-in">' +
-      '<img class="fan-art" src="' + ex.hero + '" alt="" ' + (i === 0 ? 'fetchpriority="high"' : 'loading="lazy"') +
+      '<img class="fan-art" src="' + ex.hero + '" alt="" ' + (on ? 'fetchpriority="high"' : 'loading="lazy"') +
       ' style="object-position:' + (ex.heroPos || '50% 6%') + '">' +
       '<span class="fan-cap"><i>' + esc(FAN_TAG[key] || C.PRODUCTS[key].name) + '</i><b>' + esc(ex.name) + '</b></span>' +
       '</span></button>';
   }
 
   function fanHtml() {
-    return '<section class="fan-wrap" aria-label="다섯 선생">' +
-      '<div class="fan" id="home-fan">' + FAN_KEYS.map(function (k, i) { return fanCard(k, ((i - FAN_OFF) % 5 + 5) % 5 - 2); }).join('') + '</div>' +
+    var tabs = FAN_KEYS.map(function (k, i) {
+      var ex = C.expertFor(k);
+      return '<button type="button" role="tab" class="fan-tab' + (i === FAN_ACTIVE ? ' is-on' : '') + '" data-fan-pick="' + k + '"' +
+        ' aria-selected="' + (i === FAN_ACTIVE ? 'true' : 'false') + '">' +
+        '<i>' + esc(FAN_TAG[k]) + '</i><b>' + esc(ex.name) + '</b></button>';
+    }).join('');
+    return '<section class="fan-wrap" aria-label="네 선생">' +
+      '<div class="fan" id="home-fan">' + FAN_KEYS.map(function (k, i) { return fanCard(k, i); }).join('') + '</div>' +
+      '<div class="fan-tabs" role="tablist" aria-label="선생 선택">' + tabs + '</div>' +
       '<p class="fan-ask">오늘은 어떤 선생님께 들어볼까요?</p>' +
-      '<p class="fan-link"><button type="button" data-start="reunion">재회운 ' + chRange() + ' 무료로 보기</button></p>' +
+      '<div class="fan-cta"><button type="button" class="cta cta-main" data-start="reunion" id="fan-start">선생님 카드 뽑기</button>' +
+      '<p class="fan-cta-note">생년월일만 넣으면 바로 열려요</p></div>' +
       '</section>';
   }
 
-  /* 부채 펼침 · 좌우로 밀면 카드가 한 칸씩 돌아간다(가운데 카드가 맨 앞) */
+  /* 부채 펼침 · 손가락을 1:1로 따라 기울고, 놓으면 가까운 카드로 스냅
+     옆 카드를 탭하면 그 카드가 앞(가운데)으로 오고, 앞 카드를 다시 탭하면 그 선생의 상담으로 */
   function initFan() {
     var fan = $('#home-fan');
     if (!fan) return;
+    var wrap = fan.parentNode;
+    var tabsEl = wrap.querySelector('.fan-tabs');
+    var startBtn = wrap.querySelector('#fan-start');
     var cards = [].slice.call(fan.querySelectorAll('.fan-card'));
     var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     var seen = false;
@@ -383,43 +401,97 @@
     if (reduce || seen) fan.classList.add('is-dealt');
     else setTimeout(function () { fan.classList.add('is-dealt'); }, 700);
 
-    var sx = 0, sy = 0, down = false, moved = false, off = FAN_OFF;
-    function place() {
-      FAN_OFF = off;
+    function idxOf(key) { return FAN_KEYS.indexOf(key); }
+    function sync() {
       cards.forEach(function (c) {
-        var idx = FAN_KEYS.indexOf(c.getAttribute('data-lp'));
-        var slot = ((idx - off) % 5 + 5) % 5 - 2;
+        var slot = fanSlot(idxOf(c.getAttribute('data-lp')), FAN_ACTIVE);
+        c.setAttribute('data-slot', slot);
         c.setAttribute('data-i', slot);
+        c.classList.toggle('is-active', slot === 2);
+        if (slot === 2) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current');
       });
+      if (tabsEl) $$('.fan-tab', tabsEl).forEach(function (t) {
+        var on = idxOf(t.getAttribute('data-fan-pick')) === FAN_ACTIVE;
+        t.classList.toggle('is-on', on);
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      if (startBtn) startBtn.setAttribute('data-start', FAN_KEYS[FAN_ACTIVE]);
+    }
+    function setActive(key) {
+      var i = idxOf(key);
+      if (i < 0 || i === FAN_ACTIVE) return;
+      FAN_ACTIVE = i;
+      sync();
+    }
+
+    var drag = null, suppressAt = 0, STEP_PX = 40, lastDown = null;
+    function applyDrag(dx) {
+      var tilt = Math.max(-6, Math.min(6, dx * 0.045));
+      fan.style.setProperty('--gx', dx + 'px');
+      fan.style.setProperty('--gr', tilt.toFixed(2) + 'deg');
+    }
+    function clearDrag() {
+      fan.style.removeProperty('--gx');
+      fan.style.removeProperty('--gr');
     }
     fan.addEventListener('pointerdown', function (e) {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
-      down = true; moved = false; sx = e.clientX; sy = e.clientY;
+      drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, axis: null, moved: false, t: performance.now(), samples: [] };
+      lastDown = { x: e.clientX, y: e.clientY, t: performance.now() };
     });
     fan.addEventListener('pointermove', function (e) {
-      if (!down || moved) return;
-      var dx = e.clientX - sx, dy = e.clientY - sy;
-      if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy)) moved = true;
-    });
-    fan.addEventListener('pointerup', function (e) {
-      if (!down) return;
-      down = false;
-      var dx = e.clientX - sx;
-      if (moved && Math.abs(dx) > 44) {
-        off += (dx < 0 ? 1 : -1);
-        place();
-        fan.setAttribute('data-swiped', '1');
-        setTimeout(function () { fan.removeAttribute('data-swiped'); }, 80);
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+      if (!drag.axis) {
+        if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
+          drag.axis = 'x';
+          try { fan.setPointerCapture(e.pointerId); } catch (err) { }
+          fan.classList.add('is-dragging');
+        } else if (Math.abs(dy) > 8) { drag.axis = 'y'; return; }
+        else return;
       }
+      if (drag.axis !== 'x') return;
+      if (e.cancelable) e.preventDefault();
+      drag.moved = true;
+      drag.x = e.clientX;
+      drag.samples.push({ x: e.clientX, t: performance.now() });
+      if (drag.samples.length > 6) drag.samples.shift();
+      applyDrag(dx);
     });
-    fan.addEventListener('pointercancel', function () { down = false; });
-    /* 탭 — 그 카드가 살짝 앞으로 나온 뒤에 그 선생의 상담으로 넘어간다 */
+    function endDrag(e) {
+      if (!drag || (e && e.pointerId !== drag.id)) return;
+      var d = drag; drag = null;
+      var dx = d.x - d.x0, v = 0;
+      if (d.samples.length >= 2) {
+        var a = d.samples[0], b = d.samples[d.samples.length - 1];
+        v = (b.x - a.x) / Math.max(1, b.t - a.t);
+      }
+      fan.classList.remove('is-dragging');
+      clearDrag();
+      if (d.axis === 'x' && d.moved) {
+        suppressAt = performance.now();
+        var step = 0;
+        if (Math.abs(dx) >= STEP_PX) step = dx < 0 ? 1 : -1;
+        else if (Math.abs(v) > 0.45) step = v < 0 ? 1 : -1;
+        if (step) { FAN_ACTIVE = (FAN_ACTIVE + step + 4) % 4; sync(); }
+      }
+    }
+    fan.addEventListener('pointerup', endDrag);
+    fan.addEventListener('pointercancel', endDrag);
+
     fan.addEventListener('click', function (e) {
-      if (fan.getAttribute('data-swiped')) { e.preventDefault(); e.stopPropagation(); return; }
-      var c = e.target && e.target.closest ? e.target.closest('.fan-card') : null;
+      if (performance.now() - suppressAt < 350) { e.preventDefault(); e.stopPropagation(); return; }
+      /* 겹친 카드는 브라우저의 탭 보정이 다른 카드로 넘길 수 있어서, 누른 좌표의 맨 위 카드를 직접 집는다 */
+      var c = null;
+      if (e.detail && lastDown && performance.now() - lastDown.t < 900) {
+        var at = document.elementFromPoint(lastDown.x, lastDown.y);
+        c = at && at.closest ? at.closest('.fan-card') : null;
+      }
+      if (!c) c = e.target && e.target.closest ? e.target.closest('.fan-card') : null;
       if (!c) return;
       e.preventDefault(); e.stopPropagation();
       var key = c.getAttribute('data-lp');
+      if (+c.getAttribute('data-slot') !== 2) { setActive(key); return; }
       function go() {
         c.classList.remove('is-press');
         STATE.lpKey = key;
@@ -427,8 +499,14 @@
       }
       if (reduce) { go(); return; }
       c.classList.add('is-press');
-      setTimeout(go, 170);
+      setTimeout(go, 150);
     }, true);
+    if (tabsEl) tabsEl.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target.closest('.fan-tab') : null;
+      if (!t) return;
+      e.preventDefault(); e.stopPropagation();
+      setActive(t.getAttribute('data-fan-pick'));
+    });
   }
   /* 결과지 상단 프로필 — 이 리포트를 쓴 선생 */
   function expertHero(c) {
@@ -447,7 +525,7 @@
       '<span class="pcard-body"><b>' + esc(p.name) + '</b>' +
       '<em>' + esc(p.h1) + '</em>' +
       '<i class="pcard-ex">' + esc(C.expertFor(key).name) + ' · ' + esc(C.expertFor(key).title) + '</i>' +
-      '<span class="pcard-meta"><u>' + pr.chapters + '장</u><u>' + won(pr.price) + '</u><u>장당 ' + unitPrice(key).toLocaleString('ko-KR') + '원</u></span>' +
+      '<span class="pcard-meta"><u>본편 ' + won(pr.price) + '</u></span>' +
       '</span></button>';
   }
 
@@ -464,10 +542,10 @@
     html += fanHtml();
 
     html += '<section class="block" id="menu"><div class="block-head"><h2>무엇이 궁금하십니까</h2>' +
-      '<p>다섯 개 중 하나만 고르십시오. 다 보면 머리가 아픕니다.</p></div>' +
-      '<div class="pcard-list">' + productCard('reunion') + productCard('destiny') + productCard('love') + '</div>' +
-      '<div class="pcard-list pcard-sub">' + productCard('newyear') + productCard('match') + '</div>' +
-      '<p class="block-note">어느 사주든 ' + chRange() + '은 무료 · ' + pad2(CONFIG.PRICING.freeChapters + 1) + '장부터 ' + won(CONFIG.PRICING.intro.price) + ' 입문으로 먼저 엽니다</p>' +
+      '<p>네 분야 중 하나만 고르십시오. 다 보면 머리가 아픕니다.</p></div>' +
+      '<div class="pcard-list">' + productCard('reunion') + productCard('destiny') + '</div>' +
+      '<div class="pcard-list pcard-sub">' + productCard('match') + productCard('newyear') + '</div>' +
+      '<p class="block-note">첫 네 장은 그냥 보여 드려요 · 이어서는 한 장 990원부터</p>' +
       '</section>';
 
     html += '<section class="block"><div class="block-head"><h2>사주서당이 다른 이유</h2></div><ul class="why">' +
@@ -481,7 +559,7 @@
       anchorBars(null) +
       '<details class="fold"><summary><span>자주 묻는 질문</span><i>3</i></summary><ul class="faq">' +
       '<li><b>정말 맞습니까?</b><p>동양 사주명리학의 원리(천간·지지·오행·대운)로 계산하고, 그 계산을 문장으로 옮깁니다. 미래를 단정하지 않고, 시기와 조건을 짚습니다.</p></li>' +
-      '<li><b>결제 후 바로 볼 수 있습니까?</b><p>지금은 결제 연동 준비 중입니다. ' + chRange() + '은 무료로 끝까지 읽을 수 있고, 전체 결과지는 샘플로 열어 볼 수 있습니다.</p></li>' +
+      '<li><b>결제 후 바로 볼 수 있습니까?</b><p>지금은 결제 연동 준비 중입니다. 첫 네 장은 그냥 보여 드리고, 이어지는 장은 결제 없이 미리 열어 볼 수 있습니다.</p></li>' +
       '<li><b>개인정보는 어떻게 씁니까?</b><p>이름·생년월일은 사주를 세우는 데만 씁니다. 공유 링크에는 이름도 생년월일도 들어가지 않습니다.</p></li>' +
       '</ul></details></section>';
 
@@ -501,18 +579,18 @@
         '<span class="anchor-v">' + esc(a.range) + '</span></div>';
     }).join('');
     if (key) {
-      rows += '<div class="anchor-row is-me"><span class="anchor-k">사주서당 ' + P[key].chapters + '장</span>' +
+      rows += '<div class="anchor-row is-me"><span class="anchor-k">사주서당 본편</span>' +
         '<span class="anchor-bar"><i data-w="' + Math.round(price / max * 100) + '"></i></span>' +
         '<span class="anchor-v">' + won(price) + '</span></div>';
       return '<div class="anchor"><div class="anchor-rows">' + rows + '</div>' +
-        '<p class="fine">* 오프라인 상담 가격은 시중 통상 가격대 기준입니다. 장당 ' + unitPrice(key).toLocaleString('ko-KR') + '원.</p></div>';
+        '<p class="fine">* 오프라인 상담 가격은 시중 통상 가격대 기준입니다.</p></div>';
     }
     var lo = Math.min.apply(null, list), hi = Math.max.apply(null, list);
-    rows += '<div class="anchor-row is-me"><span class="anchor-k">사주서당 10~12장</span>' +
+    rows += '<div class="anchor-row is-me"><span class="anchor-k">사주서당 본편</span>' +
       '<span class="anchor-bar"><i data-w="' + Math.round(hi / max * 100) + '"></i></span>' +
-      '<span class="anchor-v">' + won(lo) + '~' + won(hi) + '</span></div>';
+      '<span class="anchor-v">' + won(lo) + '~</span></div>';
     return '<div class="anchor"><div class="anchor-rows">' + rows + '</div>' +
-      '<p class="fine">* 오프라인 상담 가격은 시중 통상 가격대 기준입니다. 상품마다 장수·정가가 다릅니다.</p></div>';
+      '<p class="fine">* 오프라인 상담 가격은 시중 통상 가격대 기준입니다.</p></div>';
   }
 
   function footHtml() {
@@ -538,45 +616,38 @@
     var html = '';
 
     html += '<header class="subbar"><button type="button" class="icon-btn" data-back="home" aria-label="뒤로">←</button>' +
-      '<span class="subbar-title">' + esc(p.name) + '</span><span class="tag-free">' + chRange() + ' 무료</span></header>';
+      '<span class="subbar-title">' + esc(p.name) + '</span><span class="tag-free">첫 네 장 열림</span></header>';
 
     html += '<div class="lp-hero"><img src="' + p.motif + '" alt="" class="lp-art"><div class="lp-fade"></div>' +
       '<div class="lp-body"><p class="eyebrow">' + esc(p.name) + '</p>' +
       '<h1 class="lp-h1">' + esc(p.h1) + '</h1>' +
       '<p class="lp-sub">' + esc(p.lpSub) + '</p>' +
       '<div class="chip-row">' + p.chips.map(function (c) { return '<span class="chip">' + esc(c) + '</span>'; }).join('') + '</div>' +
-      '<button type="button" class="cta cta-main" data-start="' + key + '">무료로 ' + chRange() + ' 읽기</button>' +
-      '<p class="cta-note">3분이면 끝납니다 · 카드 등록 없음</p></div></div>';
+      '<button type="button" class="cta cta-main" data-start="' + key + '">내 사주로 다음 궁금증 열기</button>' +
+      '<p class="cta-note">3분이면 끝납니다 · 첫 네 장은 그냥 보여 드려요</p></div></div>';
 
     html += '<section class="block"><div class="block-head"><h2>이 상담의 담당 선생</h2>' +
       '<p>' + esc(p.name) + '은 ' + esc(C.expertFor(key).title) + ' 선생이 처음부터 끝까지 맡습니다.</p></div>' +
       '<div class="expert-one">' + expertCard(key) + '</div></section>';
 
-    /* 입문이 여는 장 — 스낵이 05장을 열면 입문은 06장, 그 밖(재회 06·신년 12)은 05장 */
-    var snCh = C.snackFor(key).no;
-    var snFirst = snCh === free + 1;
     html += '<section class="block"><div class="price-card">' +
-      '<div class="pc-line"><b>' + won(pr.price) + '</b></div>' +
-      '<p class="pc-sub">' + pr.chapters + '장 · 장당 ' + unitPrice(key).toLocaleString('ko-KR') + '원 · 한 번만 결제</p>' +
-      '<p class="pc-note">처음 ' + chRange() + '은 무료. 가장 궁금한 한 장은 ' + won(CONFIG.PRICING.snack.price) + ' 스낵으로 먼저 열 수 있습니다. ' +
-      pad2(free + 1) + '장 + 내 질문 답은 ' + won(CONFIG.PRICING.intro.price) + ' 입문입니다. ' +
-      (snFirst
-        ? '스낵을 먼저 냈다면 ' + won(CONFIG.PRICING.intro.price - CONFIG.PRICING.snack.price) + '만 더 내고 ' + pad2(free + 2) + '장 + 내 질문 답을 엽니다. '
-        : '스낵을 먼저 냈다면 ' + won(CONFIG.PRICING.intro.price - CONFIG.PRICING.snack.price) + '만 더 내면 됩니다. ') +
-      '나머지 본편은 ' + won(afterSnackIntroPrice(key)) + '이고, 세 단계를 모두 내도 정가 ' + won(pr.price) + '입니다. 낸 값은 본편에서 전부 차감됩니다.</p>' +
+      '<div class="pc-line"><b>본편 ' + won(pr.price) + '</b></div>' +
+      '<p class="pc-sub">한 번만 결제</p>' +
+      '<p class="pc-note">가장 궁금한 한 장은 ' + won(CONFIG.PRICING.snack.price) + '으로 먼저 열어 볼 수 있어요. ' +
+      '먼저 낸 돈은 본편에서 전액 차감됩니다.</p>' +
       '</div></section>';
 
-    /* 목차 — 실제 화면과 같은 순서: 공통 무료 4장 → 이 상품 본편(5장부터) */
+    /* 목차 — 실제 화면과 같은 순서: 공통 첫 네 장 → 이 상품 본편(5장부터) */
     var fChs = C.FREE_CHAPTERS, paidChs = chs.slice(free);
     html += '<section class="block"><div class="block-head"><h2>' + pr.chapters + '장 구성</h2>' +
-      '<p>공통 무료 ' + chRange() + ' — 어느 사주든 같은 ' + free + '장입니다.<br>' +
+      '<p>첫 네 장은 그냥 보여 드려요 — 어느 사주든 같은 ' + free + '장입니다.<br>' +
       pad2(free + 1) + '~' + pad2(pr.chapters) + '장은 ' + esc(p.name) + ' 본편 ' + paidChs.length + '장입니다.</p></div>' +
       '<ul class="toc">' +
-      '<li class="toc-head"><span>공통 무료 · ' + pad2(1) + '~' + pad2(free) + '장</span><em>결제 없이 끝까지</em></li>' +
+      '<li class="toc-head"><span>첫 네 장 · ' + pad2(1) + '~' + pad2(free) + '장</span><em>그냥 보여 드려요</em></li>' +
       fChs.map(function (c, i) {
         return '<li class="is-free"><span class="toc-no">' + pad2(i + 1) + '</span>' +
           '<span class="toc-t">' + esc(c[0]) + '</span><span class="toc-p">' + esc(c[1]) + '</span>' +
-          '<span class="toc-badge">무료</span></li>';
+          '<span class="toc-badge">열림</span></li>';
       }).join('') +
       '<li class="toc-head"><span>' + esc(p.name) + ' 본편 · ' + pad2(free + 1) + '~' + pad2(pr.chapters) + '장</span><em>결제 후 열림</em></li>' +
       paidChs.map(function (c, i) {
@@ -588,12 +659,12 @@
     html += '<section class="block"><div class="block-head"><h2>이렇게 진행됩니다</h2></div><ol class="flow">' +
       '<li><b>이름·생년월일 여섯 자리</b><span>태어난 시간을 몰라도 됩니다.</span></li>' +
       '<li><b>만세력 세우기</b><span>연·월·일·시 네 기둥과 오행을 계산합니다.</span></li>' +
-      '<li><b>' + chRange() + ' 무료</b><span>맛을 보고, 남은 장은 한 번만 결제합니다.</span></li></ol></section>';
+      '<li><b>첫 네 장은 그냥 보여 드려요</b><span>이어지는 장은 한 번만 결제합니다.</span></li></ol></section>';
 
     html += '<section class="block"><div class="block-head"><h2>가격 비교</h2></div>' + anchorBars(key) + '</section>';
     html += '<section class="block"><div class="block-head"><h2>자주 묻는 것</h2></div><ul class="faq">' +
       '<li><b>' + esc(p.name) + ' — 무엇을 봅니까?</b><p>' + esc(p.lpSub) + ' ' + pr.chapters + '장으로 나눠 읽습니다.</p></li>' +
-      '<li><b>무료로 어디까지 볼 수 있습니까?</b><p>' + chRange() + '(타고난 성격·빈자리와 반복·사람이 들어오는 자리·지금과 앞으로)까지 무료입니다. ' + pad2(free + 1) + '장부터는 ' + won(CONFIG.PRICING.intro.price) + ' 입문으로 ' + pad2(free + 1) + '장 + 내 질문 답을 먼저 볼 수 있습니다' + (snFirst ? '(' + pad2(free + 1) + '장을 스낵으로 먼저 샀다면 ' + pad2(free + 2) + '장 + 내 질문 답)' : '') + '.</p></li>' +
+      '<li><b>어디까지 그냥 볼 수 있습니까?</b><p>01~04장(타고난 성격·빈자리와 반복·사람이 들어오는 자리·지금과 앞으로)은 그냥 보여 드립니다. 가장 궁금한 한 장은 ' + won(CONFIG.PRICING.snack.price) + '으로 먼저 열 수 있고, 낸 돈은 본편에서 전액 차감됩니다.</p></li>' +
       '<li><b>AI가 씁니까?</b><p>사주명리학 원리로 계산하고, 그 계산을 AI로 문장화합니다. 계산 자체는 만세력 엔진이 합니다.</p></li>' +
       '</ul></section>';
 
@@ -880,7 +951,7 @@
     /* confirm */
     return '<div class="panel"><div class="summary">' + summaryChips() + '</div>' +
       '<p class="fine">입력한 정보는 사주를 세우는 데만 씁니다.</p>' +
-      '<button type="button" class="cta cta-main" data-cast>무료로 ' + chRange() + ' 보기</button></div>';
+      '<button type="button" class="cta cta-main" data-cast>사주 펴고 다음 궁금증 열기</button></div>';
   }
 
   function summaryChips() {
@@ -1118,7 +1189,7 @@
     var resTag = isOpen(c, 'full') ? '본편 열림'
       : isOpen(c, 'intro') ? pad2(introNo(c)) + '장 열림'
         : isOpen(c, 'snack') ? pad2(snackNo(c)) + '장 열림'
-          : chRange() + ' 무료';
+          : '첫 네 장 열림';
     html += '<header class="subbar subbar-result"><button type="button" class="icon-btn" data-back="home" aria-label="뒤로">←</button>' +
       '<span class="subbar-title">' + esc(c.prod.name) + '</span><span class="tag-free">' + resTag + '</span></header>';
 
@@ -1147,16 +1218,16 @@
         '<p class="chart-legend">' + esc(c.relLabel[1]) + '</p></div>';
     }
 
-    /* 무료 01~04장 */
+    /* 첫 네 장 */
     c.free = C.freeCards(c);
-    html += '<div class="sec" id="free-zone"><div class="sec-top"><h3>무료 01~' + pad2(CONFIG.PRICING.freeChapters) + '장</h3><span>끝까지 공개</span></div>' +
+    html += '<div class="sec" id="free-zone"><div class="sec-top"><h3>여기까지는 그냥 보여 드려요</h3><span>첫 네 장</span></div>' +
       C.util.easyWords() +
       '<p class="free-lead">어려운 표보다, 지금 내 이야기부터 읽어 보십시오.</p>';
     c.free.forEach(function (ch) {
       var parts = String(ch.body).split('<!--more-->');
       var more = parts.slice(1).join('');
       html += '<article class="ch-card"><div class="ch-head"><span class="ch-no">' + pad2(ch.no) + '장</span>' +
-        '<b class="ch-title">' + esc(ch.title) + '</b><i class="ch-badge">무료</i></div>' +
+        '<b class="ch-title">' + esc(ch.title) + '</b><i class="ch-badge">열림</i></div>' +
         '<p class="ch-sub">' + esc(ch.sub) + '</p><div class="ch-body">' + parts[0] +
         (more ? '<details class="ch-more"><summary>더 읽기</summary>' + more + '</details>' : '') +
         '</div></article>';
@@ -1230,27 +1301,31 @@
     return h;
   }
 
-  /* 카드 맨 아래 결제 유도 — 기존 버튼(data-intro·data-snack·data-unlock)에 그대로 연결 */
+  /* 결과 카드 아래 결제 유도 — 기존 버튼(data-intro·data-snack·data-unlock)에 그대로 연결
+     v12.2 — 첫 화면에는 1,990원(직답)이 주인공, 990원(한 장)은 보조. 본편 가격은 이 화면에 노출하지 않는다 */
+  var SNACK_LINE = {
+    reunion: '그 사람 속마음, 한 장으로',
+    destiny: '인연이 오는 달, 한 장으로',
+    love: '그 사람 본심, 한 장으로',
+    newyear: '가장 좋은 달, 한 장으로',
+    match: '부딪히는 지점, 한 장으로'
+  };
   function cardCta(c) {
     var full = isOpen(c, 'full'), intro = isOpen(c, 'intro'), snack = isOpen(c, 'snack');
-    var ip = introPriceOf(c), sp = CONFIG.PRICING.snack.price, free = CONFIG.PRICING.freeChapters;
+    var ip = introPriceOf(c), sp = CONFIG.PRICING.snack.price;
     if (full) {
       return '<button type="button" class="cta cta-main rc-main" data-rc-jump>전체 풀이 열려 있습니다 — 이어서 읽기</button>';
     }
     if (intro) {
-      var rest = 0;
-      for (var k = free + 1; k <= c.nCh; k++) if (!(snackNo(c) === k) && !(introNo(c) === k)) rest++;
-      return '<button type="button" class="cta cta-main rc-main" data-unlock>남은 ' + rest + '장 전체 열기 · ' + won(fullPriceOf(c)) +
+      return '<button type="button" class="cta cta-main rc-main" data-unlock>남은 풀이 전체 열기 · ' + won(fullPriceOf(c)) +
         '<small>이미 낸 ' + won(creditOf(c)) + '은 뺐습니다</small></button>';
     }
     if (snack) {
-      return '<button type="button" class="cta cta-main rc-main" data-intro>' + won(ip) + '만 더 내고 ' + pad2(introNo(c)) + '장 + 내 질문 답' +
-        '<small>낸 ' + won(sp) + '은 차감됩니다</small></button>' +
-        '<button type="button" class="cta cta-sub rc-sub" data-unlock>본편 전체 한 번에 열기 · ' + won(fullPriceOf(c)) + '</button>';
+      return '<button type="button" class="cta cta-main rc-main" data-intro>' + won(ip) + '만 더 내고 직답 듣기' +
+        '<small>이미 낸 ' + won(sp) + '은 차감됩니다</small></button>';
     }
-    return '<button type="button" class="cta cta-main rc-main" data-intro>이어서 풀이 열기 · ' + won(ip) +
-      '<small>' + pad2(free + 1) + '장 전체 + 내 질문 1줄 직답</small></button>' +
-      '<button type="button" class="cta cta-sub rc-sub" data-snack>' + won(sp) + '으로 가장 궁금한 한 장만 먼저 보기</button>';
+    return '<button type="button" class="cta cta-main rc-main" data-intro>내 질문에 직답 듣기 · ' + won(ip) + '</button>' +
+      '<button type="button" class="cta cta-sub rc-sub" data-snack>' + (SNACK_LINE[c.menu] || '가장 궁금한 한 장') + ' · ' + won(sp) + '</button>';
   }
 
   function resultCard(c) {
@@ -1274,8 +1349,8 @@
       '<p class="rc-el"><span>' + esc(cl.key) + ' 일주</span>' + esc(cl.el) + '</p>' +
       '<div class="rc-kw">' + kw.map(function (x, i) { return '<span><i>' + (i + 1) + '</i>' + esc(x) + '</span>'; }).join('') + '</div>' +
       '<div class="rc-acts">' + cardCta(c) + '</div>' +
-      '<button type="button" class="rc-free" data-rc-free>먼저 무료 01~' + pad2(CONFIG.PRICING.freeChapters) + '장부터 읽어 보기 ↓</button>' +
-      '<p class="rc-note">무료 01~' + pad2(CONFIG.PRICING.freeChapters) + '장은 끝까지 열려 있습니다 · 지금은 샘플로 열리고, 낸 값은 본편에서 그대로 빼 드립니다</p>' +
+      '<button type="button" class="rc-free" data-rc-free>먼저 보여 드리는 장부터 읽어 보기 ↓</button>' +
+      '<p class="rc-note">먼저 낸 돈은 본편에서 전액 차감돼요.</p>' +
       '</div></section>';
   }
 
@@ -1296,7 +1371,7 @@
     var qa = C.questionAnswer(c);
     return '<div class="sec"><div class="ans-card">' +
       '<span class="ans-stamp">答</span>' +
-      '<p class="seal-kicker">내 질문 1줄 직답 · ' + won(CONFIG.PRICING.intro.price) + ' 입문</p>' +
+      '<p class="seal-kicker">내 질문 1줄 직답 · ' + won(CONFIG.PRICING.intro.price) + '</p>' +
       '<p class="seal-quote' + (qa.hasQ ? '' : ' is-noq') + '">' + (qa.hasQ ? '「' + esc(qa.q) + '」' : esc(c.tone.sealNoTitle)) + '</p>' +
       '<p class="ans-line">' + esc(qa.line) + '</p>' +
       (qa.basis ? '<p class="ans-basis">' + esc(qa.basis) + '</p>' : '') +
@@ -1308,27 +1383,24 @@
     var no = introNo(c);
     var cc = c.chapters[no - 1] || c.paid[0];
     var priceNow = introPriceOf(c), sn = CONFIG.PRICING.snack.price;
-    var snFirst = snackNo(c) === CONFIG.PRICING.freeChapters + 1;
     return '<div class="sec"><div class="intro-card">' +
-      '<p class="intro-kicker">먼저 ' + pad2(no) + '장 하나만</p>' +
+      '<p class="intro-kicker">' + pad2(no) + '장 + 내 질문 1줄 직답</p>' +
       '<p class="intro-title">' + esc(cc.title) + '</p>' +
       '<p class="intro-sub">' + esc(cc.sub) + '</p>' +
       '<p class="intro-desc">' + esc(String(c.tone.intro).replace(/05장/g, pad2(no) + '장')) + '</p>' +
       '<button type="button" class="cta cta-main cta-intro" data-intro>' +
-      (c.open.snack ? '샘플로 ' + won(priceNow) + '만 더 내고 ' + pad2(no) + '장 + 내 질문 직답 열기' : '샘플로 ' + won(priceNow) + ' 입문 먼저 열기') +
+      (c.open.snack ? won(priceNow) + '만 더 내고 직답까지 열기' : won(priceNow) + '으로 이 장 + 직답 열기') +
       '<small>' + pad2(no) + '장 전체 + 내 질문 1줄 직답</small></button>' +
-      '<p class="pw-note">결제 연동 준비 중 · 지금은 샘플로 열립니다 · ' +
-      (c.open.snack
-        ? (snFirst ? pad2(no - 1) + '장은 스낵으로 이미 받았습니다 · 이미 낸 ' + won(sn) + ' 차감' : '이미 낸 ' + won(sn) + ' 차감')
-        : '본편 ' + won(P[c.menu].price) + '에서 ' + won(CONFIG.PRICING.intro.price) + ' 차감') + '</p>' +
+      '<p class="pw-note">결제 연동 준비 중 · 지금은 결제 없이 열어 볼 수 있습니다 · ' +
+      (c.open.snack ? '이미 낸 ' + won(sn) + '은 차감됩니다' : '먼저 낸 돈은 본편에서 전액 차감돼요') + '</p>' +
       '</div></div>';
   }
 
-  /* 990원 스낵 — 가장 궁금한 한 장만 먼저 */
+  /* 990원 한 장 — 가장 궁금한 한 장만 먼저 */
   function snackCard(c) {
     var sn = snackOf(c), price = CONFIG.PRICING.snack.price;
     return '<div class="sec"><div class="snack-card">' +
-      '<div class="sn-head"><span class="sn-pill">' + won(price) + ' 스낵</span><span class="sn-ch">' + pad2(sn.no) + '장만</span></div>' +
+      '<div class="sn-head"><span class="sn-pill">한 장 · ' + won(price) + '</span></div>' +
       '<p class="sn-title">' + esc(sn.kicker) + '</p>' +
       '<p class="sn-hook">' + esc(sn.hook) + '</p>' +
       '<button type="button" class="cta cta-main cta-sm" data-snack>' + won(price) + '으로 이 한 장만 먼저 열기</button>' +
@@ -1355,7 +1427,7 @@
       '<p class="upsell-price"><s>' + won(pr.price) + '</s><b>' + won(after) + '</b></p>' +
       '<p class="upsell-desc">아직 잠긴 ' + rest + '장 전부. 낸 값은 전부 뺐습니다.</p>' +
       '<button type="button" class="cta cta-main" data-unlock>' + won(after) + '으로 나머지 전부 열기</button>' +
-      '<p class="pw-note">' + (c.open.snack ? '스낵 ' + won(CONFIG.PRICING.snack.price) + ' + 입문 ' + won(introPriceOf(c)) + ' 차감 반영' : '입문 ' + won(CONFIG.PRICING.intro.price) + ' 차감 반영') + ' · 샘플로 바로 열립니다</p>' +
+      '<p class="pw-note">' + (c.open.snack ? '한 장 ' + won(CONFIG.PRICING.snack.price) + ' + 직답 ' + won(introPriceOf(c)) + ' 차감 반영' : '직답 ' + won(CONFIG.PRICING.intro.price) + ' 차감 반영') + ' · 지금은 결제 없이 바로 열립니다</p>' +
       '</div></div>';
   }
 
@@ -1396,7 +1468,7 @@
     var h = '';
 
     if (full) {
-      h += '<div class="sec"><div class="unlock-banner">샘플로 본편 전체를 열었습니다 · 실제 서비스에서는 ' + won(P[c.menu].price) + ' 결제 후 열립니다</div></div>';
+      h += '<div class="sec"><div class="unlock-banner">지금은 결제 없이 본편 전체를 열어 둔 상태입니다 · 실제 서비스에서는 ' + won(P[c.menu].price) + ' 결제 후 열립니다</div></div>';
       h += chapterCard(c, first, '본편');
       h += qAnswerCard(c);
       for (var no = first + 1; no <= c.nCh; no++) h += chapterCard(c, no);
@@ -1412,7 +1484,7 @@
       var inNo = introNo(c), snNo = snackNo(c), qDone = false;
       for (var k = first; k <= c.nCh; k++) {
         if (k === inNo) {
-          h += chapterCard(c, inNo, '입문');
+          h += chapterCard(c, inNo, '열림');
           h += qAnswerCard(c);
           qDone = true;
         } else if (k === snNo) {
@@ -1440,12 +1512,12 @@
       '<div class="count-card"><span>본편 남은 값</span><b>' + won(fullPriceOf(c)) + '</b><em>' + won(P[c.menu].price) + '에서 차감한 금액</em></div></div></div>';
     h += '<div class="sec"><div class="trust-row">' +
       '<div><b>명리학 + AI</b><em>원리는 만세력, 문장은 AI</em></div>' +
-      '<div><b>차감 보장</b><em>스낵·입문 값은 본편에서 뺍니다</em></div>' +
+      '<div><b>차감 보장</b><em>먼저 낸 돈은 본편에서 전액 차감</em></div>' +
       '<div><b>단정하지 않음</b><em>시기와 조건만 짚습니다</em></div>' +
       '</div></div>';
     h += '<div class="sec"><p class="closing">' + esc(c.tone.close) + '</p>' +
       '<button type="button" class="cta cta-ghost" data-unlock>본편 전체 한 번에 열기 (' + won(fullPriceOf(c)) + ')</button>' +
-      '<p class="pw-note">결제 연동 준비 중입니다. 지금은 샘플로 열어 볼 수 있습니다.</p></div>';
+      '<p class="pw-note">결제 연동 준비 중입니다. 지금은 결제 없이 열어 볼 수 있습니다.</p></div>';
     h += noticeBlock();
     return h;
   }
@@ -1462,10 +1534,10 @@
     /* #1 장부 */
     h += '<div class="sec"><div class="seal-ledger">' +
       '<h4>' + esc(c.tone.ledger) + '</h4><ul>' +
-      '<li><span class="led-check">✓</span><div><b>사주 원국 + 타고난 그릇</b><span class="led-pill">' + c.sjWord + ' · ' + c.ig.ko + '</span><em>무료 ' + C.util.pad2(1) + '장에서 확인함</em></div></li>' +
-      '<li><span class="led-check">✓</span><div><b>' + esc(c.ig.ko) + '의 말투와 이별 후 태도</b><em>무료 ' + C.util.pad2(1) + '장에서 확인함</em></div></li>' +
-      '<li><span class="led-check">✓</span><div><b>사회 가면 ' + c.mask + '점 — 겉과 속의 간극</b><em>무료 ' + C.util.pad2(2) + '장에서 확인함</em></div></li>' +
-      '<li><span class="led-check">✓</span><div><b>인생 에너지 흐름 — 20~80세 곡선</b><em>무료 ' + C.util.pad2(4) + '장에서 확인함</em></div></li>' +
+      '<li><span class="led-check">✓</span><div><b>사주 원국 + 타고난 그릇</b><span class="led-pill">' + c.sjWord + ' · ' + c.ig.ko + '</span><em>' + C.util.pad2(1) + '장에서 확인함</em></div></li>' +
+      '<li><span class="led-check">✓</span><div><b>' + esc(c.ig.ko) + '의 말투와 이별 후 태도</b><em>' + C.util.pad2(1) + '장에서 확인함</em></div></li>' +
+      '<li><span class="led-check">✓</span><div><b>사회 가면 ' + c.mask + '점 — 겉과 속의 간극</b><em>' + C.util.pad2(2) + '장에서 확인함</em></div></li>' +
+      '<li><span class="led-check">✓</span><div><b>인생 에너지 흐름 — 20~80세 곡선</b><em>' + C.util.pad2(4) + '장에서 확인함</em></div></li>' +
       '</ul>' +
       '<div class="led-progress"><i style="width:' + Math.round(free / n * 100) + '%"></i><span>풀이 ' + pad2(free) + ' / ' + n + '장</span></div>' +
       '<p class="led-foot">05장부터는 값이 있다. 다만 한 장만 먼저 열 수 있게 해 뒀다.</p>' +
@@ -1590,7 +1662,7 @@
     /* 클로징 — 보조 CTA(본편 전체) */
     h += '<div class="sec"><p class="closing">' + esc(c.tone.close) + '</p>' +
       '<button type="button" class="cta cta-ghost" data-unlock>본편 전체 한 번에 열기 (' + won(fullPriceOf(c)) + ')</button>' +
-      '<p class="pw-note">결제 연동 준비 중입니다. 지금은 샘플로 열어 볼 수 있습니다.</p></div>';
+      '<p class="pw-note">결제 연동 준비 중입니다. 지금은 결제 없이 열어 볼 수 있습니다.</p></div>';
 
     /* 고지 */
     h += noticeBlock();
@@ -2138,7 +2210,7 @@
       host.innerHTML = '<header class="subbar"><button type="button" class="icon-btn" data-back="home" aria-label="뒤로">←</button>' +
         '<span class="subbar-title">친구가 보낸 사주</span></header><div class="empty"><p>초대 링크가 올바르지 않습니다.</p>' +
         '<span>친구에게 링크를 다시 받아 주십시오. 링크에는 이름과 생년월일이 들어가지 않습니다.</span>' +
-        '<button type="button" class="cta cta-main" data-start="reunion">내 사주 ' + chRange() + ' 보기</button></div>';
+        '<button type="button" class="cta cta-main" data-start="reunion">내 사주로 다음 궁금증 열기</button></div>';
       show('invite'); setTab(''); hideTabs(false);
       return;
     }
@@ -2146,7 +2218,7 @@
     var type = C.TYPE8[p.t] || C.TYPE8[0];
     var kws = (p.k && p.k.length ? p.k : [type.name, ig.img, '확인을 못 견딤']).slice(0, 3);
     var html = '<header class="subbar"><button type="button" class="icon-btn" data-back="home" aria-label="뒤로">←</button>' +
-      '<span class="subbar-title">친구가 보낸 사주</span><span class="tag-free">무료</span></header>';
+      '<span class="subbar-title">친구가 보낸 사주</span><span class="tag-free">초대 코드</span></header>';
     html += '<div class="invite">' +
       '<p class="inv-kicker">초대 코드 ' + esc(String(p.c || '').toUpperCase()) + '</p>' +
       '<h1 class="inv-h"><b>' + esc(type.name) + '</b>이 보낸 사주</h1>' +
@@ -2178,7 +2250,7 @@
       '<div class="kw-row">' + r.kws.map(function (x, i) { return '<span class="kw"><i>' + (i + 1) + '</i>' + esc(x) + '</span>'; }).join('') + '</div>' +
       '<p class="inv-my">내 유형은 <b>' + esc(r.type.name) + '</b>, 일간은 <b>' + esc(r.ig.ko) + ' ' + esc(r.ig.img) + '</b>입니다.</p>' +
       '<button type="button" class="cta cta-main" data-start="match">두 사람 궁합 본편 보기</button>' +
-      '<button type="button" class="cta cta-ghost cta-sm" data-start="reunion">내 사주 ' + chRange() + ' 무료로 보기</button>' +
+      '<button type="button" class="cta cta-ghost cta-sm" data-start="reunion">내 사주로 다음 궁금증 열기</button>' +
       '</div>';
     anim();
     out.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -2198,7 +2270,7 @@
     var line = D.lines[idx % D.lines.length];
     var html = '';
     html += '<header class="subbar"><button type="button" class="icon-btn" data-back="home" aria-label="뒤로">←</button>' +
-      '<span class="subbar-title">오늘의 한 줄</span><span class="tag-free">무료</span></header>';
+      '<span class="subbar-title">오늘의 한 줄</span></header>';
     html += '<div class="daily">' +
       '<p class="daily-date">' + d.y + '년 ' + d.m + '월 ' + d.d + '일 ' + dowKo(d.dow) + '요일</p>' +
       '<div class="char-line"><span class="cl-mark">紅</span>' +
@@ -2208,7 +2280,7 @@
       '<div class="card-wrap"><img id="daily-preview" alt="오늘의 한 줄 카드 미리보기"></div>' +
       '<canvas id="daily-canvas" width="1080" height="1920" style="display:none"></canvas>' +
       '<button type="button" class="cta cta-sub" data-daily-card>오늘의 한 줄 카드 저장</button>' +
-      '<button type="button" class="cta cta-main" data-start="reunion">내 사주로 ' + chRange() + ' 보기</button>' +
+      '<button type="button" class="cta cta-main" data-start="reunion">내 사주로 다음 궁금증 열기</button>' +
       '<p class="fine">' + esc(D.fine) + '</p>' +
       '</div>';
     $('#view-daily').innerHTML = html;
@@ -2253,7 +2325,7 @@
     html += '<div class="mine">';
     if (!list.length) {
       html += '<div class="empty"><p>아직 저장된 사주가 없습니다.</p><span>결과지를 보면 이 기기에 자동으로 남습니다. 이름·일간·요약만 저장하고, 생년월일은 저장하지 않습니다.</span>' +
-        '<button type="button" class="cta cta-main" data-start="reunion">무료로 ' + chRange() + ' 보기</button></div>';
+        '<button type="button" class="cta cta-main" data-start="reunion">내 사주로 다음 궁금증 열기</button></div>';
     } else {
       html += '<p class="mine-note">최근 6개 · 이 기기에만 저장됩니다.</p>';
       list.forEach(function (it) {
@@ -2299,7 +2371,7 @@
       (p.q ? '<blockquote class="daily-quote">“' + esc(p.q) + '”</blockquote>' : '') +
       '<p class="shared-note">이 링크에는 이름도 생년월일도 담기지 않습니다. 일간·가면 점수·키워드 3개만 옮겨집니다.</p>' +
       '<button type="button" class="cta cta-ghost cta-sm" data-invite-copy>친구 초대 링크 만들기</button>' +
-      '<button type="button" class="cta cta-main" data-start="reunion">내 사주로 ' + chRange() + ' 보기</button>' +
+      '<button type="button" class="cta cta-main" data-start="reunion">내 사주로 다음 궁금증 열기</button>' +
       '</div>';
     host.innerHTML = html;
     show('share'); setTab(''); hideTabs(false);
