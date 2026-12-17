@@ -1291,6 +1291,9 @@
       for (var k in seen) if (seen[k]) anyOn = true;
       dock.classList.toggle('is-on', !anyOn);
     };
+    /* 무료 네 장이 화면에 남아 있는 동안은 결제 바를 띄우지 않는다 —
+       02장·04장 끝의 버튼만으로 충분하고, 바가 글을 가리지 않게 */
+    var freeZone = $('#free-zone'), unlockZone = $('#unlock-zone');
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) {
         seen[e.target.id || 'card'] = e.isIntersecting;
@@ -1299,25 +1302,23 @@
     }, { rootMargin: '0px 0px -10% 0px', threshold: 0.01 });
     io.observe(target);
     if (tal) io.observe(tal);
+    if (freeZone) io.observe(freeZone);
+    if (unlockZone) io.observe(unlockZone);
   }
 
-  /* 무료장 끝마다 그 가격대 버튼으로 자연스럽게 잇는다 (990 → 1,990 → 4,900) */
+  /* v14 — 결제 버튼은 흐름상 두 곳만: 02장 끝 990원, 04장 끝 전체·직답 */
   function freeNextCta(c, no) {
     if (isOpen(c, 'full') || isOpen(c, 'intro')) return '';
-    if (no === 1 && !isOpen(c, 'snack')) {
+    if (no === 2 && !isOpen(c, 'snack')) {
       return '<div class="free-next"><p class="fn-pitch">“' + esc(pitchOf(c, 's')) + '”</p>' +
         '<button type="button" class="cta cta-main cta-sm" data-snack>가장 궁금한 한 장 보기 · ' + won(CONFIG.PRICING.snack.price) + '</button>' +
-        '<p class="fn-note">한 장만 먼저. 먼저 낸 돈은 전액 차감돼요</p></div>';
+        '<p class="fn-note">한 장만 먼저 · 낸 돈은 전체에서 그대로 빠집니다</p></div>';
     }
-    if (no === 2 && !isOpen(c, 'snack')) {
-      return '<div class="free-next"><p class="fn-pitch">“' + esc(pitchOf(c, 'i')) + '”</p>' +
-        '<button type="button" class="cta cta-main cta-sm" data-intro>내 질문에 직답 듣기 · ' + won(CONFIG.PRICING.intro.price) + '</button>' +
-        '<p class="fn-note">질문 하나에 한 줄로 답해 드려요</p></div>';
-    }
-    if (no === 3) {
-      return '<div class="free-next"><p class="fn-pitch">“' + esc(pitchOf(c, 'f')) + '”</p>' +
-        '<button type="button" class="cta cta-sub cta-sm" data-unlock>전체 풀이 열기 · ' + won(fullPriceOf(c)) + '</button>' +
-        '<p class="fn-note">첫 네 장 뒤 남은 ' + (c.nCh - CONFIG.PRICING.freeChapters) + '장 전부</p></div>';
+    if (no === 4) {
+      return '<div class="free-next is-end"><p class="fn-pitch">“' + esc(pitchOf(c, 'f')) + '”</p>' +
+        '<button type="button" class="cta cta-main" data-unlock>전체 풀이 열기 · ' + won(fullPriceOf(c)) + '</button>' +
+        '<button type="button" class="cta cta-sub cta-sm" data-intro>직답 먼저 듣기 · ' + won(introPriceOf(c)) + '</button>' +
+        '<p class="fn-note">' + (c.nCh - CONFIG.PRICING.freeChapters) + '장 전부 · 먼저 낸 돈은 전액 차감</p></div>';
     }
     return '';
   }
@@ -1360,7 +1361,7 @@
         '<span class="oh-v">' + v + '</span></div>';
     });
     var emptyLack = c.oc[c.lack] === 0;
-    h += '<p class="oh-note"><b>' + c.ig.han + '일간 · ' + c.ig.img + '</b> · ' + C.util.i(E.EL_NAME[c.many]) + ' 가장 많고 ' +
+    h += '<p class="oh-note"><b>' + c.ig.han + '일간 · ' + (C.util.ILGAN_NICK[c.sj.dayStem] || '') + '</b> · ' + C.util.i(E.EL_NAME[c.many]) + ' 가장 많고 ' +
       C.util.i(E.EL_NAME[c.lack]) +
       (emptyLack ? ' 비어 있습니다. ' : ' 가장 적습니다. ') +
       lackComment(c) + '</p>';
@@ -1419,30 +1420,25 @@
     return '<section class="res-card" id="res-card">' +
       '<div class="rc-art">' +
       '<img src="' + art + '" alt="" style="object-position:' + (ex.heroPos || '50% 20%') + '">' +
-      '<span class="rc-prod">' + esc(c.prod.name) + '</span>' +
+      '<span class="rc-prod">' + esc(FAN_TAG[c.menu] || c.prod.name) + ' · ' + esc(ex.name) + '</span>' +
       '<span class="rc-seal">' + esc(ex.seal || '書') + '</span>' +
-      '<span class="rc-teacher">' + esc(ex.name) + '</span>' +
       '</div>' +
       '<div class="rc-body">' +
       '<div class="rc-id"><b>' + esc(c.name) + '</b>' +
       '<em>' + dateStr(c.sj.solar.y, c.sj.solar.m, c.sj.solar.d) + ' ' + (STATE.cal === 'solar' ? '양력' : '음력') +
       ' · ' + hourTxt + ' · ' + (c.gender === 'm' ? '남' : '여') + '</em></div>' +
-      '<p class="rc-kicker">' + esc(ex.name) + ' · ' + esc(ex.field) + '</p>' +
       '<h1 class="rc-h">' + esc(cl.title) + '</h1>' +
-      '<p class="rc-line">' + esc(cl.line) + '</p>' +
       '<p class="rc-punch"><span class="rp-who">' + esc(ex.name) + '</span>' + esc(cl.punch) + '</p>' +
       '<div class="rc-fun"><div class="rf-top"><span>' + esc(f.label) + '</span><b>' + f.value + '<i>/100</i></b></div>' +
       '<div class="rf-bar"><i style="width:' + f.value + '%"></i></div>' +
       '<div class="rf-cap">' + esc(f.cap) + '</div></div>' +
       '<div class="rc-kw">' + kw.map(function (x, i) { return '<span><i>' + (i + 1) + '</i>' + esc(x) + '</span>'; }).join('') + '</div>' +
-      '<p class="rc-tip"><span>福</span>' + esc(cl.tip) + '</p>' +
-      '<p class="rc-el"><span>' + esc(cl.key) + ' 일주 · ' + esc(cl.img) + '</span>' + esc(cl.el) + '</p>' +
       '<div class="rc-acts">' + cardCta(c) + '</div>' +
+      '<p class="rc-tip"><span>福</span>' + esc(cl.tip) + '</p>' +
       '<div class="rc-share-row">' +
       '<button type="button" class="rc-share" data-card-share><span>자랑하기 · 카드 저장</span></button>' +
       '</div>' +
       '<button type="button" class="rc-free" data-rc-free>여기까지는 그냥 보여 드려요 ↓</button>' +
-      '<p class="rc-note">먼저 낸 돈은 전체 풀이(' + won(P[c.menu].price) + ')에서 전액 차감돼요.</p>' +
       '</div></section>';
   }
 
@@ -1471,56 +1467,9 @@
       '</div></div>';
   }
 
-  function introCard(c) {
-    var no = introNo(c);
-    var cc = c.chapters[no - 1] || c.paid[0];
-    var priceNow = introPriceOf(c), sn = CONFIG.PRICING.snack.price;
-    return '<div class="sec"><div class="intro-card">' +
-      '<p class="intro-kicker">' + pad2(no) + '장 + 내 질문 1줄 직답</p>' +
-      '<p class="intro-title">' + esc(cc.title) + '</p>' +
-      '<p class="intro-sub">' + esc(cc.sub) + '</p>' +
-      '<p class="intro-desc">' + esc(String(c.tone.intro).replace(/05장/g, pad2(no) + '장')) + '</p>' +
-      '<button type="button" class="cta cta-main cta-intro" data-intro>' +
-      (c.open.snack ? won(priceNow) + '만 더 내고 직답까지 열기' : won(priceNow) + '으로 이 장 + 직답 열기') +
-      '<small>' + pad2(no) + '장 전체 + 내 질문 1줄 직답</small></button>' +
-      '<p class="pw-note">결제 연동 준비 중 · 지금은 결제 없이 열어 볼 수 있습니다 · ' +
-      (c.open.snack ? '이미 낸 ' + won(sn) + '은 차감됩니다' : '먼저 낸 돈은 본편에서 전액 차감돼요') + '</p>' +
-      '</div></div>';
-  }
-
-  /* 990원 한 장 — 가장 궁금한 한 장만 먼저 */
-  function snackCard(c) {
-    var sn = snackOf(c), price = CONFIG.PRICING.snack.price;
-    return '<div class="sec"><div class="snack-card">' +
-      '<div class="sn-head"><span class="sn-pill">한 장 · ' + won(price) + '</span></div>' +
-      '<p class="sn-title">' + esc(sn.kicker) + '</p>' +
-      '<p class="sn-hook">' + esc(sn.hook) + '</p>' +
-      '<button type="button" class="cta cta-main cta-sm" data-snack>' + won(price) + '으로 이 한 장만 먼저 열기</button>' +
-      '<p class="pw-note">본편을 이어서 살 때 ' + won(price) + '은 그대로 차감됩니다 · 나머지 장은 그대로 봉인</p>' +
-      '</div></div>';
-  }
-
-  /* 990원으로 연 그 한 장 */
   function snackChapterCard(c) {
     var sn = snackOf(c);
     return chapterCard(c, sn.no, won(CONFIG.PRICING.snack.price) + ' 해금');
-  }
-
-  function upsellCard(c) {
-    var pr = P[c.menu], after = fullPriceOf(c);
-    var paid = creditOf(c);
-    var openPaid = 0, k;
-    for (k = CONFIG.PRICING.freeChapters + 1; k <= c.nCh; k++) {
-      if (snackNo(c) === k || (isOpen(c, 'intro') && introNo(c) === k)) openPaid++;
-    }
-    var rest = Math.max(0, c.nCh - CONFIG.PRICING.freeChapters - openPaid);
-    return '<div class="sec"><div class="upsell-card">' +
-      '<p class="upsell-k">이미 ' + won(paid) + ' 냈으니</p>' +
-      '<p class="upsell-price"><s>' + won(pr.price) + '</s><b>' + won(after) + '</b></p>' +
-      '<p class="upsell-desc">아직 잠긴 ' + rest + '장 전부. 낸 값은 전부 뺐습니다.</p>' +
-      '<button type="button" class="cta cta-main" data-unlock>' + won(after) + '으로 나머지 전부 열기</button>' +
-      '<p class="pw-note">' + (c.open.snack ? '한 장 ' + won(CONFIG.PRICING.snack.price) + ' + 직답 ' + won(introPriceOf(c)) + ' 차감 반영' : '직답 ' + won(CONFIG.PRICING.intro.price) + ' 차감 반영') + ' · 지금은 결제 없이 바로 열립니다</p>' +
-      '</div></div>';
   }
 
   function lockGrid(c, from) {
@@ -1569,195 +1518,63 @@
       return h;
     }
 
-    if (!snack && !intro) return payzone(c);
+    /* 아직 아무것도 안 산 상태 — 잠금 안내 한 곳에서만 판다 */
+    if (!snack && !intro) return unlockZone(c);
 
     /* 입문을 산 상태 — 연 장을 번호 순서대로 그리고, 질문 직답은 입문 장 뒤에 붙인다 */
     if (intro) {
-      var inNo = introNo(c), snNo = snackNo(c), qDone = false;
+      var inNo = introNo(c), snNo = snackNo(c);
       for (var k = first; k <= c.nCh; k++) {
         if (k === inNo) {
           h += chapterCard(c, inNo, '열림');
           h += qAnswerCard(c);
-          qDone = true;
         } else if (k === snNo) {
           h += snackChapterCard(c);
         }
       }
-      h += upsellCard(c);
-      h += lockGrid(c, first);
-      h += '<div class="sec"><h3 class="pay-h3">같은 풀이, 다른 값</h3>' + anchorBars(c.menu) + '</div>';
+      h += unlockZone(c);
       h += '<div class="sec"><p class="closing">' + esc(c.tone.close) + '</p></div>';
       h += noticeBlock();
       return h;
     }
 
-    /* 스낵만 산 상태 — 그 한 장은 제자리에, 05장(또는 다음 장)으로 이어지는 입문을 함께 */
-    if (snackOf(c).no === first) {
-      h += snackChapterCard(c);
-      h += introCard(c);
-    } else {
-      h += introCard(c);
-      h += snackChapterCard(c);
-    }
-    h += lockGrid(c, first);
-    h += '<div class="sec"><div class="count-row"><div class="count-card"><span>지금까지 낸 값</span><b>' + won(creditOf(c)) + '</b><em>본편에서 전부 차감됩니다</em></div>' +
-      '<div class="count-card"><span>본편 남은 값</span><b>' + won(fullPriceOf(c)) + '</b><em>' + won(P[c.menu].price) + '에서 차감한 금액</em></div></div></div>';
-    h += '<div class="sec"><div class="trust-row">' +
-      '<div><b>명리학 + AI</b><em>원리는 만세력, 문장은 AI</em></div>' +
-      '<div><b>차감 보장</b><em>먼저 낸 돈은 본편에서 전액 차감</em></div>' +
-      '<div><b>단정하지 않음</b><em>시기와 조건만 짚습니다</em></div>' +
-      '</div></div>';
-    h += '<div class="sec"><p class="closing">' + esc(c.tone.close) + '</p>' +
-      '<button type="button" class="cta cta-ghost" data-unlock>본편 전체 한 번에 열기 (' + won(fullPriceOf(c)) + ')</button>' +
-      '<p class="pw-note">결제 연동 준비 중입니다. 지금은 결제 없이 열어 볼 수 있습니다.</p></div>';
+    /* 스낵만 산 상태 — 그 한 장은 제자리에, 나머지는 잠금 안내 하나로 */
+    h += snackChapterCard(c);
+    h += unlockZone(c);
+    h += '<div class="sec"><p class="closing">' + esc(c.tone.close) + '</p></div>';
     h += noticeBlock();
     return h;
   }
 
-  /* ---------- 봉인 8종 + 페이월 ---------- */
-  function payzone(c) {
-    var n = c.nCh, free = CONFIG.PRICING.freeChapters, rest = n - free;
-    var pr = P[c.menu];
-    var salTxt = c.sal.salCount > 0
-      ? '살(殺) ' + c.sal.salCount + '개 — 어느 기둥에 박혔는지 봉인'
-      : '살(殺) 0개 — 이 사주는 살이 비어 있습니다. 대신 비어 있는 자리가 약점입니다';
-    var h = '';
-
-    /* #1 장부 */
-    h += '<div class="sec"><div class="seal-ledger">' +
-      '<h4>' + esc(c.tone.ledger) + '</h4><ul>' +
-      '<li><span class="led-check">✓</span><div><b>사주 원국 + 타고난 그릇</b><span class="led-pill">' + c.sjWord + ' · ' + c.ig.ko + '</span><em>' + C.util.pad2(1) + '장에서 확인함</em></div></li>' +
-      '<li><span class="led-check">✓</span><div><b>' + esc(c.ig.ko) + '의 말투와 이별 후 태도</b><em>' + C.util.pad2(1) + '장에서 확인함</em></div></li>' +
-      '<li><span class="led-check">✓</span><div><b>사회 가면 ' + c.mask + '점 — 겉과 속의 간극</b><em>' + C.util.pad2(2) + '장에서 확인함</em></div></li>' +
-      '<li><span class="led-check">✓</span><div><b>인생 에너지 흐름 — 20~80세 곡선</b><em>' + C.util.pad2(4) + '장에서 확인함</em></div></li>' +
-      '</ul>' +
-      '<div class="led-progress"><i style="width:' + Math.round(free / n * 100) + '%"></i><span>풀이 ' + pad2(free) + ' / ' + n + '장</span></div>' +
-      '<p class="led-foot">05장부터는 값이 있다. 다만 한 장만 먼저 열 수 있게 해 뒀다.</p>' +
-      '</div></div>';
-
-    /* v9 — 페이월 위 확률 게이지 · 온도계 (숫자는 보여 주고, 어느 달인지는 봉인) */
-    if (c.menu === 'reunion') {
-      h += '<div class="sec"><div class="pw-gauge">' +
-        C.util.gaugeHtml(C.chanceOf(c), '재회 가능성', c.hasPartner ? '두 원국의 합·충과 지금 대운을 함께 계산' : '내 원국 기준 · 상대 원국 없이 계산', '/100') +
-        '<p class="pw-gauge-note">몇 점인지보다 <b>어느 달에 문이 열리는지</b>가 답입니다. 그 달은 ' + pad2(free + 3) + '장에 있습니다.</p>' +
-        '</div></div>';
-    } else if (c.menu === 'match' && c.cmp) {
-      h += '<div class="sec"><div class="pw-gauge">' +
-        C.util.gaugeHtml(c.cmp.score, '두 사람 궁합', '두 원국 모든 기둥의 합·충 전수 대조', '/100') +
-        '<p class="pw-gauge-note">점수는 요약입니다. <b>어디서 부딪히는지</b>가 본론이고, 그것은 ' + pad2(free + 1) + '장부터입니다.</p>' +
-        '</div></div>';
-    } else if (c.menu === 'love') {
-      h += '<div class="sec">' +
-        C.util.thermo(c.cmp ? Math.round(c.cmp.score * 0.6 + 20) : Math.round(c.mask * 0.5 + 25), '지금 두 사람 사이의 온도', '뜨거움', '식어 있음') +
-        '<p class="pw-gauge-note" style="margin-top:-4px">온도가 다른 건 괜찮습니다. <b>그 차이를 말했는지</b>가 갈림길이고, 그 이야기는 ' + pad2(free + 1) + '장에 있습니다.</p></div>';
-    } else if (c.menu === 'newyear') {
-      h += '<div class="sec">' + C.util.monthBars(c, { plain: true, cap: '2027년 열두 달의 흐름입니다. 어느 달에 무엇이 오는지는 ' + pad2(free + 1) + '장부터 짚습니다.' }) + '</div>';
+  /* v14 — 하단에 흩어져 있던 업셀 상자를 하나로: 가격 3줄 + 잠긴 장 목록 + 사실 칩 */
+  function unlockZone(c) {
+    if (isOpen(c, 'full')) return '';
+    var intro = isOpen(c, 'intro'), snack = isOpen(c, 'snack');
+    var rest = c.nCh - CONFIG.PRICING.freeChapters;
+    var paid = creditOf(c);
+    var h = '<div class="sec unlock-sec" id="unlock-zone">' +
+      '<div class="unlock-card">' +
+      '<p class="unlock-k">여기서부터는 값이 있습니다</p>' +
+      '<p class="unlock-lead">' + (paid > 0 ? won(paid) + ' 낸 만큼은 전부 빼 드립니다.' : '한 장만, 직답만, 전체만. 먼저 낸 돈은 전액 차감합니다.') + '</p>' +
+      '<div class="unlock-rows">';
+    h += '<button type="button" class="unlock-row is-main" data-unlock>' +
+      '<span class="ur-k">전체</span><span class="ur-t">남은 ' + rest + '장 전부</span><b>' + won(fullPriceOf(c)) + '</b></button>';
+    if (!intro) {
+      h += '<button type="button" class="unlock-row" data-intro>' +
+        '<span class="ur-k">직답</span><span class="ur-t">' + pad2(introNo(c)) + '장 한 장 + 내 질문 1줄 직답</span><b>' + won(introPriceOf(c)) + '</b></button>';
     }
-
-    /* ★ 첫 CTA — 990원 스낵(가장 궁금한 한 장) → 그다음 1,900원 입문 */
-    h += snackCard(c);
-    h += introCard(c);
-
-    /* #2 내 질문 봉인 — 질문을 안 적었으면 기본 질문을 인용하지 않고 제목으로 분기 */
-    h += '<div class="sec"><div class="seal-card">' +
-      '<span class="seal-stamp">封</span>' +
-      '<p class="seal-kicker">내 질문 1줄 직답 · 봉인</p>' +
-      '<p class="seal-quote' + (c.question ? '' : ' is-noq') + '">' +
-      (c.question ? '「' + esc(c.question) + '」' : esc(c.tone.sealNoTitle)) + '</p>' +
-      '<p class="seal-desc">' + (c.question ? esc(c.tone.sealQ) : esc(c.tone.sealNoQ)) + '</p>' +
-      '</div></div>';
-
-    /* #3 대운 타임라인 절단 */
-    var ages = [10, 20, 30, 40, 50, 60];
-    var nodes = ages.map(function (a) {
-      var d = E.dwAt(c.dw, Math.max(1, a));
-      var isNow = (c.age >= a - 5 && c.age < a + 5);
-      var future = a > c.age + 5;
-      return '<div class="tlnode' + (isNow ? ' is-now' : '') + '"><span class="tl-age">' + a + '세</span>' +
-        '<b class="tl-gz">' + (future ? '封' : E.STEM[d.stem] + E.BRANCH[d.branch]) + '</b>' +
-        (isNow ? '<i class="tl-now">지금</i>' : '') + '</div>';
-    }).join('');
-    h += '<div class="sec"><div class="sec-top"><h3>10년 대운</h3><span>일부 공개</span></div>' +
-      '<div class="timeline">' + nodes + '</div>' +
-      '<p class="seal-desc">지금 ' + c.age + '세, <b>' + c.dwNow + '</b> 대운(' + c.dwNowRange + ') 위. 다음 판은 <b>' + c.dwNextAge + '세</b>. 이 판이 무슨 판인지, 다음 판은 뭐가 다른지는 ' + pad2(free + 1) + '장에서</p></div>';
-
-    /* #4 유형 그리드 */
-    var myType = c.type8;
-    var grid = '';
-    for (var i = 0; i < 8; i++) {
-      if (i === 0) {
-        grid += '<div class="tcell is-mine"><b>' + esc(myType.name) + '</b></div>';
-      } else if (i <= 3) {
-        grid += '<div class="tcell is-sealed"><span class="tstamp">封</span><b>○○○</b></div>';
-      } else {
-        grid += '<div class="tcell is-dim"><b>○○○</b></div>';
-      }
+    if (!snack && !intro) {
+      h += '<button type="button" class="unlock-row" data-snack>' +
+        '<span class="ur-k">한 장</span><span class="ur-t">가장 궁금한 한 장만</span><b>' + won(CONFIG.PRICING.snack.price) + '</b></button>';
     }
-    var typeTitle = { reunion: '재회 유형', destiny: '인연 유형', love: '연애 유형', newyear: '신년 유형', match: '궁합 유형' }[c.menu] || '유형';
-    h += '<div class="sec"><div class="sec-top"><h3>' + typeTitle + ' 8종</h3><span>1칸 공개</span></div>' +
-      '<div class="type-grid">' + grid + '</div>' +
-      '<p class="type-cap">지금 이 사주의 유형은 <b>' + esc(myType.name) + '</b>입니다. ' + esc(myType.line) + '.</p>' +
-      '<p class="seal-desc">첫 갈래만 먼저 보여줬다. 나머지 일곱 갈래의 이름과, 그 유형이 어느 달에 움직이는지는 봉해 뒀다.</p></div>';
-
-    /* #5 개수 공개 */
-    h += '<div class="sec"><div class="count-row">' +
-      '<div class="count-card"><span>살(殺)</span><b>' + c.sal.salCount + '<small>개</small></b><em>' + esc(salTxt) + '</em></div>' +
-      '<div class="count-card"><span>귀인</span><b>' + c.sal.guinCount + '<small>종</small></b><em>' +
-      (c.sal.guinCount > 0 ? '귀인 ' + c.sal.guinCount + '종 — 누가, 언제 돕는지 봉인' : '귀인이 드문 자리 — 대신 내가 남의 귀인이 되는 명. 그 시기는 봉인') + '</em></div>' +
-      '</div></div>';
-
-    /* #6 잘린 시기 캘린더 */
-    var gateList = [
-      { d: c.g1, label: '가장 크게 열리는 문' },
-      { d: c.g2, label: '두 번째로 센 문' },
-      { d: c.g3, label: '방향이 갈리는 달' }
-    ].sort(function (x, y) { return x.d - y.d; });
-    h += '<div class="sec"><div class="sec-top"><h3>시기 캘린더</h3><span>3개월만</span></div><ul class="cut-list">' +
-      gateList.map(function (g) { return '<li><span>' + C.util.ym(g.d) + '</span><b>' + g.label + '</b></li>'; }).join('') +
-      '<li class="is-cut"><span>＋</span><b>더 보려면 ' + pad2(free + 1) + '장이 필요합니다</b></li>' +
-      '<li class="is-cut"><span>＋</span><b>' + (c.menu === 'newyear' ? '나머지 9개월은 봉인' : '나머지 시기와 달은 봉인') + '</b></li>' +
-      '</ul></div>';
-
-    /* #7 얼굴 예고 */
-    h += '<div class="sec"><div class="face-card">' +
-      '<div class="face-img"><img src="assets/spouse-preview.webp" alt="미래 인연 얼굴 예고 (흐림)"><span class="face-blur"></span></div>' +
-      '<p class="face-kicker">내 사람 얼굴</p>' +
-      '<p class="face-desc">지금 그림은 예시. 얼굴과 성격 특징은 본편에서 새로 그림</p>' +
-      '<button type="button" class="cta cta-sub" data-unlock-jump>내 사람 얼굴 보기</button>' +
-      '</div></div>';
-
-    /* #8 남은 장 그리드 */
-    h += '<div class="sec"><div class="sec-top"><h3>본편 ' + rest + '장</h3><span>' + pad2(free + 1) + '~' + pad2(n) + '장</span></div><div class="lock-grid">';
-    for (var k = free; k < n; k++) {
-      var cc = c.chapters[k];
-      h += '<div class="lock-cell"><span class="lock-num">' + C.util.pad2(k + 1) + '</span><b>' + esc(cc.title) + '</b><em>' + esc(cc.sub) + '</em></div>';
-    }
-    h += '</div></div>';
-
-    /* 후기 — 실제 0건 */
-    h += '<div class="sec"><div class="review-box">' +
-      (CONFIG.LIVE.reviews > 0
-        ? '<p class="rv-head">실제 후기 ' + CONFIG.LIVE.reviews + '건</p>'
-        : '<p class="rv-head">아직 후기가 없습니다</p><p class="rv-desc">후기는 결제하신 분만 남길 수 있습니다. 첫 번째가 되어 주십시오.</p>') +
-      '</div></div>';
-
-    /* 가격 앵커 — 바로 위 비교 줄에 값이 이미 나오므로 가격을 또 반복하지 않는다 */
-    h += '<div class="sec"><h3 class="pay-h3">같은 풀이, 다른 값</h3>' + anchorBars(c.menu) + '</div>';
-
-    /* 신뢰 */
-    h += '<div class="sec"><div class="trust-row">' +
-      '<div><b>명리학 + AI</b><em>원리는 만세력, 문장은 AI</em></div>' +
-      '<div><b>입력 정보는 분석에만</b><em>공유 링크에 개인정보 없음</em></div>' +
-      '<div><b>단정하지 않음</b><em>시기와 조건만 짚습니다</em></div>' +
-      '</div></div>';
-
-    /* 클로징 — 보조 CTA(본편 전체) */
-    h += '<div class="sec"><p class="closing">' + esc(c.tone.close) + '</p>' +
-      '<button type="button" class="cta cta-ghost" data-unlock>본편 전체 한 번에 열기 (' + won(fullPriceOf(c)) + ')</button>' +
-      '<p class="pw-note">결제 연동 준비 중입니다. 지금은 결제 없이 열어 볼 수 있습니다.</p></div>';
-
-    /* 고지 */
-    h += noticeBlock();
+    h += '</div><p class="pw-note">결제 연동 준비 중 · 지금은 결제 없이 바로 열립니다</p></div>';
+    h += '<div class="pf-stats pw-facts">' +
+      '<div><span>살(殺)</span><b>' + c.sal.salCount + '개</b></div>' +
+      '<div><span>귀인</span><b>' + c.sal.guinCount + '종</b></div>' +
+      '<div><span>문 열리는 달</span><b>' + (c.g1.getMonth() + 1) + '월</b></div>' +
+      '</div>';
+    h += lockGrid(c, CONFIG.PRICING.freeChapters + 1);
+    h += '</div>';
     return h;
   }
 

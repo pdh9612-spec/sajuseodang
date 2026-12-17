@@ -174,8 +174,14 @@
       '</div></div>';
   }
 
-  /* 공유 카드용 키워드 3개 — v13: 사주 용어 대신 웃고 공감되는 별명 위주
-     첫 칩은 물상(큰 나무·산·촛불)만 남기고, 나머지 둘은 그 사주에서 실제로 나오는 별명 */
+  /* 공유 카드용 키워드 3개 — v14: 사주 용어·물상 비유 대신 일상 별명만
+     첫 칩은 그 일간을 한마디로 부르는 생활 별명, 나머지 둘은 그 사주에서 실제로 나오는 별명 */
+  var ILGAN_NICK = {
+    0: '정하면 끝까지 가는 사람', 1: '맞춰 주다 지치는 사람', 2: '먼저 달려가 먼저 지치는 사람',
+    3: '한 사람만 오래 보는 사람', 4: '혼자 다 짊어지는 사람', 5: '챙기다 잔소리 되는 사람',
+    6: '말부터 끊는 사람', 7: '속으로 다 재는 사람', 8: '잡으려 하면 빠져나가는 사람',
+    9: '다 알면서 말 안 하는 사람'
+  };
   var NICKS = {
     wealth: ['통장 스쳐가는 손', '돈 앞엔 냉정', '월급 지나가는 역', '새는 구멍 탐정', '지갑에 자물쇠 필요', '한 번 쓰면 큰손'],
     love: ['티 다 나는 짝사랑', '겉바속촉 연애꾼', '답장 시간 재는 사람', '혼자 짝사랑 완결', '동굴 들어가는 연애', '말 아끼는 애정결핍'],
@@ -186,9 +192,9 @@
     var m = c.menu;
     if (!NICKS[m]) {
       var ig0 = c.ig, t80 = c.type8 || { name: '미련형' };
-      return [t80.name, ig0.img, '확인을 못 견딤'];
+      return [t80.name, ILGAN_NICK[c.sj.dayStem] || ig0.core, '확인을 못 견딤'];
     }
-    var pool = NICKS[m].slice(), out = [c.ig.img + ' 같은 사람'];
+    var pool = NICKS[m].slice(), out = [ILGAN_NICK[c.sj.dayStem] || '말 아끼는 사람'];
     var s = (c.seed || 7) >>> 0;
     for (var k = 0; k < 2; k++) {
       var pickIdx = (s + k * 3) % pool.length;
@@ -205,7 +211,7 @@
      --------------------------------------------------------- */
   var CARD_HOOKS = {
     wealth: {
-      0: { title: '돈은 벌지만, 손에서 다 새 나가오.', line: '큰 나무는 크게 벌고 크게 베이지. 통장에 남기는 재주는 따로 있네.' },
+      0: { title: '돈은 벌지만, 손에서 다 새 나가오.', line: '벌 때는 시원하게 벌지만, 남기는 재주는 따로 있네.' },
       1: { title: '버는 재주보다 사람 보는 눈이 먼저오.', line: '줄 곳과 안 줄 곳을 가리지 못하니 정 많은 쪽으로 돈이 나가네.' },
       2: { title: '들어오는 문도 넓고, 나가는 문도 넓소.', line: '말이 앞서고 지출도 앞서네. 통장은 세 번째가 되어야 겨우 남네.' },
       3: { title: '한 우물은 깊은데, 마르면 답이 없소.', line: '한 가지에 오래 매달리는 대신 다른 줄을 만들지 않았네.' },
@@ -213,7 +219,7 @@
       5: { title: '남 챙기다 자기 몫을 잊는 사주요.', line: '가족 챙기고 남 챙기다 통장은 제일 뒤에 서네.' },
       6: { title: '칼같이 끊는 재주가 곧 돈이오.', line: '미련한 지출은 안 하네. 대신 한 번 지르면 크게 지르네.' },
       7: { title: '돈 세는 손이 정확해서 덜 쓰네.', line: '기준이 높아 아무거나 안 사네. 그게 새는 구멍을 막아 주오.' },
-      8: { title: '들어올 땐 크게, 나갈 땐 흔적 없이.', line: '흐르는 물처럼 오가네. 묶어 두는 습관 하나가 전부일세.' },
+      8: { title: '들어올 땐 크게, 나갈 땐 흔적 없이.', line: '들어올 땐 크게, 나갈 땐 흔적도 없이 오가네. 묶어 두는 습관 하나가 전부일세.' },
       9: { title: '조용히 모으는 쪽이오. 티는 안 나네.', line: '말없이 넣어 두는 저축이 자네 무기요. 남이 모르는 게 낫네.' }
     },
     love: {
@@ -339,7 +345,7 @@
   var INNER_SHORT = {
     0: '한번 정한 건 못 꺾는 사람', 1: '붙을 곳을 먼저 찾는 사람', 2: '생각보다 발이 먼저 나가는 사람',
     3: '한 사람만 오래 보는 사람', 4: '혼자 다 짊어지는 사람', 5: '다 챙기고 자기는 나중인 사람',
-    6: '칼처럼 끊어 내는 사람', 7: '다 재고 나서야 움직이는 사람', 8: '불편한 건 흘려보내는 사람',
+    6: '말부터 끊는 사람', 7: '다 재고 나서야 움직이는 사람', 8: '불편한 건 흘려보내는 사람',
     9: '다 알고도 말 안 하는 사람'
   };
 
@@ -347,27 +353,39 @@
   var FREE_V = {
     wealth: {
       1: function (c) { return '겉으로는 ' + OUTER_SHORT[c.maskLv.key] + '인데, 속으로는 ' + INNER_SHORT[c.sj.dayStem] + '일세. 그래서 돈도 겉으로는 안 아끼는 척하다가 혼자 계산하네.'; },
-      2: function (c) { return '자네 돈이 새는 건 많이 써서가 아니오. ' + EL_PLAIN[c.lack] + josaTail(EL_PLAIN[c.lack], '이/가') + ' 비어 있어서 그 자리에 먼저 나가네. 웃기지만 진짜 그렇네.'; },
+      2: function (c) { return '자네 돈이 새는 건 많이 써서가 아니오. ' + EL_PLAIN[c.lack] + ' 기운이 비어 있어서 그 자리에 먼저 나가네. 웃기지만 진짜 그렇네.'; },
       3: function (c) { return '돈과 사람은 같은 글자에서 갈리네. 자네는 ' + ((c.pro.sipseong.bi >= 2) ? '사람에게 먼저 쓰는 쪽' : '혼자 벌어 혼자 쓰는 쪽') + '이오.'; },
-      4: function (c) { return '지금은 ' + c.dwNow + ' 대운일세. 이 판은 벌리는 판이 아니고 지키는 판이네. 다음 판은 ' + c.dwNextAge + '세에 열리네.'; }
+      4: function (c) { return '대운이 바뀌면 사람도 바뀌네. 지금 곁에 있는 사람이 다음 판에도 있을 사람인지가 이 판의 숙제일세.'; }
     },
     love: {
       1: function (c) { return '겉으로는 ' + OUTER_SHORT[c.maskLv.key] + '인데, 속으로는 ' + INNER_SHORT[c.sj.dayStem] + '이에요. 그래서 사랑도 겉이랑 속이 따로 놀아요.'; },
-      2: function (c) { return '당신이 자꾸 다치는 건 성격 때문이 아니에요. ' + EL_PLAIN[c.lack] + josaTail(EL_PLAIN[c.lack], '이/가') + ' 비어 있어서 그 자리에 끌리는 거예요.'; },
+      2: function (c) { return '당신이 자꾸 다치는 건 성격 때문이 아니에요. ' + EL_PLAIN[c.lack] + ' 기운이 비어 있어서 그 자리에 끌리는 거예요.'; },
       3: function (c) { return '이 사람은 확인을 받아야 움직여요. 그래서 당신이 먼저 재면 관계가 먼저 식어요.'; },
-      4: function (c) { return '지금은 ' + c.dwNow + ' 대운이에요. 이 판이 끝나면 다음은 ' + c.dwNextAge + '세에 와요. 사람 보는 눈도 그때 바뀌어요.'; }
+      4: function (c) { return '대운이 바뀌면 사람 보는 눈이 먼저 바뀌어요. 지금 좋아하는 사람이 3년 뒤에도 좋을지는 그때 알게 돼요.'; }
     },
     match: {
       1: function (c) { return '겉으로는 ' + OUTER_SHORT[c.maskLv.key] + '인데, 속으로는 ' + INNER_SHORT[c.sj.dayStem] + '이야. 둘이 붙으면 이 속이 먼저 튀어나와.'; },
-      2: function (c) { return '네가 예민한 게 아니야. ' + EL_PLAIN[c.lack] + josaTail(EL_PLAIN[c.lack], '이/가') + ' 비어 있어서 그 자리에서 자꾸 확인하고 싶은 거야.'; },
+      2: function (c) { return '네가 예민한 게 아니야. ' + EL_PLAIN[c.lack] + ' 기운이 비어 있어서 그 자리에서 자꾸 확인하고 싶은 거야.'; },
       3: function (c) { return '둘 사이는 점수가 아니라 순서야. 누가 먼저 말하고 누가 먼저 참는지, 그거.'; },
-      4: function (c) { return '지금은 ' + c.dwNow + ' 대운이야. 다음 판은 ' + c.dwNextAge + '세야. 그때까지는 지금 쥔 걸 지켜.'; }
+      4: function (c) { return '대운 얘기 지루하지? 근데 이 판이 바뀌면 둘이 싸우는 이유도 바뀌어.'; }
     },
     newyear: {
       1: function (c) { return '겉으로는 ' + OUTER_SHORT[c.maskLv.key] + '인데, 속으로는 ' + INNER_SHORT[c.sj.dayStem] + '이에요. 올해도 그렇게 갈 거예요.'; },
-      2: function (c) { return '올해 흔들리는 건 운이 나빠서가 아니에요. ' + EL_PLAIN[c.lack] + josaTail(EL_PLAIN[c.lack], '이/가') + ' 비어 있어서 그 자리에서 먼저 지쳐요.'; },
+      2: function (c) { return '올해 흔들리는 건 운이 나빠서가 아니에요. ' + EL_PLAIN[c.lack] + ' 기운이 비어 있어서 그 자리에서 먼저 지쳐요.'; },
       3: function (c) { return '올해 사람은 정해지는 게 아니라 들어와요. 그래서 자리에 나가 있어야 만나요.'; },
-      4: function (c) { return '지금은 ' + c.dwNow + ' 대운이에요. 다음 판은 ' + c.dwNextAge + '세에 열려요. 그때까지 버티면 남는 게 있어요.'; }
+      4: function (c) { return '올해가 안 풀린다고 조급해하지 마세요. 이 판은 원래 한 칸씩 가는 판이에요.'; }
+    },
+    reunion: {
+      1: function (c) { return '겉으로는 아무 일 없는 사람으로 보이는데, 속으로는 아직 그 장면을 몇 번이고 다시 봅니다. 그래서 먼저 연락을 못 하십니다.'; },
+      2: function (c) { return '그 사람에게 끌린 건 마음이 아니라 빈자리입니다. ' + EL_PLAIN[c.lack] + ' 기운이 비어 있어서, 그 자리를 가진 사람에게 설명 없이 갑니다.'; },
+      3: function (c) { return '재회는 감정이 아니라 명분에서 열립니다. 명분이 없으면 연락이 와도 다시 끊깁니다.'; },
+      4: function (c) { return '대운이 바뀌면 사람을 보는 눈이 먼저 바뀝니다. 그때까지 붙잡고 있는지가 이 판의 물음입니다.'; }
+    },
+    destiny: {
+      1: function (c) { return '겉으로는 무던한 사람인데, 속으로는 사람 하나를 아주 오래 재고 있습니다. 그래서 늦습니다.'; },
+      2: function (c) { return '좋은 사람이 없어서가 아니라, ' + EL_PLAIN[c.lack] + ' 기운이 비어 있어서 그 자리를 가진 사람만 눈에 들어옵니다.'; },
+      3: function (c) { return '인연은 사람보다 때가 먼저 옵니다. 그때 자리에 나가 계셔야 만납니다.'; },
+      4: function (c) { return '대운이 바뀌면 들어오는 사람의 결도 바뀝니다. 지금 문이 좁은 것은 판 때문입니다.'; }
     }
   };
   var CLIFF = {
@@ -379,18 +397,18 @@
 
   /* 결과 카드에 올릴 세 줄 — 크게 한 줄, 설명 한 줄, 기운 한 줄 */
   var EL_PLAIN = { mok: '나무', hwa: '불', to: '흙', geum: '쇠', su: '물' };
-  /* 일간 10종 — 무료 01장 요약에 쓰는 쉬운 말 (물상 별명 + 한 줄) */
+  /* 일간 10종 — 무료 01장·카드 제목에 쓰는 쉬운 말 (물상 비유 없이 행동으로만) */
   var ILGAN_PLAIN = {
-    0: { title: '큰 나무처럼 버티는 사람', line: '한번 정하면 잘 안 꺾입니다. 대신 휘어지질 못해 곁에 있는 사람이 지칩니다.' },
-    1: { title: '덩굴처럼 맞춰 가는 사람', line: '상대에게 잘 맞춥니다. 대신 기대는 것이 습관이 되어 무게를 모릅니다.' },
-    2: { title: '한낮 해처럼 먼저 다가가는 사람', line: '좋으면 바로 말합니다. 그 속도가 상대에게는 재촉으로 들립니다.' },
-    3: { title: '촛불처럼 한 사람만 오래 보는 사람', line: '조용히 오래 봅니다. 말을 안 해서 상대는 그 마음을 모릅니다.' },
-    4: { title: '산처럼 말없이 버티는 사람', line: '말로 하지 않고 혼자 다 짊어집니다. 그러다 어느 날 닫아 버립니다.' },
-    5: { title: '밭처럼 챙기고 가꾸는 사람', line: '챙기는 게 먼저입니다. 그게 상대에게는 잔소리로 들립니다.' },
-    6: { title: '칼처럼 끊어 내는 사람', line: '결정이 빠릅니다. 그 한마디가 오래 남는다는 건 나중에 압니다.' },
-    7: { title: '보석처럼 기준이 높은 사람', line: '아무나 안 들입니다. 확인이 안 되면 먼저 차갑게 식은 척합니다.' },
-    8: { title: '큰물처럼 흐르는 사람', line: '넓게 사귑니다. 대신 불편한 얘기는 흘려보냅니다.' },
-    9: { title: '비처럼 스며드는 사람', line: '말없이 오래 남습니다. 다 알면서도 말을 안 합니다.' }
+    0: { title: '한번 정하면 끝까지 가는 사람', line: '방향을 정하면 잘 안 꺾입니다. 대신 휘어질 줄을 몰라 곁에 있는 사람이 지칩니다.' },
+    1: { title: '맞춰 주다가 지치는 사람', line: '상대에게 잘 맞춥니다. 대신 기대는 게 습관이 되어 무게를 모릅니다.' },
+    2: { title: '먼저 달려가고 먼저 지치는 사람', line: '좋으면 바로 말합니다. 그 속도가 상대에게는 재촉으로 들립니다.' },
+    3: { title: '한 사람만 오래 보는 사람', line: '조용히 오래 봅니다. 말을 안 해서 상대는 그 마음을 모릅니다.' },
+    4: { title: '혼자 다 짊어지다 닫아 버리는 사람', line: '말로 하지 않고 혼자 다 짊어집니다. 그러다 어느 날 닫아 버립니다.' },
+    5: { title: '챙기다가 잔소리가 되는 사람', line: '챙기는 게 먼저입니다. 그게 상대에게는 잔소리로 들립니다.' },
+    6: { title: '말부터 끊고 나서 후회하는 사람', line: '결정이 빠릅니다. 그 한마디가 오래 남는다는 건 나중에 압니다.' },
+    7: { title: '다 재 보고 나서야 움직이는 사람', line: '아무나 안 들입니다. 확인이 안 되면 먼저 차갑게 식은 척합니다.' },
+    8: { title: '잡으려 하면 빠져나가는 사람', line: '넓게 사귑니다. 대신 불편한 얘기는 슬쩍 넘겨 버립니다.' },
+    9: { title: '다 알면서도 말 안 하는 사람', line: '말없이 오래 남습니다. 다 알면서도 말을 안 합니다.' }
   };
 
   function cardLine(c) {
@@ -412,7 +430,7 @@
       tip: '오늘의 복채 — 행운의 색 ' + (EL_COLOR[c.pro.yongsin.el] || '흰색') + ', 숫자 ' + (EL_NUM[c.pro.yongsin.el] || '4 · 9') + '. ' +
         tips[(s >>> 3) % tips.length],
       fun: funIndex(c),
-      img: c.ig.img
+      img: ILGAN_NICK[c.sj.dayStem] || ''
     };
   }
 
@@ -540,7 +558,7 @@
       portraitCap: '월하 선생 · 인연과 혼인을 보아 온 이',
       hello: ['어서 오십시오. 기다리고 있었습니다.', '오늘은 어떤 사람이 오는지, 언제 오는지를 보겠습니다.'],
       first: function (c) {
-        return c.name + ' 님, 사주를 세웠습니다. ' + c.pro.mulsang.img + '처럼 무게 있는 사람입니다. 사람이 어디로 들어오는지 보겠습니다.';
+        return c.name + ' 님, 사주를 세웠습니다. ' + (ILGAN_PLAIN[c.sj.dayStem] ? ILGAN_PLAIN[c.sj.dayStem].title : '무게 있는 사람') + '입니다. 사람이 어디로 들어오는지 보겠습니다.';
       },
       ask: {
         name: '이름을 먼저 알려 주십시오. 결과지에 새길 이름이면 됩니다.',
@@ -899,7 +917,7 @@
       love: '끌리면 대화로 시작하고, 지루해지면 조용히 멀어지는 성향',
       part: '미련보다 호기심이 먼저 오고, 그 뒤에 갑자기 아파오는 성향',
       look: '재미있고 시원한 사람이지만, 잡으려 하면 흐르듯 빠져나가는',
-      need: '같이 흘러갈 수 있다는 자유', shadow: '불편한 이야기를 물처럼 흘려보내는 성향',
+      need: '같이 흘러갈 수 있다는 자유', shadow: '불편한 이야기를 슬쩍 넘겨 버리는 성향',
       talk: '큰 이야기는 잘 하는데 사소한 서운함은 꺼내지 않는 말투', gift: '큰 흐름을 보고 사람을 잇는 재능' },
     9: { han: '癸', ko: '계수', img: '비와 이슬', core: '조용히 스며들어 오래 남는 성향',
       love: '표현보다 관찰이 앞서고, 곁에 있는 사람이 지친 뒤에야 마음이 드러나는 성향',
@@ -1306,303 +1324,298 @@
      --------------------------------------------------------- */
   var PR_ = global.HYPro;
 
+  /* ---------------------------------------------------------
+     v14 — 무료 01~04장: 교과서 본문을 걷어내고 장당 3~5줄 팩폭
+     · 선생 목소리 한 마디(voice-line) → 팩폭 3줄 → 재미/숫자 한 칸 → 핵심 한 줄 → 근거 2개
+     · 3줄 요약 상자와 긴 설명 문단은 없앴다
+     --------------------------------------------------------- */
+  /* 무료 장 공통 조각 — 팩폭 목록 · 핵심 한 줄 · 숫자 칩 */
+  function pfList(lines, voice) {
+    var list = (lines || []).filter(Boolean);
+    if (!list.length && !voice) return '';
+    return '<ul class="pf-list">' +
+      (voice ? '<li class="is-voice">' + voice + '</li>' : '') +
+      list.map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ul>';
+  }
+  /* 선생이 직접 하는 한 줄 — 상자 없이 팩폭 목록의 첫 줄로 */
+  function voiceText(c, no) {
+    var m = FREE_V[c.menu];
+    if (!m || !m[no]) return '';
+    try { return '“' + m[no](c) + '”'; } catch (e) { return ''; }
+  }
+  function pfKey(line) {
+    if (!line) return '';
+    return '<p class="pf-key"><span>핵심</span>' + line + '</p>';
+  }
+  function pfStats(pairs) {
+    var list = (pairs || []).filter(Boolean);
+    if (!list.length) return '';
+    return '<div class="pf-stats">' + list.map(function (p) {
+      return '<div><span>' + p[0] + '</span><b>' + p[1] + '</b></div>';
+    }).join('') + '</div>';
+  }
+
+  var PF = {};
+  var PFKEY = {};
+
+  /* 01장 — 타고난 성격 (안과 밖) */
+  PF[1] = {
+    wealth: function (c) { return [
+      '남들 앞에선 돈에 무던한 척하는데, 집에선 영수증 접어서 서랍에 넣어 두네.',
+      '돈 얘기가 나오면 말수가 확 줄지. 무관심해서가 아니라, 그 자리에서 계산이 시작된 걸세.',
+      '크게 버는 재주보다 안 새게 막는 재주가 먼저 붙은 사주일세. 그래서 남들 벌 때도 조용했지.'
+    ]; },
+    love: function (c) { return [
+      '좋아하면 말보다 손이 먼저 나가요. 그런데 정작 "좋아해요"는 제일 늦어요.',
+      '상대 말투가 조금만 달라져도 하루 종일 그 장면만 되감아요. 티는 안 내지만요.',
+      '이 사주는 사람을 고르는 기준이 얼굴도 조건도 아니에요. 그 사람 앞에서 내가 어떤 사람이 되는지예요.'
+    ]; },
+    match: function (c) { return [
+      '겉으론 "괜찮아" 하는데, 속으론 다 세고 있어. 그거 상대는 몰라.',
+      '참은 거 세 개만 넘어가도 어느 날 한 번에 터져. 상대는 그때 처음 듣는 얘기야.',
+      '네가 예민한 게 아니라, 말 안 하고 넘긴 게 쌓인 거야.'
+    ]; },
+    newyear: function (c) { return [
+      '겉으론 쿨한데, 올해 계획은 머릿속에 벌써 다 있어요. 문제는 시작을 안 한다는 거예요.',
+      '결정을 미루는 게 성격이 아니라, 확신이 없어서예요. 확신은 생각에서 안 와요.',
+      '올해는 하나만 골라서 해 보세요. 나머지는 그다음에 저절로 정리돼요.'
+    ]; },
+    reunion: function (c) { return [
+      '그 사람이 남긴 말보다, 남기지 않은 말이 더 오래 남습니다. 그래서 결론을 못 냅니다.',
+      '연락을 안 하는 게 아니라, 연락할 명분을 기다리고 있습니다. 명분이 없으면 또 접습니다.',
+      '이 사주는 끝난 일을 끝났다고 부르지 못하는 자리입니다.'
+    ]; },
+    destiny: function (c) { return [
+      '사람을 만나도 "이 사람인가"를 계속 확인합니다. 확인이 안 되면 먼저 물러섭니다.',
+      '기준이 높은 게 아니라, 한 번 정하면 오래 갈 사람만 들이려는 것입니다.',
+      '이 사주는 사람이 없어서 늦는 게 아니라, 기준이 높아서 늦는 자리입니다.'
+    ]; }
+  };
+  PFKEY[1] = {
+    wealth: function (c) { return '이 사주는 버는 재주를 배우면 되지만, 쓰는 재주는 안 고쳐도 되네.'; },
+    love: function (c) { return '당신이 아픈 건 사랑이 커서가 아니라, 말을 아껴서예요.'; },
+    match: function (c) { return '이 관계는 덜 참고 더 말하면 살아. 순서만 바꿔.'; },
+    newyear: function (c) { return '올해는 크게 바꾸는 해가 아니라, 하나만 고르는 해예요.'; },
+    reunion: function (c) { return '미련이 남아서가 아니라, 정리가 안 되어서 붙잡고 계신 겁니다.'; },
+    destiny: function (c) { return '인연이 없는 게 아니라, 들어올 자리를 아직 안 열어 둔 것입니다.'; }
+  };
+
+  /* 02장 — 빈자리와 반복 */
+  PF[2] = {
+    wealth: function (c) { return [
+      EL_PLAIN[c.lack] + ' 기운이 비어 있는데, 그 자리에 먼저 돈을 내놓네. 취향이 아니라 습관일세.',
+      '같은 사람에게 같은 방식으로 새어 나가지. 그 사람이 나쁜 게 아니라, 선을 안 그은 걸세.',
+      '그래서 05장에서 사람 몫부터 정하게. 그게 첫 구멍을 막는 일일세.'
+    ]; },
+    love: function (c) { return [
+      EL_PLAIN[c.lack] + ' 기운이 비어 있어서, 그 기운을 가진 사람에게 설명 없이 끌려요.',
+      '그 사람이 그 자리를 못 채우면, 같은 자리에서 자꾸 확인하고 싶어져요.',
+      '상대를 바꾸려 하지 말고, 뭐가 비었는지부터 봐야 해요.'
+    ]; },
+    match: function (c) { return [
+      EL_PLAIN[c.lack] + ' 기운이 비어 있어서 그 자리에서 자꾸 확인하고 싶어져. 애정이 아니라 확인 욕구야.',
+      '같은 자리에서 또 넘어지는 건 성격 때문이 아니야. 그 빈자리 때문이야.',
+      '그 자리 이름을 알면, 다음엔 덜 다쳐.'
+    ]; },
+    newyear: function (c) { return [
+      EL_PLAIN[c.lack] + ' 기운이 비어 있어서 올해 그 자리에서 먼저 지쳐요. 운이 나빠서가 아니에요.',
+      '그 기운을 가진 사람에게 자꾸 기대게 되고, 그 사람이 흔들리면 내 하루도 같이 흔들려요.',
+      '빈자리를 남에게 다 맡기지 말고, 하나는 내가 채워야 해요.'
+    ]; },
+    reunion: function (c) { return [
+      '그 자리를 대신 채워 주는 사람에게 설명 없이 끌립니다. 그게 사랑처럼 느껴집니다.',
+      '그 사람이 그 자리를 못 채우면, 헤어진 뒤에도 같은 자리에서 확인하고 싶어집니다.',
+      '상대를 바꾸려 하지 마시고, 무엇이 비었는지부터 보십시오.'
+    ]; },
+    destiny: function (c) { return [
+      '그 자리를 가진 사람만 눈에 들어옵니다. 조건이 아니라 빈자리가 고르는 겁니다.',
+      '그 자리가 채워지지 않으면 좋은 사람이 와도 오래 가지 못합니다.',
+      '상대를 탓하기 전에, 무엇이 비었는지 먼저 보십시오.'
+    ]; }
+  };
+  PFKEY[2] = {
+    wealth: function (c) { return '돈은 버는 순서가 아니라, 막는 순서대로 모이네.'; },
+    love: function (c) { return '끌림은 취향이 아니라 빈자리예요.'; },
+    match: function (c) { return '부딪히는 데는 늘 같은 순서가 있어. 그 순서만 바꿔.'; },
+    newyear: function (c) { return '올해 흔들리는 자리는 정해져 있어요. 사람이 아니라 자리예요.'; },
+    reunion: function (c) { return '끌림은 취향이 아니라 빈자리입니다.'; },
+    destiny: function (c) { return '끌림은 취향이 아니라 빈자리입니다.'; }
+  };
+
+  /* 03장 — 사람이 들어오는 자리 (두 사람 / 내 쪽) */
+  PF[3] = {
+    wealth: function (c) {
+      var sp = c.pro.sipseong;
+      return [
+        '비겁 ' + sp.bi + '개, 재성 ' + sp.jae + '개일세. 사람에게 쓰는 힘과 돈을 부르는 힘이 이렇게 갈리네.',
+        sp.bi >= 2 ? '밥값, 회비, 경조사에서 먼저 내는 쪽이면 통장에도 그 순서가 그대로 찍히네.'
+          : '사람에게 크게 쓰는 쪽은 아닌데, 한 번 쓰면 크게 쓰고 오래 후회하네.',
+        '빌려주는 돈은 잊지 말고, 같이 쓰는 돈은 처음에 정해 두게. 그 둘만 막으면 크게 안 새네.'
+      ];
+    },
+    newyear: function (c) {
+      var sp = c.pro.sipseong;
+      return [
+        '올해 사람은 정해지는 게 아니라 들어와요. 그래서 자리에 나가 있어야 만나요.',
+        '관성 ' + sp.gwan + '개, 재성 ' + sp.jae + '개예요. ' +
+          (sp.gwan >= 2 ? '일로 만나는 사람이 많고, 그 안에서 정해져요.'
+            : sp.jae >= 2 ? '돈이 오가는 자리에서 사람을 만나요. 소개나 일이 인연이 돼요.'
+              : '둘 다 많지 않으니, 자주 보는 자리에서 사람이 나와요.'),
+        '문이 열리는 달에 집에 있으면, 그 사람은 옆 사람에게 가요.'
+      ];
+    },
+    partner: function (c) {
+      var cmp = c.cmp || { score: 0, pull: 0, clash: 0 };
+      return [
+        '두 사람 사이는 <b>' + c.relLabel[0] + '</b>예요. 궁합은 ' + cmp.score + '점이고요.',
+        '끌리는 자리 ' + cmp.pull + '쌍, 부딪히는 자리 ' + cmp.clash + '쌍이에요. 숫자보다 어디서 부딪히는지가 답이에요.',
+        '점수보다 순서예요. 누가 먼저 말하고 누가 먼저 참는지, 그게 관계를 바꿔요.'
+      ];
+    },
+    partnerMatch: function (c) {
+      var cmp = c.cmp || { score: 0, pull: 0, clash: 0 };
+      return [
+        '둘 사이 <b>' + c.relLabel[0] + '</b>이야. 궁합은 ' + cmp.score + '점. 점수는 참고고.',
+        '끌리는 자리 ' + cmp.pull + '쌍, 부딪히는 자리 ' + cmp.clash + '쌍이야. 부딪히는 데가 생활에서 나와.',
+        '말 안 해서 오해하는 쪽이면, 한 번은 네가 먼저 꺼내야 해.'
+      ];
+    },
+    partnerFormal: function (c) {
+      var cmp = c.cmp || { score: 0, pull: 0, clash: 0 };
+      return [
+        '두 사람 사이는 <b>' + c.relLabel[0] + '</b>입니다. 계산된 궁합은 ' + cmp.score + '점입니다.',
+        '끌리는 자리 ' + cmp.pull + '쌍, 부딪히는 자리 ' + cmp.clash + '쌍입니다. 부딪히는 자리가 생활에서 드러납니다.',
+        '점수보다 순서입니다. 누가 먼저 말하고 누가 먼저 참는지, 그 순서가 관계를 바꿉니다.'
+      ];
+    },
+    noPartner: function (c) {
+      var hasDohwa = c.pro.sinsal.sal.some(function (s) { return s.name === '도화살' || s.name === '홍염살'; });
+      return [
+        '그 사람 사주 없이 내 쪽만 볼게요. 대신 사람이 들어오는 방식은 짚을 수 있어요.',
+        hasDohwa
+          ? '사람이 먼저 다가오는 자리가 있어요. 다만 먼저 오는 사람이 오래 가는 사람은 아니에요.'
+          : '알아보는 데 시간이 걸리는 자리예요. 그래서 두 번째 만남에서 관계가 정해져요.',
+        '사랑에서 반복하는 모양은 ' + c.ig.shadow + '이에요. 사람이 바뀌어도 이 순서는 안 바뀌어요.'
+      ];
+    },
+    noPartnerFormal: function (c) {
+      var hasDohwa = c.pro.sinsal.sal.some(function (s) { return s.name === '도화살' || s.name === '홍염살'; });
+      return [
+        '그 사람 사주 없이 내 쪽만 보겠습니다. 대신 사람이 들어오는 방식은 짚을 수 있습니다.',
+        hasDohwa
+          ? '사람이 먼저 다가오는 자리가 있습니다. 다만 먼저 오는 사람이 오래 가는 사람은 아닙니다.'
+          : '알아보는 데 시간이 걸리는 자리입니다. 그래서 두 번째 만남에서 관계가 정해집니다.',
+        '사람에게 반복해서 다치는 모양은 ' + c.ig.shadow + '입니다. 사람이 바뀌어도 순서는 바뀌지 않습니다.'
+      ];
+    }
+  };
+  PFKEY[3] = {
+    wealth: function (c) { return '사람에게 쓰는 돈이 아깝다는 게 아니네. 정해 두지 않아서 새는 걸세.'; },
+    newyear: function (c) { return '올해 사람은 우연이 아니라, 자주 보는 자리에서 나와요.'; },
+    partner: function (c) { return '그 사람이 마음을 바꾸는 건 감동이 아니라, 확인이 될 때예요.'; },
+    partnerMatch: function (c) { return '둘이 부딪히는 건 성격 차이가 아니라, 순서 차이야.'; },
+    partnerFormal: function (c) { return '그 사람이 돌아오는 건 그리움 때문이 아니라, 명분이 생겼을 때입니다.'; },
+    noPartner: function (c) { return '인연은 기다려서 오는 게 아니라, 문이 열린 달에 자리에 나가야 와요.'; },
+    noPartnerFormal: function (c) { return '인연은 사람보다 때가 먼저 옵니다. 그때 자리에 나가 계셔야 합니다.'; }
+  };
+
+  /* 04장 — 지금과 앞으로 */
+  PF[4] = {
+    wealth: function (c) { return [
+      '이 판은 벌리는 판이 아니라 지키는 판일세. 크게 늘지 않는다고 조급해할 것 없네.',
+      '고점은 지나갔거나 아직 오지 않았네. 어느 쪽이든 지금은 다음 판을 준비하는 자리일세.',
+      '지금 줄 하나를 만들어 두게. 다음 판이 열릴 때 그 줄이 먼저 당겨지네.'
+    ]; },
+    love: function (c) { return [
+      '이 판에서는 사람을 고르는 눈이 아직 자라는 중이에요. 급하게 정해도 다시 흔들려요.',
+      '가장 센 때와 가장 빈할 때 사이에서, 지금은 버티는 법을 배우는 자리예요.',
+      '다음 판이 열리면 보는 눈이 바뀌어요. 그때는 같은 사람이 다르게 보일 거예요.'
+    ]; },
+    match: function (c) { return [
+      '이 판에서는 네 쪽이 먼저 지치는 자리가 와. 참는 순서를 바꾸면 덜 지쳐.',
+      '지금은 판이 크게 안 움직여. 그래서 둘 사이도 크게 안 바뀌어. 그게 오히려 기회야.',
+      '다음 판이 열리면 둘 다 조금씩 달라져. 그때 다시 봐도 늦지 않아.'
+    ]; },
+    newyear: function (c) { return [
+      '올해는 그 판의 중턱이에요. 시작도 끝도 아니라 제일 지루한 자리예요.',
+      '가장 센 때와 가장 빈할 때는 지나갔거나 아직 안 왔어요. 지금 잘못한 것 같아도 그렇지 않아요.',
+      '2027년에 자리가 한 번 바뀌어요. 그때를 위해 지금 하나만 준비해 두세요.'
+    ]; },
+    reunion: function (c) { return [
+      '마음이 먼저 움직이는 판입니다. 그래서 지금 내린 결심은 오래가지 않습니다.',
+      '문이 열리는 때는 이 판 안에 있습니다. 다만 그때 무엇을 하고 있는지가 물음입니다.',
+      '다음 판이 열리면 사람을 보는 눈이 바뀝니다. 그때는 같은 사람도 다르게 보입니다.'
+    ]; },
+    destiny: function (c) { return [
+      '사람이 들어오는 문이 이 판에 있습니다. 다만 문이 좁아서 아무나 지나가지는 못합니다.',
+      '지금은 기준을 세우는 판입니다. 기준이 없으면 좋은 사람도 그냥 지나갑니다.',
+      '다음 판이 열리면 문이 넓어집니다. 그때 자리에 나가 계셔야 합니다.'
+    ]; }
+  };
+  PFKEY[4] = {
+    wealth: function (c) { return '지금 필요한 건 결심이 아니라, 새는 구멍 하나를 막는 일일세.'; },
+    love: function (c) { return '지금은 사람을 바꾸는 때가 아니라, 내 빈자리를 아는 때예요.'; },
+    match: function (c) { return '지금은 바꾸는 때가 아니라, 하나를 고르는 때야.'; },
+    newyear: function (c) { return '올해는 버티는 해가 아니라, 문 열린 달에 나가 있는 해예요.'; },
+    reunion: function (c) { return '지금 필요한 것은 결심이 아니라, 한 달을 고르는 일입니다.'; },
+    destiny: function (c) { return '인연은 사람보다 때가 먼저 옵니다. 그때 자리에 나가 계셔야 합니다.'; }
+  };
+
+  function pfGen(tbl, key, c) {
+    var f = tbl[key] || tbl.wealth || tbl.partner;
+    return f ? f(c) : [];
+  }
+
   function chFree1(c) {
-    var ig = c.ig, ms = c.pro.mulsang;
-    var monthB = c.sj.pillars[1].b;
-    var dayU = unseongAt(c, '일지'), monthU = unseongAt(c, '월지');
-    var sal = (c.pro.sinsal.sal || []);
-    var pl = ILGAN_PLAIN[c.sj.dayStem] || { title: ig.img, line: ig.core + '.' };
-    var salLine = sal.length
-      ? '이 사주에는 <b>' + sal.slice(0, 2).map(function (s) { return s.name; }).join(' · ') + '</b>' + josaTail(sal[0].name, '이/가') + ' 박혀 있습니다. 살(殺)은 나쁜 것이 아니라, 그 자리에서 힘이 세게 걸린다는 표시입니다.'
-      : '세게 박힌 살(殺)은 없습니다. 대신 비어 있는 자리가 약점이고, 그 자리가 어떤 사람에게 끌리는지를 정합니다.';
     return ch(1, FREE_CHAPTERS[0][0], FREE_CHAPTERS[0][1],
-      voiceLine(c, 1) +
-      sumBox([
-        '나는 <b>' + pl.title + '</b> 쪽입니다. ' + pl.line,
-        '밖에서 보는 나와, 집에서의 내가 다릅니다.',
-        ({
-          wealth: '돈이 나갈 때는 말없이 혼자 정하고, 나중에 혼자 후회합니다.',
-          love: '사람을 좋아할 때도 ' + ig.love + '입니다.',
-          match: '둘이 부딪히면 말보다 표정이 먼저 굳습니다.',
-          newyear: '올해 결정도 혼자 정하려 듭니다. 그게 지치는 이유입니다.',
-          reunion: '그 사람 앞에서도 ' + ig.love + '입니다.',
-          destiny: '사람을 만날 때도 ' + ig.love + '입니다.'
-        }[c.menu] || ('사랑할 때도 ' + ig.love + '입니다.'))
-      ], '3줄 요약') +
-      evBadge(['일주 ' + c.sjWord, ig.ko + ' ' + ig.han, '물상 ' + ms.img, '월지 ' + E.BRANCH[monthB] + '(' + ms.season + ')',
-        dayU ? '일지 ' + dayU.name + '(' + (UNSEONG_HAN[dayU.name] || '') + ')' : '']) +
-      P(
-        '사주에서 제일 먼저 보는 글자는 태어난 날의 위 글자, 일간입니다. 나는 <b>' + ig.ko + '(' + ig.han + ')</b>이고, 그림으로 치면 ' + ms.img + '입니다. ' + ms.scene + '처럼 사는 사람이라는 뜻입니다.',
-        '같은 글자라도 어느 계절에 태어났느냐로 성격이 달라집니다. 나는 ' + E.BRANCH[monthB] + '월, ' + ms.season + '에 태어났습니다. 그래서 ' + ms.tail + '.',
-        '첫인상과 속이 다른 이유가 여기 있습니다. 밖에서는 ' + ig.look + ' 사람으로 보입니다. 그런데 혼자 있을 때는 ' + ig.core + ' 쪽이 훨씬 셉니다. 이 차이를 알면서도 설명은 못 하셨을 겁니다. 그래서 남들에게는 변덕으로 보입니다.'
-      ) +
-      '<!--more-->' +
-      iljuCard(c) +
-      P(
-        '태어난 날의 아래 글자를 일지라고 합니다. 나는 <b>' + E.BRANCH[c.sj.dayBranch] + '</b>' + josaTail(E.BRANCH[c.sj.dayBranch], '이고/고') + ', 일간 기준으로 <b>' + (dayU ? dayU.name : '—') + '</b> 자리입니다. ' + (dayU ? UNSEONG_SAY[dayU.name] + '입니다. ' : '') +
-          (monthU ? '태어난 달의 자리는 <b>' + monthU.name + '</b>' + josaTail(monthU.name, '이라서/라서') + ', 밖에서 보이는 활동과 안에서 삭이는 자리가 다릅니다. ' : '') +
-          '이 두 자리가 어긋나 있어서, 사람을 대하는 순서가 남들과 조금 다릅니다.',
-        '재능도 여기서 나옵니다. ' + ig.gift + '. 다만 재능은 늘 값을 치르게 합니다. ' + ig.talk + '. 그 말투가 값입니다. 상대는 그 말투만 기억하고, 나는 그 전에 삼킨 것을 전부 기억합니다.',
-        (c.sj.pillars[3].s === null
-          ? '이번 사주는 태어난 시간을 몰라서 시주를 비워 두고 여섯 글자로 읽었습니다. 시간을 모르면 속마음과 뒤늦게 드러나는 성격은 절반만 읽힙니다. 그래도 일주와 월지가 분명하면 성격과 사람을 대하는 방식은 충분히 나옵니다.'
-          : '시간까지 여덟 글자가 다 서 있습니다. 시주는 속마음과 뒤늦게 드러나는 성격을 보는 자리라, 여덟 글자가 다 있으면 사람의 앞뒤를 함께 읽을 수 있습니다.') +
-          ' 성격은 밖에서 보이는 얼굴이 아니라, 이 글자들이 서로 부딪히는 자리에서 정해집니다.'
-      ) +
-      '<p class="fine-note">' + salLine + '</p>' +
-      P(
-        '<span class="hook-line">' + (c.tone.lens && c.tone.lens[0] ? c.tone.lens[0] : '') + '</span> 왜 유독 같은 사람에게서 같은 일이 반복되는지는 02장에서 짚습니다. 이유는 성격이 아니라, 비어 있는 자리와 세게 걸린 자리에 있습니다.'
-      ));
+      pfList(pfGen(PF[1], c.menu, c), voiceText(c, 1)) +
+      pfKey((PFKEY[1][c.menu] || PFKEY[1].wealth)(c)) +
+      evBadge(['일주 ' + c.sjWord, '겉과 속 차이 ' + c.mask + '점']));
   }
 
   function chFree2(c) {
-    var sal = c.pro.sinsal.sal || [], guin = c.pro.sinsal.guin || [];
-    var us = c.pro.unseong || [];
-    var sts = c.pro.structures || [];
-    var elTotal = 0; E.EL_ORDER.forEach(function (k) { elTotal += c.oc[k]; });
-    var manyPct = elTotal ? Math.round(c.oc[c.many] / elTotal * 100) : 0;
-    var lackPct = elTotal ? Math.round(c.oc[c.lack] / elTotal * 100) : 0;
-    var lackKo = EL_PLAIN[c.lack], manyKo = EL_PLAIN[c.many];
-    var salText = sal.length
-      ? sal.slice(0, 3).map(function (s) {
-          return '<b>' + s.name + '</b>(' + s.at.join('·') + ') — ' + (SAL_SAY[s.name] || s.note || '그 자리에서 힘이 세게 걸립니다') + '.';
-        }).join(' ')
-      : '관계를 흔드는 살(殺)이 뚜렷하게 박혀 있지는 않습니다. 살이 없다는 건 편하다는 뜻이 아니라, 사람을 고르는 기준이 살이 아니라 빈자리 쪽에 있다는 뜻입니다.';
     return ch(2, FREE_CHAPTERS[1][0], FREE_CHAPTERS[1][1],
-      voiceLine(c, 2) +
-      sumBox([
-        '겉과 속의 차이는 <b>' + c.mask + '점</b>입니다. ' + c.maskLv.label + ' 쪽입니다.',
-        '내게 비어 있는 기운은 <b>' + lackKo + '</b>입니다. ' + ({
-          wealth: '돈이 그 자리로 먼저 나갑니다.',
-          newyear: '그 자리에서 올해 먼저 지칩니다.',
-          love: '그 기운을 가진 사람에게 설명 없이 끌립니다.',
-          match: '그 자리에서 자꾸 확인하고 싶어집니다.',
-          reunion: '그 기운을 가진 사람에게 설명 없이 끌립니다.',
-          destiny: '그 기운을 가진 사람에게 설명 없이 끌립니다.'
-        }[c.menu] || '그 기운을 가진 사람에게 설명 없이 끌립니다.'),
-        '같은 사람에게 자꾸 다치는 건 성격 탓이 아니라, 이 빈자리와 세게 걸린 자리 때문입니다.'
-      ], '3줄 요약') +
-      evBadge(['용신 ' + c.pro.yongsin.yongKo, '기신 ' + c.pro.yongsin.giKo,
-        '세력 ' + c.pro.singang.level + ' ' + c.pro.singang.score]) +
-      gaugeHtml(c.mask, c.maskLv.label, '겉과 속의 차이 — 높을수록 밖에서 보는 나와 집에서의 내가 다릅니다', '/100') +
+      pfList(pfGen(PF[2], c.menu, c), voiceText(c, 2)) +
       funMeter(c) +
-      P(
-        '<b>밖에서 보는 얼굴.</b> ' + MASK_SAY[c.maskLv.key].outer + ' <b>집에서의 얼굴.</b> ' + MASK_SAY[c.maskLv.key].inner,
-        '이 차이가 드러나는 순간이 정해져 있습니다. ' + MASK_SAY[c.maskLv.key].moment + ' 이 사주는 그 순간을 설명하지 않고 넘깁니다. 그래서 상대는 나중에야 다른 사람을 만난 것처럼 느낍니다.',
-        '가면은 나쁜 게 아닙니다. 문제는 언제, 누구에게 벗느냐입니다. 벗는 순서를 정하지 않으면 가장 가까운 사람이 가장 늦게 진짜 얼굴을 봅니다. 그래서 오래 만난 사람이 오히려 나를 덜 압니다.'
-      ) +
-      '<!--more-->' +
-      P(
-        '사주 여덟 글자에는 각각 기운의 단계가 붙습니다. ' + us.map(function (u) { return '<b>' + u.at + ' ' + u.name + '</b>'; }).join(', ') + '. 죽고 사는 이야기가 아니라, 그 자리에서 기운이 어느 단계에 있는지를 열두 칸으로 나눈 것입니다. 사(死)는 끝이 아니라 멈추고 정리하는 자리이고, 절(絶)은 끊어졌다가 다시 잇는 자리입니다.',
-        '<b>세게 걸린 자리.</b> ' + salText,
-        sal.length
-          ? '이 살들은 나쁜 것이 아니라, 그 자리에서 힘이 세게 걸린다는 표시입니다. 그래서 같은 살을 가진 사람끼리 비슷한 방식으로 다치고, 비슷한 사람을 고릅니다.'
-          : '대신 이 사주는 빈자리로 사람을 고릅니다. 채워지지 않은 기운 쪽으로 끌리고, 그 끌림을 사랑이라고 부릅니다.'
-      ) +
-      P(
-        '오행을 세어 보면 <b>' + manyKo + '</b>' + josaTail(manyKo, '이/가') + ' ' + manyPct + '%로 가장 많고, <b>' + lackKo + '</b>' + josaTail(lackKo, '이/가') + ' ' + lackPct + '%로 가장 적습니다. ' +
-          (c.oc[c.lack] === 0 ? '가장 적은 게 아니라 아예 비어 있습니다. ' : '') + LACK_SAY[c.lack],
-        '이 빈자리가 취향입니다. ' + lackKo + ' 기운을 가진 사람에게 설명할 수 없는 편안함을 느낍니다. 그 사람이 그 자리를 채워 주지 못하면, 같은 자리에서 상처를 받습니다. 상대가 나쁜 사람이라서가 아니라, 빈자리가 계속 확인을 요구하기 때문입니다.'
-      ) +
-      '<p class="sub-h-note">십성 분포 — 어떤 힘으로 사는지</p>' +
-      sipseongBars(c) +
-      P(
-        '이 사주를 한쪽으로 넘어지지 않게 잡아 주는 기운이 <b>용신 ' + c.pro.yongsin.yongKo + '</b>입니다. ' + YONG_SAY[c.pro.yongsin.el] + '입니다. 용신은 좋아하는 색이나 방향이 아니라, 이 사주가 균형을 잡는 기운입니다.',
-        (c.pro.johu && c.pro.johu.need
-          ? '태어난 달의 온도로 보면 ' + c.pro.johu.monthHan + '월생이라 ' + c.pro.johu.kind + '이 있습니다. ' +
-            (c.pro.johu.aligned ? '용신과 필요한 기운이 같은 방향입니다. 그래서 이 균형은 운이 아니라 구조입니다.' : '용신과 필요한 기운이 같은 방향은 아닙니다. 그래서 ' + eul(c.pro.johu.needKo) + ' 버리면 균형이 먼저 무너집니다.') + ' '
-          : '') +
-          (sts.length
-            ? '구조로는 ' + sts.slice(0, 3).map(function (s) { return '<b>' + s.label + '</b>'; }).join(' · ') + josaTail(sts[Math.min(2, sts.length - 1)].label, '이/가') + ' 잡힙니다. ' + sts.slice(0, 2).map(function (s) { return STRUCT_SAY[s.key] || ''; }).join(' 그리고 ') + '.'
-            : '큰 구조가 하나로 잡히지는 않습니다. 대신 어느 쪽으로도 물드는 사주라, 곁에 있는 사람을 따라 성향이 바뀝니다.'),
-        (guin.length ? '막힐 때 손을 잡아 주는 자리도 있습니다. ' + guin.map(function (g) { return '<b>' + g.name + '</b>'; }).join(', ') + '. ' + (GUIN_SAY[guin[0].name] || '') + '.' : '귀인이 드문 자리입니다. 대신 이 사주는 남의 귀인이 되는 쪽에 가깝습니다.')
-      ) +
-      P(
-        '<span class="hook-line">' + (c.tone.lens && c.tone.lens[1] ? c.tone.lens[1] : '') + '</span> 이 빈자리가 어떤 사람을 부르는지는 03장에서 실제 사주로 확인합니다.'
-      ));
+      pfKey((PFKEY[2][c.menu] || PFKEY[2].wealth)(c)) +
+      evBadge(['용신 ' + c.pro.yongsin.yongKo, '비어 있는 기운 ' + EL_PLAIN[c.lack]]));
   }
 
   function chFree3(c) {
-    var ig = c.ig;
-    if (c.menu === 'wealth') return chFree3Wealth(c);
-    if (c.menu === 'newyear') return chFree3Newyear(c);
-    if (c.hasPartner) {
-      var top = c.cmp.chung[0] || c.cmp.other[0] || c.cmp.hap[0];
-      var dayHit = c.cmp.dayHap.length ? c.cmp.dayHap[0] : (c.cmp.dayChung.length ? c.cmp.dayChung[0] : null);
-      var easyAxis = {
-        same: '둘 다 비슷한 성향이라 편합니다. 대신 한 번 어긋나면 먼저 말을 꺼내는 쪽이 없습니다',
-        igive: '내가 대주는 쪽입니다. 상대는 편해지고 나는 마릅니다',
-        iget: '받는 쪽이 나입니다. 상대가 비면 나도 같이 비어 버립니다',
-        ipress: '내가 세게 밀수록 상대가 조용히 빠져나갑니다',
-        press: '상대의 기분이 내 하루를 정합니다. 좋아서 참는 것과는 다른 자리입니다'
-      }[c.rel];
-      return ch(3, FREE_CHAPTERS[2][0], FREE_CHAPTERS[2][1],
-        sumBox([
-          '두 사람 사이는 <b>' + c.relLabel[0] + '</b>입니다. ' + easyAxis + '.',
-          '끌리는 자리 ' + c.cmp.pull + '쌍, 부딪히는 자리 ' + c.cmp.clash + '쌍 — 계산된 궁합은 <b>' + c.cmp.score + '점</b>입니다.',
-          '점수보다 중요한 건 부딪히는 순서입니다. 그 순서를 말할 수 있으면 이 관계는 삽니다.'
-        ], '3줄 요약') +
-        evBadge(['내 일주 ' + c.sjWord, c.pLabel + ' 일주 ' + c.pWord, '일간 관계 ' + c.relLabel[0],
-          '일지 ' + (dayHit ? dayHit.kind : '직접 걸림 없음'), '궁합 ' + c.cmp.score + '/100']) +
-        P(
-          '내 사주는 <b>' + c.sjWord + '</b>, ' + eun(c.pLabel) + ' <b>' + c.pWord + '</b>입니다. 두 사람의 일간(나를 뜻하는 글자)이 어떤 사이인지를 먼저 봅니다. 지금은 <b>' + c.relLabel[0] + '</b>입니다. ' + c.relLabel[1] + '.',
-          '이 관계는 한 문장으로 정리됩니다. ' + easyAxis + '. 이 문장이 마음에 걸린다면, 그게 이 관계에서 반복되는 장면입니다.'
-        ) +
-        cmpBlock(c) +
-        P(
-          (top ? '두 사람 사이에서 가장 크게 걸린 자리는 ' + relSentence(top) + '.' : '두 사주가 크게 부딪히지 않는 사이입니다. 부딪힘이 없어서 오래 가지만, 대신 불이 잘 붙지 않습니다.'),
-          dayHit ? '일지(태어난 날의 아래 글자)끼리 ' + relSentence(dayHit) + '. 일지는 두 사람이 실제로 부대끼는 자리라, 이 한 쌍이 체감 온도를 정합니다.' : '일지끼리는 직접 걸리는 자리가 없습니다. 대신 다른 기둥에서 걸리는 자리가 생활의 갈등으로 나옵니다.',
-          '오행을 겹쳐 보면 내 쪽은 <b>' + EL_PLAIN[c.many] + '</b>가 강하고 <b>' + EL_PLAIN[c.lack] + '</b>가 비어 있습니다. 상대가 그 자리를 채워 주면 오래 가고, 못 채우면 그 자리에서 계속 확인을 요구하게 됩니다.'
-        ) +
-        P(
-          '주도권은 마음의 크기로 정해지지 않습니다. 두 사주에서 확인을 먼저 요구하는 쪽이 주도권을 잃습니다. 내게 필요한 것은 ' + ig.need + '입니다. 그것이 채워지지 않으면 확인을 요구하는 쪽에 서고, 그 순간 상대는 물러납니다.',
-          '상대는 <b>' + c.pIg.ko + '</b> 일간으로, ' + i(c.pIg.need) + ' 확인되어야 움직입니다. 그 확인을 요구가 아니라 여유로 보여 줄 때 이 관계의 순서가 바뀝니다.',
-          '그래서 이 관계는 감정의 문제가 아니라 순서의 문제입니다. 누가 먼저 말하는지, 누가 먼저 확인하는지. 그 순서가 바뀌면 같은 두 사람도 다른 관계가 됩니다.'
-        ) +
-        P('<span class="hook-line">' + (c.tone.lens && c.tone.lens[2] ? c.tone.lens[2] : '') + '</span> 지금 누가 주도권을 쥐고 있는지, 상대가 다시 움직이는 계기가 무엇인지는 05장부터 이어집니다.')
-      );
+    var formal = c.menu === 'reunion' || c.menu === 'destiny';
+    var branch = c.menu === 'wealth' ? 'wealth'
+      : c.menu === 'newyear' ? 'newyear'
+        : c.hasPartner ? (c.menu === 'match' ? 'partnerMatch' : formal ? 'partnerFormal' : 'partner')
+          : (formal ? 'noPartnerFormal' : 'noPartner');
+    var stats;
+    if (branch === 'wealth') {
+      var spw = c.pro.sipseong;
+      stats = [['비겁 · 사람', spw.bi + '개'], ['재성 · 돈', spw.jae + '개'], ['관성', spw.gwan + '개']];
+    } else if (branch === 'newyear') {
+      var spn = c.pro.sipseong;
+      stats = [['관성', spn.gwan + '개'], ['재성', spn.jae + '개'], ['2027', c.s27.pillar.han]];
+    } else if (branch === 'partner' || branch === 'partnerMatch' || branch === 'partnerFormal') {
+      var cmp = c.cmp || { score: 0, pull: 0, clash: 0 };
+      stats = [['궁합', cmp.score + '점'], ['끌리는 자리', cmp.pull + '쌍'], ['부딪히는 자리', cmp.clash + '쌍']];
+    } else {
+      var spf = c.pro.sipseong;
+      stats = [['관성', spf.gwan + '개'], ['재성', spf.jae + '개'], ['일지', E.BRANCH[c.sj.dayBranch]]];
     }
-    var innerTop = c.pro.inner.chung[0] || c.pro.inner.other[0] || c.pro.inner.hap[0];
-    var hasDohwa = c.pro.sinsal.sal.some(function (s) { return s.name === '도화살' || s.name === '홍염살'; });
     return ch(3, FREE_CHAPTERS[2][0], FREE_CHAPTERS[2][1],
-      voiceLine(c, 3) +
-      sumBox([
-        '사람이 내게 오는 방식은 <b>' + (hasDohwa ? '먼저 다가오는 쪽' : '알아보는 데 시간이 걸리는 쪽') + '</b>입니다.',
-        '내가 사랑에서 반복하는 모양은 ' + ig.shadow + '입니다.',
-        '그래서 인연은 기다려서 오는 게 아니라, 문이 열린 달에 자리에 나가야 옵니다.'
-      ], '3줄 요약') +
-      evBadge(['일간 ' + ig.ko + '(' + ig.img + ')', '일지 ' + E.BRANCH[c.sj.dayBranch],
-        '관성 ' + c.pro.sipseong.gwan + '개', '재성 ' + c.pro.sipseong.jae + '개',
-        unseongAt(c, '일지') ? '일지 운성 ' + unseongAt(c, '일지').name : '']) +
-      P(
-        '상대의 생년월일을 넣지 않으셨으니 그 사람 속은 단정하지 않겠습니다. 대신 내 쪽만 봅니다. 일간은 <b>' + ig.ko + '(' + ig.img + ')</b>, 일지는 <b>' + E.BRANCH[c.sj.dayBranch] + '(' + E.EL_KO[E.elOfBranch(c.sj.dayBranch)] + ')</b>입니다. 이 두 글자가 사람을 대하는 방식을 정합니다.',
-        '사람이 들어오는 자리는 대개 일지와 관성·재성입니다. 이 사주는 ' +
-          (hasDohwa
-            ? '사람이 먼저 다가오는 자리가 있습니다. 다만 먼저 오는 사람이 오래 가는 사람은 아닙니다'
-            : '사람이 먼저 다가오는 자리가 아닙니다. 알아보는 데 시간이 걸리고, 그래서 두 번째 만남에서 관계가 정해집니다') + '.'
-      ) +
-      innerBlock(c) +
-      '<!--more-->' +
-      P(
-        innerTop ? '사주 안에서 가장 크게 걸린 자리는 ' + relSentence(innerTop) + '.' : '사주 안에는 크게 부딪히는 자리가 없습니다. 문제는 늘 밖에서 옵니다.',
-        '이 사주는 ' + ig.shadow + '입니다. 사람이 바뀌어도 이 순서는 바뀌지 않습니다. 그래서 같은 유형의 사람에게 반복해서 다칩니다.',
-        i(ig.need) + ' 채워지지 않으면 좋은 사람이 와도 오래 가지 못합니다. 이 사주의 인연은 조건이 아니라 이 한 가지에서 갈립니다.'
-      ) +
-      P(
-        (function () {
-          var u = unseongAt(c, '일지');
-          return '일지의 자리는 <b>' + (u ? u.name : '—') + '</b>입니다. ' + (u ? josa(UNSEONG_SAY[u.name], '이라/라') + ', 관계에서 먼저 나서기보다 상대가 들어오기를 기다리는 쪽에 섭니다. ' : '') +
-            '관성은 ' + c.pro.sipseong.gwan + '개, 재성은 ' + c.pro.sipseong.jae + '개입니다. ' +
-            (c.pro.sipseong.gwan === 0 ? '관성이 없으면 관계의 틀을 스스로 만들지 못합니다. 그래서 상대가 정해 주는 관계에 끌립니다.' : '관성이 있으면 관계의 틀을 중요하게 봅니다. 다만 그 틀이 사람보다 앞서면 답답해집니다.');
-        })(),
-        '인연이 들어오는 방식은 두 가지입니다. 하나는 사람이 먼저 붙는 방식, 다른 하나는 문이 열린 달에 우연처럼 들어오는 방식입니다. 본인은 뒤쪽에 가깝습니다.',
-        '그래서 이 사주의 인연은 기다리면 오는 것이 아니라, 문이 열린 달에 자리에 나가야 옵니다. 같은 사주라도 그 달에 집에 있으면 인연은 옆 사람에게 갑니다. 04장에서 그 달을 짚습니다.'
-      ) +
-      P(
-        (c.pro.sinsal.sal.length ? '사주에 있는 살은 사람 관계에서 이렇게 작동합니다. ' + c.pro.sinsal.sal.slice(0, 2).map(function (x) { return '<b>' + x.name + '</b>' + josaTail(x.name, '은/는') + ' ' + (SAL_REL[x.name] || '그 자리에서 힘이 세게 걸립니다') + '. '; }).join('').replace(/\s+$/, '') : '관계를 흔드는 살이 크지 않으니, 사람을 고르는 기준은 살이 아니라 빈자리입니다.'),
-        '<span class="hook-line">' + (c.tone.lens && c.tone.lens[2] ? c.tone.lens[2] : '') + '</span> 상대의 생년월일을 넣으면 이 장이 두 사주 기준으로 다시 계산됩니다. 지금은 내 사주만으로 읽은 값입니다.'
-      ));
-  }
-
-
-  /* 03장 — 재물운: 사람과 돈이 갈리는 자리 */
-  function chFree3Wealth(c) {
-    var sp = c.pro.sipseong, ig = c.ig;
-    var biWord = sp.bi >= 3 ? '사람에게 크게 쓰는 쪽' : sp.bi === 2 ? '사람에게 쓰는 편' : sp.bi === 1 ? '사람에게 크게 안 쓰는 편' : '사람에게 거의 안 쓰는 쪽';
-    var jaeWord = sp.jae >= 2 ? '재성이 두 자리 넘게 앉아 돈이 붙는 힘이 있네' : sp.jae === 1 ? '재성이 한 자리라 스스로 불러야 오는 편이네' : '재성 자리가 비어 있어 사람을 통해 들어오는 편이네';
-    var pat = sp.bi >= 2
-      ? '자네는 밥값과 회비에서 늘 먼저 내는 쪽일세. 그게 성격인데, 통장에는 그게 제일 큰 구멍이네.'
-      : sp.jae >= 2
-        ? '자네는 사람과 돈을 같이 보는 쪽일세. 그래서 사람을 셈으로 볼 때가 있고, 그게 관계에서 값이 붙네.'
-        : '자네는 사람에게 돈을 잘 안 쓰네. 대신 한 번 쓰면 크게 쓰고, 그 뒤에 오래 후회하네.';
-    return ch(3, FREE_CHAPTERS[2][0], FREE_CHAPTERS[2][1],
-      voiceLine(c, 3) +
-      sumBox([
-        '돈과 사람은 같은 글자에서 갈립니다. 비겁 <b>' + sp.bi + '개</b>, 재성 <b>' + sp.jae + '개</b>입니다.',
-        '내 돈이 새는 자리는 대개 사람입니다. 나쁜 사람이 아니라, 정해 두지 않은 사람입니다.',
-        '그래서 05장에서 사람 몫부터 정합니다. 그게 첫 번째 구멍을 막는 일입니다.'
-      ], '3줄 요약') +
-      evBadge(['일주 ' + c.sjWord, intraWord(c), '비겁 ' + sp.bi + '개', '재성 ' + sp.jae + '개', '관성 ' + sp.gwan + '개']) +
-      P(
-        '사주에서 비겁은 사람이고, 재성은 돈일세. 비겁이 재성을 누르면 사람 때문에 돈이 나가고, 재성이 비겁을 쓰면 사람으로 돈을 벌게 되네.',
-        '자네는 <b>' + biWord + '</b>이고, ' + jaeWord + '. 이 둘을 같이 놓고 보면 자네 통장의 성격이 보이네.',
-        pat
-      ) +
-      innerBlock(c) +
-      P(
-        '돈 얘기만 나오면 계산이 빨라지는 상대가 있네. 그 사람이 나쁜 게 아니라, 자네가 그 자리에서 선을 안 그었네.',
-        '사람과 돈이 같이 움직이는 자리는 두 곳일세. 같이 쓰는 돈과 빌려주는 돈. 이 둘만 정해 두면 나머지는 크게 안 새네.',
-        '<span class="hook-line">' + (c.tone.lens && c.tone.lens[2] ? c.tone.lens[2] : '') + '</span> 사람 몫을 얼마로 정할지, 어느 자리에서 끊을지는 05장부터 이어지네.'
-      ) +
-      '<p class="fine-note">사람과 돈의 비중은 비겁·재성 개수로 잰 값일세. 관계의 좋고 나쁨을 말하는 게 아니네.</p>');
-  }
-  function intraWord(c) {
-    var n = (c.pro.inner.chung || []).length + (c.pro.inner.other || []).length;
-    return n ? '안에서 부딪히는 자리 ' + n + '쌍' : '안에서 부딪히는 자리 없음';
-  }
-
-  /* 03장 — 신년운세: 올해 사람이 들어오는 자리 */
-  function chFree3Newyear(c) {
-    var sp = c.pro.sipseong, ig = c.ig;
-    var hit27 = (c.s27.hit.hap || []).length + (c.s27.hit.chung || []).length + (c.s27.hit.other || []).length;
-    return ch(3, FREE_CHAPTERS[2][0], FREE_CHAPTERS[2][1],
-      voiceLine(c, 3) +
-      sumBox([
-        '올해 사람은 정해지는 게 아니라 들어옵니다. 그래서 자리에 나가 있어야 만납니다.',
-        '내 사람 자리는 관성 <b>' + sp.gwan + '개</b>, 재성 <b>' + sp.jae + '개</b>입니다.',
-        '문이 열리는 달에 집에 있으면, 그 사람은 옆 사람에게 갑니다.'
-      ], '3줄 요약') +
-      evBadge(['일주 ' + c.sjWord, intraWord(c), '관성 ' + sp.gwan + '개', '재성 ' + sp.jae + '개', '2027 ' + c.s27.pillar.han]) +
-      P(
-        '올해 사람 자리는 두 글자로 갈리네. 관성은 나를 정리해 주는 사람, 재성은 내 생활을 채워 주는 사람일세.',
-        '자네는 관성이 <b>' + sp.gwan + '개</b>, 재성이 <b>' + sp.jae + '개</b>일세. ' +
-          (sp.gwan >= 2 ? '관성이 많으니 올해는 일로 만나는 사람이 많네. 그 안에서 사람이 정해지네.'
-            : sp.jae >= 2 ? '재성이 많으니 올해는 돈이 오가는 자리에서 사람을 만나네. 소개나 일이 인연이 되네.'
-              : '둘 다 많지 않으니, 올해 사람은 우연이 아니라 자주 보는 자리에서 나오네.'),
-        '2027년 정미년은 <b>' + c.s27.hit.sipseong + '</b> 자리로 들어오고, 원국에 ' + (hit27 ? '<b>' + hit27 + '쌍</b>이 걸리네' : '크게 걸리는 자리가 없네') + '. 그 자리가 사람이 들어오는 문일세.'
-      ) +
-      innerBlock(c) +
-      P(
-        '올해 조심할 사람은 세 부류일세. 연말에만 연락 오는 사람, 돈 얘기만 하는 사람, 약속을 자꾸 미루는 사람.',
-        '이 셋은 자네가 노력해서 바뀌지 않네. 대신 자네가 정해 두면 덜 휘둘리네.',
-        '사람은 <b>' + ym(c.g2) + '</b> 무렵에 정해지네. 그달에 자리 하나만 만들어 두게. 그게 올해 사람의 전부일세.'
-      ) +
-      '<p class="fine-note">사람의 시기는 월운과 2027 세운으로 짚은 값일세. 상대가 누구인지는 사주에 이름으로 적혀 있지 않네.</p>');
+      pfList(pfGen(PF[3], branch, c), voiceText(c, 3)) +
+      pfStats(stats) +
+      pfKey((PFKEY[3][branch] || PFKEY[3].noPartner)(c)) +
+      evBadge(branch.indexOf('partner') === 0
+        ? ['내 일주 ' + c.sjWord, c.pLabel + ' 일주 ' + c.pWord]
+        : ['일주 ' + c.sjWord, '일간 ' + c.ig.ko]));
   }
 
   function chFree4(c) {
-    var s26 = c.s26, s27 = c.s27;
-    var hit26 = s26.hit.hap.concat(s26.hit.chung, s26.hit.other).map(function (x) { return x.kind; });
-    var hit27 = s27.hit.hap.concat(s27.hit.chung, s27.hit.other).map(function (x) { return x.kind; });
-    function uniq(a) { var o = []; a.forEach(function (k) { if (o.indexOf(k) < 0) o.push(k); }); return o; }
-    var u26 = uniq(hit26), u27 = uniq(hit27);
     return ch(4, FREE_CHAPTERS[3][0], FREE_CHAPTERS[3][1],
-      voiceLine(c, 4) +
-      sumBox([
-        '지금은 <b>' + c.age + '세</b>, ' + c.dwNow + ' 대운(10년 흐름) 위에 있습니다. ' + c.dwNowWhat + '.',
-        '인생 곡선에서 가장 높은 자리는 <b>' + c.peakAge + '세</b>, 가장 낮은 자리는 <b>' + c.lowAge + '세</b>입니다.',
-        '올해와 내년은 결이 다릅니다. 어느 달에 문이 열리는지는 본편에서 짚습니다.'
-      ], '3줄 요약') +
-      evBadge(['대운 ' + c.dwNow, '다음 대운 ' + c.dwNext + ' · ' + c.dwNextAge + '세',
-        '2026 ' + s26.pillar.han, '2027 ' + s27.pillar.han]) +
-      energyChart(c) +
-      P(
-        '스무 살부터 여든 살까지, 십 년 단위로 흐름을 그려 봤습니다. 숫자가 아니라 선만 봐도 어디서 힘이 붙고 어디서 빠지는지 보입니다.',
-        '가장 높은 자리는 <b>' + c.peakAge + '세</b>, 가장 낮은 자리는 <b>' + c.lowAge + '세</b>입니다. 지금은 <b>' + c.age + '세</b>로, ' + c.dwNow + ' 대운 위에 있습니다. 이 판은 ' + c.dwNowWhat + '.',
-        '다음 판은 <b>' + c.dwNextAge + '세</b>에 열리고 ' + c.dwNext + ' 대운입니다. ' + c.dwNextWhat + '. ' +
-          (c.dwSame ? '지금 판과 성향이 같습니다. 그러니 그때 바뀌는 것은 판이 아니라, 내가 무엇을 하느냐입니다.' : '지금 판과 성향이 다릅니다. 그래서 이 시기를 넘기면 사람을 보는 눈도 함께 바뀝니다.')
-      ) +
-      '<!--more-->' +
-      '<p class="sub-h-note">앞으로 12개월 흐름</p>' +
-      monthBars(c, { plain: true, cap: '열두 달의 흐름입니다. 아래 숫자가 월이고, 어느 달에 무엇이 오는지는 본편에서 짚습니다.' }) +
-      seunBlock(c) +
-      P(
-        '올해는 <b>' + s26.hit.sipseong + '</b>' + josaTail(s26.hit.sipseong, '으로/로') + ' 걸립니다. ' + (u26.length ? i(u26.slice(0, 3).join(' · ')) + ' 자리에 함께 옵니다.' : '크게 걸리는 자리가 없습니다.') +
-          ' 내년은 <b>' + s27.hit.sipseong + '</b>' + josaTail(s27.hit.sipseong, '으로/로') + ' 걸리고, ' + (u27.length ? i(u27.slice(0, 3).join(' · ')) + ' 함께 옵니다.' : '걸리는 자리가 없어 조용히 지나갑니다.'),
-        '쉽게 말하면, 문이 열리는 달에는 같은 말도 다르게 들립니다. 닫힌 달에는 다정한 말도 재촉으로 들립니다. 그래서 결정은 달을 보고 하셔야 합니다.',
-        '열두 달을 겹쳐 보면 흐름이 고르지 않습니다. 어떤 달은 문이 열리고 어떤 달은 닫힙니다. 그 달을 짚는 것이 본편의 일이고, 여기서는 흐름의 모양만 보여 드립니다.',
-        '지금 구간에서 할 일은 하나입니다. 판을 바꾸려 하지 말고, 이 판 안에서 버티는 법을 익히는 것입니다. 정리하지 않은 채로 다음 판에 가면, 다음 판에서도 같은 사람을 만납니다.'
-      ) +
-      P('<span class="hook-line">' + (c.tone.lens && c.tone.lens[3] ? c.tone.lens[3] : '') + '</span> 04장까지는 지금 어디에 서 있는지까지만 짚었습니다.') +
+      pfList(pfGen(PF[4], c.menu, c), voiceText(c, 4)) +
+      pfStats([['지금', c.age + '세'], ['다음 판', c.dwNextAge + '세'], ['고점', c.peakAge + '세'], ['저점', c.lowAge + '세']]) +
+      pfKey((PFKEY[4][c.menu] || PFKEY[4].wealth)(c)) +
+      evBadge(['대운 ' + c.dwNow, '2027 ' + c.s27.pillar.han]) +
       cliffLine(c));
   }
 
@@ -3166,7 +3179,7 @@
       sumBox: sumBox, evBadge: evBadge, thermo: thermo, monthBars: monthBars,
       amuletZone: amuletZone, amuletFor: amuletFor, AMULET: AMULET, keyTags: keyTags,
       energyChart: energyChart, situLine: situLine, relSentence: relSentence,
-      cardLine: cardLine, easyWords: easyWords, ILGAN_PLAIN: ILGAN_PLAIN, EASY_WORDS: EASY_WORDS,
+      cardLine: cardLine, easyWords: easyWords, ILGAN_PLAIN: ILGAN_PLAIN, ILGAN_NICK: ILGAN_NICK, EASY_WORDS: EASY_WORDS,
       voiceLine: voiceLine, funMeter: funMeter, cliffLine: cliffLine,
       say: function (c, s) { return s; },
       cp: function (c, s) { return s; }
