@@ -27,7 +27,9 @@
       },
       addQuestions: { count: 3, price: 990 },
       /* v13 — 사주 맞춤 부적 (결과지 안에서 따로 판다) */
-      talisman: { price: 1990 }
+      talisman: { price: 1990 },
+      /* v18 — 부적소(단독 도감). 한 장 · 고민 3장 묶음 */
+      bujeok: { one: 1990, three: 3900 }
     },
     /* 오프라인 상담 시중 통상 가격대 — 막대 길이 계산에만 쓴다 */
     ANCHORS: [
@@ -295,6 +297,7 @@
   function hashFor(v, key) {
     if (v === 'home') return '#/';
     if (v === 'lp') return '#/' + key;
+    if (v === 'bujeok') return '#/bujeok';
     return '#/' + v;
   }
   function navigate(name, opts) {
@@ -319,10 +322,13 @@
     else if (name === 'mine') { renderMine(); show('mine'); setTab('mine'); }
     else if (name === 'share') { show('share'); setTab(''); }
     else if (name === 'invite') { renderInvite(); setTab(''); }
+    else if (name === 'bujeok') { renderBujeok({}); setTab(''); }
     else { renderHome(); show('home'); setTab('home'); }
   }
   function routeFromHash() {
     var h = location.hash || '#/';
+    var bjr = bjRoute();
+    if (bjr) return bjr;
     if (h.indexOf('#share=') === 0) return { v: 'share' };
     if (inviteParam()) return { v: 'invite' };
     if (h === '#/invite') return { v: 'invite' };
@@ -339,6 +345,7 @@
     if (r.v === 'chat' || r.v === 'result') { renderView(r.v); return; }
     if (r.v === 'share') { renderShare(); return; }
     if (r.v === 'invite') { renderInvite(); return; }
+    if (r.v === 'bujeok') { renderBujeok(r); return; }
     renderView(r.v);
   }
 
@@ -555,7 +562,10 @@
       '<span class="ribbon-dot"></span><b>오늘의 한 줄</b><i>· 날짜로 뽑는 한 문장</i><u>→</u></button>';
 
     html += '<header class="topbar"><div class="brand"><span class="seal">四柱<br>書堂</span><span class="brand-txt">사주서당</span></div>' +
-      '<button type="button" class="ghost-pill" data-tab-go="mine"><span class="dot"></span>내 사주</button></header>';
+      '<div class="topbar-acts">' +
+      '<button type="button" class="ghost-pill bj-pill" data-bujeok-go aria-label="부적소 — 부적 20종 도감"><span class="bj-pill-seal">符</span>부적소</button>' +
+      '<button type="button" class="ghost-pill" data-tab-go="mine"><span class="dot"></span>내 사주</button>' +
+      '</div></header>';
 
     html += fanHtml();
 
@@ -572,10 +582,28 @@
       '<li><span class="why-no">04</span><h4>만세력은 같은 엔진, 해석은 우리 것</h4><p>절기·음력·윤달까지 직접 계산합니다.</p></li>' +
       '</ul></section>';
 
+    html += bjBannerHtml();
+
     html += footHtml();
     host.innerHTML = html;
     anim();
     initFan();
+  }
+
+  /* 홈 하단 배너 — 부적소(20종 도감)로 바로 들어가는 자리 */
+  function bjBannerHtml() {
+    var picks = ['geumju', 'jaesu', 'inyeon'];
+    return '<section class="block bj-banner-block"><button type="button" class="bj-banner" data-bujeok-go aria-label="부적소 — 부적 20종 도감 열기">' +
+      '<span class="bj-banner-art">' + picks.map(function (id, i) { return bjMini(id, i); }).join('') + '</span>' +
+      '<span class="bj-banner-txt"><i>符籍所 · 부적소</i><b>스무 장의 부적</b>' +
+      '<u>고민 하나 골라 한 장 받아 가세요<em>한 장 ' + won(bjPr().one) + ' · 3장 묶음 ' + won(bjPr().three) + '</em></u></span>' +
+      '<span class="bj-banner-go">→</span></button></section>';
+  }
+  function bjMini(id, i) {
+    var t = TAL8[id];
+    return '<span class="bj-banner-one" style="--i:' + i + '">' +
+      '<img src="' + esc(t.img) + '" alt="" loading="lazy" decoding="async" class="bj-img">' +
+      '<span class="bj-ph"><span class="bj-ph-nm">' + esc(t.ko) + '</span></span></span>';
   }
 
   function anchorBars(key) {
@@ -1519,52 +1547,12 @@
   }
 
   /* ---------------------------------------------------------
-     v13.1 — 사주 맞춤 전통 부적 8종
-     미리 그린 붓글씨 부적 이미지 중에서 종목과 사주 계산값
-     (돈 새는 지수·비겁/재성·도화·합충·삼재·변동운)으로 한 장을 고른다
+     v13.1 — 사주 맞춤 전통 부적 (v18에서 20종 도감으로 확장)
+     미리 그린 붓글씨 부적 이미지 중에서 질문·종목·사주 계산값
+     (돈 새는 지수·비겁/재성/식상·도화·합충·삼재·변동운)으로 한 장을 고른다
      --------------------------------------------------------- */
-  var TAL8 = {
-    jaesu: {
-      ko: '재수대길부', hanja: '財數大吉符', img: 'assets/talisman-jaesu.webp',
-      cap: '재수가 크게 트여 들어온 돈이 머무는 부적',
-      origin: '장시 날 새벽, 장사치들이 문을 열기 전에 붙이던 부적입니다. 들어온 재물이 다시 새어 나가지 않고 그 자리에 머물라는 뜻입니다. 지갑 안쪽이나 금고 문 안쪽에 접어 넣어 두십시오.'
-    },
-    sonjae: {
-      ko: '손재방지부', hanja: '損財防止符', img: 'assets/talisman-sonjae.webp',
-      cap: '새어 나가는 돈의 구멍을 막는 부적',
-      origin: '살림이 자꾸 비는 집의 대문 안쪽에 붙이던 부적입니다. 나가는 자리를 먼저 막아야 들어온 것이 남는다는 뜻입니다. 통장이나 카드지갑 안쪽에 넣어 두고, 큰 결제 앞에서 한 번 꺼내 보십시오.'
-    },
-    inyeon: {
-      ko: '인연성취부', hanja: '因緣成就符', img: 'assets/talisman-inyeon.webp',
-      cap: '좋은 인연을 만나 사랑이 이어지는 부적',
-      origin: '혼례를 앞둔 집에서 신부 방문 위에 붙이던 부적입니다. 두 사람의 인연이 끊어지지 않고 끝까지 이어지라는 뜻입니다. 지갑 사진 칸이나 휴대폰 케이스 안쪽에 넣어 두십시오.'
-    },
-    gwirae: {
-      ko: '귀래심부', hanja: '歸來心符', img: 'assets/talisman-gwirae.webp',
-      cap: '떠난 마음을 되돌려 인연을 붙잡는 부적',
-      origin: '멀리 나간 사람의 옷깃 안쪽에 넣어 두던 부적입니다. 歸來는 돌아온다는 뜻으로, 흩어진 마음이 다시 이쪽으로 돌아오라는 기원입니다. 그 사람의 사진 뒤나 베개 밑에 넣어 두었다고 전합니다.'
-    },
-    hwahap: {
-      ko: '남녀화합부', hanja: '男女和合符', img: 'assets/talisman-hwahap.webp',
-      cap: '두 사람의 기운이 어긋나지 않고 맞물리는 부적',
-      origin: '혼인 날 신랑 신부의 이불 밑에 함께 넣던 부적입니다. 음양이 맞물려 서로 부딪히지 않는다는 뜻입니다. 두 사람이 함께 쓰는 물건 — 이불 밑이나 같이 쓰는 서랍 안쪽에 넣어 두십시오.'
-    },
-    ibyeol: {
-      ko: '이별방지부', hanja: '離別防止符', img: 'assets/talisman-ibyeol.webp',
-      cap: '다툼과 갈등을 눌러 인연을 지키는 부적',
-      origin: '부부가 크게 다툰 뒤 방문 위에 걸어 두던 부적입니다. 말이 날카로워지는 때를 눌러 이별까지 가지 않게 한다는 뜻입니다. 현관 안쪽이나 두 사람이 자는 방 문 안쪽에 붙여 두십시오.'
-    },
-    mansa: {
-      ko: '만사형통부', hanja: '萬事亨通符', img: 'assets/talisman-mansa.webp',
-      cap: '한 해 모든 일이 막힘없이 풀리는 부적',
-      origin: '정월 초에 대문 위에 붙이던 부적입니다. 萬事亨通 — 막히던 일이 뚫리고 길이 열린다는 뜻입니다. 새해 첫날 현관 안쪽에 붙이고 한 해가 갈 때까지 두는 것이 전합니다.'
-    },
-    samjae: {
-      ko: '삼재소멸부', hanja: '三災消滅符', img: 'assets/talisman-samjae.webp',
-      cap: '삼재와 액운을 막아 큰 탈 없이 지나가는 부적',
-      origin: '삼재가 드는 해에 신발장 안쪽이나 문지방 밑에 넣어 두던 부적입니다. 三災消滅 — 세 가지 재앙이 사라진다는 뜻입니다. 삼재가 드는 해에는 몸에 지니고, 해가 지나면 태워 보내는 것이 전합니다.'
-    }
-  };
+  /* 20종 도감은 content.js의 TAL(부적소)을 그대로 쓴다 — 이름·한자·이미지·소개·유래 */
+  var TAL8 = C.TAL, TAL_ORDER = C.TAL_ORDER, TAL_CATS = C.TAL_CATS;
   var EL_TAL = { mok: '生氣木旺', hwa: '光明火旺', to: '安泰土旺', geum: '堅固金旺', su: '智慧水旺' };
 
   /* 삼재 — 태어난 해 지지로 묶음을 잡고, 그 해 지지가 세 자리 안에 들면 삼재 */
@@ -1587,10 +1575,44 @@
     return null;
   }
 
-  /* 여덟 장 중 한 장을 사주값으로 고른다 — 고른 이유(why)도 함께 돌려준다 */
+  /* 스무 장 중 한 장을 사주값으로 고른다 — 고른 이유(why)도 함께 돌려준다
+     ① 결과지를 열 때 적은 질문 → ② 메뉴 · 사주 계산값 순으로 좁힌다 */
+  var TAL_Q = [
+    [/취업|이직|면접|회사|퇴사|사직/, 'chwijik'],
+    [/시험|자격증|합격|고시|토익|공무원/, 'hapgyeok'],
+    [/공부|집중|학원|수능|논문|과제/, 'gongbu'],
+    [/소원|빌고|기원/, 'sowon'],
+    [/술|음주|금주|과음|회식/, 'geumju'],
+    [/구설|뒷말|험담|소문/, 'guseol'],
+    [/사업|장사|가게|매출|개업|스토어/, 'saeop'],
+    [/영업|계약|거래처/, 'yeongeop'],
+    [/바람|외도|불륜/, 'baram'],
+    [/실패|손실|손해|위험/, 'silpae'],
+    [/짝사랑|고백|연애|썸/, 'sarang'],
+    [/귀인|인복|사람 복/, 'gwiin'],
+    [/돈|재물|월급|수입|목돈|투자/, 'jaesu'],
+    [/건강|액운|삼재|재앙/, 'samjae']
+  ];
+  function talFromQuestion(c) {
+    var q = String((c && c.question) || '');
+    if (!q) return null;
+    for (var i = 0; i < TAL_Q.length; i++) {
+      var m = q.match(TAL_Q[i][0]);
+      if (m) {
+        return {
+          key: TAL_Q[i][1],
+          why: '질문에 적으신 “' + m[0] + '” — 그 자리에 맞춰 스무 장 중에서 골랐습니다'
+        };
+      }
+    }
+    return null;
+  }
+
   function talPick(c) {
+    var q1 = talFromQuestion(c);
+    if (q1) return q1;
     var sip = (c.pro && c.pro.sipseong) || {};
-    var bi = sip.bi || 0, jae = sip.jae || 0, gwan = sip.gwan || 0;
+    var bi = sip.bi || 0, jae = sip.jae || 0, gwan = sip.gwan || 0, sik = sip.sik || 0, inp = sip.inp || 0;
     var fi = null;
     try { fi = C.funIndex(c); } catch (e) { fi = null; }
     var fiV = fi ? fi.value : 50;
@@ -1599,7 +1621,7 @@
     var hasDohwa = salNames.indexOf('도화살') >= 0 || salNames.indexOf('홍염살') >= 0;
     var m = c.menu;
 
-    /* ① 재물운 — 돈이 새는 사주면 막는 부적, 아니면 트는 부적 */
+    /* ① 재물운 — 새는 사주면 막고, 트는 사주면 굴리는 쪽. 버는 방식(식상·관성)으로 한 장 더 가른다 */
     if (m === 'wealth') {
       var leak = fiV;
       if (leak >= 58 || bi >= 2 || jae === 0) {
@@ -1609,9 +1631,27 @@
             ' — 새는 자리를 먼저 막아야 남습니다'
         };
       }
+      if (sik >= 2 && jae >= 2) {
+        return {
+          key: 'yeongeop',
+          why: '돈 새는 지수 ' + leak + ' · 식상 ' + sik + '개 · 재성 ' + jae + '개 — 만나서 트는 사주라 영업 쪽이 맞습니다'
+        };
+      }
+      if (gwan >= 2 && jae >= 2) {
+        return {
+          key: 'saeop',
+          why: '관성 ' + gwan + '개 · 재성 ' + jae + '개 — 판을 키워 남기는 구조라 사업 쪽으로 잡았습니다'
+        };
+      }
+      if (leak >= 44) {
+        return {
+          key: 'silpae',
+          why: '돈 새는 지수 ' + leak + ' — 들어오는 문은 있으나 결정에서 미끄러지는 사주입니다'
+        };
+      }
       return {
         key: 'jaesu',
-        why: '돈 새는 지수 ' + leak + ' · 재성 ' + jae + '개 · 식상 ' + (sip.sik || 0) +
+        why: '돈 새는 지수 ' + leak + ' · 재성 ' + jae + '개 · 식상 ' + sik +
           '개 — 들어오는 문이 열려 있어 그릇을 키우는 쪽입니다'
       };
     }
@@ -1627,19 +1667,42 @@
             why: '두 사람 합 ' + hapN + ' · 충 ' + chungN + ' · 궁합 ' + cc.score + '점 — 지금 붙잡지 않으면 흩어지는 쪽입니다'
           };
         }
+        if (hasDohwa && chungN >= 2) {
+          return {
+            key: 'baram',
+            why: '도화·홍염에 충 ' + chungN + '개 — 밖에서 들어오는 인연을 막는 쪽으로 잡았습니다'
+          };
+        }
         return {
           key: 'inyeon',
           why: '두 사람 합 ' + hapN + ' · 충 ' + chungN + ' · 궁합 ' + cc.score + '점 — 이어지는 인연을 굳히는 쪽입니다'
         };
       }
+      if (hasDohwa) {
+        return {
+          key: 'inyeon',
+          why: '도화·홍염이 걸려 사람이 붙는 사주 · 관성 ' + gwan + '개 — 들어오는 인연을 세우는 쪽입니다'
+        };
+      }
+      if (inp >= 3) {
+        return {
+          key: 'sarang',
+          why: '인성 ' + inp + '개 · 도화 없음 — 마음은 깊은데 말이 늦는 사주입니다'
+        };
+      }
+      if (gwan === 0) {
+        return {
+          key: 'gwiin',
+          why: '관성 없음 · 도화 없음 — 연이 아니라 사람 복으로 인연이 들어오는 사주입니다'
+        };
+      }
       return {
         key: 'inyeon',
-        why: (hasDohwa ? '도화·홍염이 걸려 사람이 붙는 사주' : '도화가 없어 인연이 늦게 드는 사주') +
-          ' · 관성 ' + gwan + '개 — 들어오는 인연을 세우는 쪽입니다'
+        why: '도화가 없어 인연이 늦게 드는 사주 · 관성 ' + gwan + '개 — 들어오는 인연을 세우는 쪽입니다'
       };
     }
 
-    /* ③ 궁합 — 부딪히는 사주면 이별방지부 */
+    /* ③ 궁합 — 부딪히는 사주면 이별방지부, 맞물리는 사주면 화합부 */
     if (m === 'match') {
       var cm = c.cmp;
       if (!cm) {
@@ -1652,13 +1715,19 @@
           why: '부딪힘 지수 ' + fiV + ' · 충·형·원진 ' + clashN + '개 · 궁합 ' + cm.score + '점 — 갈라서는 자리를 눌러야 합니다'
         };
       }
+      if (hasDohwa && clashN >= 2) {
+        return {
+          key: 'baram',
+          why: '도화에 부딪힘 ' + clashN + '개 · 궁합 ' + cm.score + '점 — 바깥으로 새는 자리를 막는 쪽입니다'
+        };
+      }
       return {
         key: 'hwahap',
         why: '부딪힘 지수 ' + fiV + ' · 합 ' + (cm.hap || []).length + ' · 궁합 ' + cm.score + '점 — 맞물리는 기운을 굳히는 쪽입니다'
       };
     }
 
-    /* ④ 신년운세 — 2027 삼재나 큰 변동이면 삼재소멸부 */
+    /* ④ 신년운세 — 2027 삼재나 큰 변동이면 삼재소멸부, 말이 앞서는 해면 구설방지부 */
     var sj = samjaeOf(c, 7);
     if (sj) {
       return {
@@ -1666,16 +1735,28 @@
         why: '2027 정미년이 ' + sj.born + '띠의 ' + sj.stage + ' — 삼재가 드는 해라 액을 막는 쪽으로 잡았습니다'
       };
     }
-    var chN = (c.s27 && c.s27.hit && c.s27.hit.chung) ? c.s27.hit.chung.length : 0;
-    if (fiV >= 74 || chN >= 2) {
+    var chN27 = (c.s27 && c.s27.hit && c.s27.hit.chung) ? c.s27.hit.chung.length : 0;
+    if (fiV >= 74 || chN27 >= 2) {
       return {
         key: 'samjae',
-        why: '변동운 지수 ' + fiV + ' · 세운 충 ' + chN + '개 — 자리가 크게 흔들리는 해입니다'
+        why: '변동운 지수 ' + fiV + ' · 세운 충 ' + chN27 + '개 — 자리가 크게 흔들리는 해입니다'
+      };
+    }
+    if (sik >= 3 && gwan >= 1) {
+      return {
+        key: 'guseol',
+        why: '식상 ' + sik + '개 — 말이 먼저 나가는 사주라 구설을 막는 쪽으로 잡았습니다'
+      };
+    }
+    if (jae >= 3 && bi <= 1) {
+      return {
+        key: 'jaesu',
+        why: '재성 ' + jae + '개 · 비겁 ' + bi + '개 — 들어온 것을 지키는 쪽이 급한 해입니다'
       };
     }
     return {
       key: 'mansa',
-      why: '변동운 지수 ' + fiV + ' · 세운 충 ' + chN + '개 — 크게 흔들리지 않는 해라 길을 트는 쪽으로 잡았습니다'
+      why: '변동운 지수 ' + fiV + ' · 세운 충 ' + chN27 + '개 — 크게 흔들리지 않는 해라 길을 트는 쪽으로 잡았습니다'
     };
   }
 
@@ -1699,7 +1780,9 @@
   /* 미리 그린 부적 이미지 — 잠금이면 흐림 + 封印 띠 + 자물쇠 */
   function talImg(a, on) {
     return '<div class="tal-frame' + (on ? ' is-open' : ' is-locked') + '">' +
-      '<img class="tal-img" src="' + esc(a.img) + '" alt="' + esc(a.ko + ' ' + a.main + ' 붓글씨 부적') + '" loading="lazy" decoding="async">' +
+      '<img class="tal-img bj-img" src="' + esc(a.img) + '" alt="' + esc(a.ko + ' ' + a.main + ' 붓글씨 부적') + '" loading="lazy" decoding="async">' +
+      '<span class="bj-ph" aria-hidden="true"><span class="bj-ph-han">' + esc(a.main || '') + '</span>' +
+      '<span class="bj-ph-nm">' + esc(a.ko) + '</span><span class="bj-ph-now">그리는 중</span></span>' +
       (on ? '' :
         '<div class="tal-veil"></div>' +
         '<div class="tal-seal"><span>封 印</span></div>' +
@@ -1722,9 +1805,11 @@
         '<p class="tal-cap">' + esc(a.cap) + '. ' + esc(a.origin) + '</p>' +
         '<div class="tal-acts"><button type="button" class="cta cta-main cta-sm" data-talisman-save>부적 저장</button>' +
         '<button type="button" class="cta cta-sub cta-sm" data-talisman-share>자랑하기</button></div>' +
+        '<button type="button" class="cta cta-ghost cta-sm" data-bujeok-go>부적소에서 스무 장 더 보기</button>' +
         '<p class="pw-note">내 사주로 고른 부적입니다 · 화면을 길게 눌러 저장해도 됩니다</p>'
-        : '<p class="tal-cap">' + esc(a.cap) + '. ' + esc(a.ju) + ' 여덟 글자와 2027 세운으로 골랐습니다.</p>' +
+        : '<p class="tal-cap">' + esc(a.cap) + '. ' + esc(a.ju) + ' 여덟 글자와 2027 세운으로 스무 장 중에서 골랐습니다.</p>' +
         '<button type="button" class="cta cta-main" data-talisman>내 사주 맞춤 ' + esc(a.ko) + ' 풀기 · ' + won(CONFIG.PRICING.talisman.price) + '</button>' +
+        '<button type="button" class="cta cta-ghost cta-sm" data-bujeok-go>부적소에서 스무 장 구경하기</button>' +
         '<p class="pw-note">결제하면 봉인이 풀리고 저장·공유할 수 있습니다 · 지금은 결제 없이 바로 열립니다</p>') +
       '<canvas id="talisman-canvas" width="720" height="1280" style="display:none"></canvas>' +
       '</div></div>';
@@ -2245,6 +2330,499 @@
     });
   }
 
+
+  /* ---------------------------------------------------------
+     v18 — 부적소(符籍所) · 20종 도감 · 낙관 각인 · 친구에게 보내기
+     결과지 없이도 들어오는 단독 화면. 해제 여부와 이름·소원은 이 기기에만 남긴다.
+     --------------------------------------------------------- */
+  var BJ_KEY = 'sajuseodang.bujeok.v1';
+  var BJ = { cat: 'all', tag: '', id: null, gift: null };
+  var BJ_IMG = {};
+  /* 분류를 고르지 않았을 때 먼저 보여 줄 고민 — 20종 도감에서 가장 많이 걸리는 자리 */
+  var BJ_TOP = ['돈이 자꾸 샌다', '취업/이직 앞두고 있다', '술자리 줄이고 싶다', '상대가 요즘 다르다', '시험이 코앞이다', '혼자 다 하고 있다'];
+
+  function bjRead() {
+    try { return JSON.parse(localStorage.getItem(BJ_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function bjWrite(o) {
+    try { localStorage.setItem(BJ_KEY, JSON.stringify(o)); } catch (e) { }
+  }
+  function bjHas(id) {
+    var b = bjRead(); return !!(b.open && b.open[id]);
+  }
+  function bjOpenIds(ids) {
+    var b = bjRead(); b.open = b.open || {};
+    var now = Date.now();
+    ids.forEach(function (id) { if (!b.open[id]) b.open[id] = now; });
+    bjWrite(b);
+  }
+  function bjNak() {
+    var b = bjRead(); return b.nak || {};
+  }
+  function bjSetNak(nak) {
+    var b = bjRead(); b.nak = nak; bjWrite(b);
+  }
+  function bjPr() { return CONFIG.PRICING.bujeok; }
+  function bjIOS() {
+    return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+  function bjCatKo(k) {
+    for (var i = 0; i < TAL_CATS.length; i++) if (TAL_CATS[i].key === k) return TAL_CATS[i].ko;
+    return '';
+  }
+  /* 분류(cat)와 고민 태그(tag)로 20종을 걸러 낸다 */
+  function bjIds(cat, tag) {
+    return TAL_ORDER.filter(function (id) {
+      var t = TAL8[id]; if (!t) return false;
+      if (cat && cat !== 'all' && t.cat !== cat) return false;
+      if (tag && (t.gomin || []).indexOf(tag) < 0) return false;
+      return true;
+    });
+  }
+  function bjCount(cat) { return cat === 'all' ? TAL_ORDER.length : bjIds(cat, '').length; }
+  function bjToday() {
+    var d = new Date();
+    return d.getFullYear() + '.' + pad2(d.getMonth() + 1) + '.' + pad2(d.getDate());
+  }
+  function bjVal(sel) { var el = $(sel); return el ? String(el.value || '').trim() : ''; }
+
+  /* 부적 그림 — 이미지가 아직 없으면 한지 바탕에 이름을 세로로 쓴 대체 그림을 보여 준다 */
+  function bjArt(t, on, opt) {
+    var mini = opt === 'mini';
+    return '<img class="tal-img bj-img" src="' + esc(t.img) + '" alt="' + esc(t.ko + ' ' + t.hanja + ' 부적') + '" loading="lazy" decoding="async">' +
+      '<span class="bj-ph" aria-hidden="true"><span class="bj-ph-han">' + esc(t.hanja) + '</span>' +
+      '<span class="bj-ph-nm">' + esc(t.ko) + '</span><span class="bj-ph-now">그리는 중</span></span>' +
+      (on ? (mini ? '' : '<span class="bj-open-mark">열림</span>')
+          : '<span class="bj-veil"></span>' + (mini ? '<span class="bj-seal-mini">封</span>' : '<span class="bj-seal">封 印</span>'));
+  }
+
+  function bjCard(id) {
+    var t = TAL8[id], on = bjHas(id);
+    return '<button type="button" class="bj-card' + (on ? ' is-open' : '') + '" data-bj-open="' + esc(id) + '"' +
+      ' aria-label="' + esc(t.ko + ' ' + (on ? '열림 · 눌러서 보기' : won(bjPr().one) + ' 잠김')) + '">' +
+      '<span class="bj-art">' + bjArt(t, on, 'mini') + '</span>' +
+      '<span class="bj-card-txt"><b>' + esc(t.ko) + '</b><i>' + esc(t.hanja) + '</i></span>' +
+      '<span class="bj-price' + (on ? ' is-on' : '') + '">' + (on ? '열림' : won(bjPr().one)) + '</span></button>';
+  }
+
+  function bjListHtml() {
+    var cat = BJ.cat || 'all';
+    var chips = [{ key: 'all', ko: '전체' }].concat(TAL_CATS).map(function (c) {
+      var on = cat === c.key;
+      return '<button type="button" class="bj-chip' + (on ? ' is-on' : '') + '" data-bj-cat="' + esc(c.key) + '"' +
+        ' aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(c.ko) + '<i>' + bjCount(c.key) + '</i></button>';
+    }).join('');
+
+    var pool = [];
+    if (cat === 'all') pool = BJ_TOP.slice();
+    else bjIds(cat, '').forEach(function (id) {
+      (TAL8[id].gomin || []).forEach(function (g) { if (pool.indexOf(g) < 0) pool.push(g); });
+    });
+    pool = pool.slice(0, 6);
+    var tags = pool.map(function (g) {
+      return '<button type="button" class="bj-tagchip' + (BJ.tag === g ? ' is-on' : '') + '" data-bj-tag="' + esc(g) + '">' + esc(g) + '</button>';
+    }).join('');
+
+    var ids = bjIds(cat, BJ.tag);
+    var h = '<header class="subbar"><button type="button" class="icon-btn" data-back="home" aria-label="홈으로">←</button>' +
+      '<span class="subbar-title">부적소</span><span class="tag-free">' + TAL_ORDER.length + '종</span></header>' +
+      '<div class="bj-hero"><p class="bj-hero-han">符籍所</p><h1 class="bj-hero-h">부적소</h1>' +
+      '<p class="bj-hero-l">스무 장의 부적을 벽에 걸어 두었습니다. 고민을 고르면 그 자리에 맞는 부적을 내어 드립니다.</p>' +
+      '<p class="bj-hero-n">한 장 ' + won(bjPr().one) + ' · 고민 3장 묶음 ' + won(bjPr().three) + '</p></div>' +
+      '<div class="bj-filter" role="group" aria-label="고민 분류">' + chips + '</div>' +
+      '<div class="bj-tagrow" role="group" aria-label="고민으로 찾기"><span class="bj-tagrow-k">고민으로 찾기</span>' + tags + '</div>' +
+      '<p class="bj-count">' + ids.length + '장' + (BJ.tag ? ' · “' + esc(BJ.tag) + '”' : (cat === 'all' ? '' : ' · ' + esc(bjCatKo(cat)))) + '</p>' +
+      '<div class="bj-grid">' + ids.map(bjCard).join('') + '</div>' +
+      (ids.length ? '' : '<div class="empty"><p>이 고민에 걸린 부적이 없습니다.</p><span>분류를 전체로 바꿔 다시 보십시오.</span></div>') +
+      '<section class="bj-note"><p>부적은 마음을 정하는 도구입니다. 진료·법률 판단·투자 결정을 대신하지 않습니다.</p>' +
+      '<p>지금은 결제 연동 전이라 결제 없이 열립니다. 해제한 부적은 이 기기에만 남습니다.</p></section>' +
+      footHtml();
+    return h;
+  }
+
+  function bjThreePicks(id) {
+    var t = TAL8[id]; if (!t) return [id];
+    var overlap = function (k) {
+      return (TAL8[k].gomin || []).filter(function (g) { return (t.gomin || []).indexOf(g) >= 0; }).length;
+    };
+    var peers = TAL_ORDER.filter(function (k) { return k !== id && TAL8[k] && TAL8[k].cat === t.cat; });
+    peers.sort(function (a, b) { return (overlap(b) - overlap(a)) || (TAL_ORDER.indexOf(a) - TAL_ORDER.indexOf(b)); });
+    return [id].concat(peers.slice(0, 2));
+  }
+  function bjThreeNames(id) { return bjThreePicks(id).map(function (k) { return TAL8[k].ko; }); }
+
+  function bjNakHtml(t) {
+    var m = bjNak();
+    var nm = m.name || (CTX && CTX.name) || '';
+    var ws = m.wish || '';
+    return '<div class="bj-nak" id="bj-nak">' +
+      '<div class="bj-sec-top"><h3>낙관 각인</h3><span>이름 · 소원 한 줄</span></div>' +
+      '<p class="bj-nak-lead">이름과 소원을 넣으면 부적 아래에 붉은 도장으로 찍어 9:16 폰 배경화면으로 만들어 드립니다.</p>' +
+      '<div class="bj-prev-wrap"><canvas id="bj-prev" class="bj-prev" width="1080" height="1920" aria-label="배경화면 미리보기"></canvas></div>' +
+      '<label class="bj-field"><span>이름 (내 이름 또는 친구 이름)</span>' +
+      '<input id="bj-name" type="text" maxlength="8" autocomplete="off" placeholder="동글" value="' + esc(nm) + '"></label>' +
+      '<label class="bj-field"><span>소원 한 줄</span>' +
+      '<input id="bj-wish" type="text" maxlength="24" autocomplete="off" placeholder="올해는 돈이 남게" value="' + esc(ws) + '"></label>' +
+      '<div class="bj-acts">' +
+      '<button type="button" class="cta cta-main cta-sm" data-bj-save>배경화면 저장</button>' +
+      '<button type="button" class="cta cta-sub cta-sm" data-bj-gift>친구에게 보내기</button>' +
+      '<button type="button" class="cta cta-ghost cta-sm" data-bj-copy>링크 복사</button>' +
+      '</div>' +
+      '<p class="pw-note">PNG 1080×1920 · 이 기기에서만 만들어지고 서버로 보내지 않습니다</p>' +
+      '</div>';
+  }
+
+  function bjDetailHtml(id) {
+    var t = TAL8[id]; if (!t) return '';
+    var on = bjHas(id), idx = TAL_ORDER.indexOf(id) + 1;
+    var h = '<header class="subbar"><button type="button" class="icon-btn" data-bj-list aria-label="부적소로">←</button>' +
+      '<span class="subbar-title">' + esc(t.ko) + '</span><span class="tag-free">' + idx + ' / ' + TAL_ORDER.length + '</span></header>' +
+      '<div class="bj-detail">' +
+      '<div class="bj-art-big' + (on ? ' is-open' : '') + '">' + bjArt(t, on) + '</div>' +
+      '<p class="bj-eyebrow">' + esc(bjCatKo(t.cat)) + ' · ' + esc(t.hanja) + '</p>' +
+      '<h1 class="bj-h1">' + esc(t.ko) + '</h1>' +
+      '<p class="bj-lead">' + esc(t.cap) + '</p>' +
+      '<div class="bj-gomin">' + (t.gomin || []).map(function (g) {
+        return '<button type="button" class="bj-tagchip" data-bj-tag-go="' + esc(g) + '">' + esc(g) + '</button>';
+      }).join('') + '</div>' +
+      '<ul class="bj-facts">' +
+      '<li><i>전통 효능</i><b>' + esc(t.eff) + '</b></li>' +
+      '<li><i>지니는 법</i><b>' + esc(t.keep) + '</b></li>' +
+      '</ul>' +
+      '<p class="bj-origin">' + esc(t.origin) + '</p>';
+    if (!on) {
+      h += '<div class="bj-buy">' +
+        '<button type="button" class="cta cta-main" data-bj-one="' + esc(id) + '">이 부적 한 장 풀기 · ' + won(bjPr().one) + '</button>' +
+        '<button type="button" class="cta cta-sub" data-bj-three="' + esc(id) + '">고민 3장 묶음 · ' + won(bjPr().three) +
+        '<em>' + esc(bjThreeNames(id).join(' · ')) + '</em></button>' +
+        '<p class="pw-note">결제 연동 준비 중 · 지금은 결제 없이 바로 열립니다</p></div>';
+    } else {
+      h += bjNakHtml(t);
+    }
+    h += '<button type="button" class="cta cta-ghost cta-sm bj-more" data-bj-cat-go="' + esc(t.cat) + '">' +
+      esc(bjCatKo(t.cat)) + ' 부적 더 보기</button>';
+    h += '</div>';
+    return h;
+  }
+
+  function bjGiftHtml(g) {
+    var t = TAL8[g.gift];
+    if (!t) {
+      return '<header class="subbar"><button type="button" class="icon-btn" data-bj-list aria-label="부적소로">←</button>' +
+        '<span class="subbar-title">받은 부적</span></header>' +
+        '<div class="empty"><p>부적 링크가 올바르지 않습니다.</p><span>보낸 사람에게 링크를 다시 받아 주십시오.</span>' +
+        '<button type="button" class="cta cta-main" data-bj-list>부적소 둘러보기</button></div>';
+    }
+    var on = bjHas(g.gift), from = g.from || '친구';
+    return '<header class="subbar"><button type="button" class="icon-btn" data-bj-list aria-label="부적소로">←</button>' +
+      '<span class="subbar-title">받은 부적</span><span class="tag-free">선물</span></header>' +
+      '<div class="bj-gift">' +
+      '<p class="bj-gift-k">' + esc(from) + '님이 보낸</p>' +
+      '<div class="bj-art-big is-open bj-gift-art">' + bjArt(t, true, 'mini') + '</div>' +
+      '<h1 class="bj-h1">[' + esc(t.ko) + ']</h1>' +
+      '<p class="bj-lead">' + esc(t.cap) + '</p>' +
+      (g.msg ? '<blockquote class="bj-gift-msg">“' + esc(g.msg) + '”</blockquote>' : '') +
+      '<p class="bj-gift-hint">' + esc(t.eff) + '. ' + esc(t.keep) + '.</p>' +
+      '<div class="bj-gift-acts">' +
+      '<button type="button" class="cta cta-main" data-bj-receive="' + esc(g.gift) + '">' +
+      (on ? '내 부적으로 열기' : '이 부적 내 부적으로 받기') + '</button>' +
+      '<button type="button" class="cta cta-sub" data-bj-list>부적소 둘러보기</button></div>' +
+      '<p class="pw-note">선물받은 부적은 받는 사람에게 따로 결제를 받지 않습니다 · 링크에는 보낸 사람이 적은 이름과 소원 한 줄만 담깁니다</p>' + +
+      '</div>';
+  }
+
+  function renderBujeok(r) {
+    r = r || {};
+    var host = $('#view-bujeok'); if (!host) return;
+    if (typeof r.gift === 'string' && r.gift) {
+      BJ.gift = { gift: r.gift, from: r.from || '', msg: r.msg || '' };
+      BJ.id = null;
+      host.innerHTML = bjGiftHtml(BJ.gift);
+      show('bujeok'); setTab(''); hideTabs(true);
+      return;
+    }
+    BJ.gift = null;
+    if (r.cat) { BJ.cat = r.cat; BJ.tag = ''; BJ.id = null; }
+    if (r.id && TAL8[r.id]) {
+      BJ.id = r.id;
+      host.innerHTML = bjDetailHtml(r.id);
+      show('bujeok'); setTab(''); hideTabs(true);
+      bjBindNak();
+      return;
+    }
+    BJ.id = null;
+    host.innerHTML = bjListHtml();
+    show('bujeok'); setTab(''); hideTabs(true);
+  }
+
+  function bjBindNak() {
+    ['#bj-name', '#bj-wish'].forEach(function (sel) {
+      var el = $(sel); if (!el) return;
+      el.addEventListener('input', function () { bjPaintPreview(); });
+      el.addEventListener('change', bjSaveNak);
+    });
+    bjPaintPreview();
+  }
+  function bjSaveNak() {
+    if (!BJ.id) return;
+    bjSetNak({ name: bjVal('#bj-name').slice(0, 8), wish: bjVal('#bj-wish').slice(0, 24) });
+  }
+
+  /* ---------- 9:16 배경화면 캔버스 (부적 + 낙관 + 소원) ---------- */
+  function bjImage(id, cb) {
+    var t = TAL8[id];
+    if (!t) { cb(null); return; }
+    if (BJ_IMG[id] !== undefined) { cb(BJ_IMG[id]); return; }
+    var im = new Image();
+    im.onload = function () { BJ_IMG[id] = im.naturalWidth ? im : null; cb(BJ_IMG[id]); };
+    im.onerror = function () { BJ_IMG[id] = null; cb(null); };
+    try { im.src = t.img; } catch (e) { BJ_IMG[id] = null; cb(null); }
+    setTimeout(function () { if (BJ_IMG[id] === undefined) { BJ_IMG[id] = null; cb(null); } }, 6000);
+  }
+  function bjRound(g, x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+  }
+  /* 이미지가 없을 때 캔버스에 그리는 대체 한지 부적 — 도착하면 이 그림 위에 진짜 부적이 덮인다 */
+  function bjPaper(g, t, x, y, w, h) {
+    var pg = g.createLinearGradient(x, y, x + w, y + h);
+    pg.addColorStop(0, '#F1CB3F'); pg.addColorStop(0.5, '#E8BB2B'); pg.addColorStop(1, '#F3D04B');
+    g.fillStyle = pg; g.fillRect(x, y, w, h);
+    g.strokeStyle = 'rgba(169,53,43,.8)'; g.lineWidth = 8; g.strokeRect(x + 24, y + 24, w - 48, h - 48);
+    g.strokeStyle = 'rgba(169,53,43,.45)'; g.lineWidth = 3; g.strokeRect(x + 42, y + 42, w - 84, h - 84);
+    g.fillStyle = '#A9352B';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '700 38px "Nanum Myeongjo", serif';
+    g.fillText('勅 令', x + w / 2, y + 132);
+    var chars = String(t.ko || '부적').replace(/부$/, '').split('');
+    var top = y + 226, bottom = y + h - 150;
+    var fs = Math.min(150, Math.floor((bottom - top) / Math.max(1, chars.length)));
+    var startY = top + (bottom - top - fs * chars.length) / 2 + fs * 0.55;
+    g.font = '800 ' + fs + 'px "Nanum Myeongjo", serif';
+    chars.forEach(function (ch, i) { g.fillText(ch, x + w / 2, startY + fs * i); });
+    g.font = '400 24px "Noto Sans KR", sans-serif';
+    g.fillStyle = 'rgba(169,53,43,.65)';
+    g.fillText(t.hanja || '', x + w / 2, y + h - 96);
+  }
+  /* 붉은 낙관 — 이름 두 글자를 세로로 새긴다 */
+  function bjStamp(g, x, y, s, name) {
+    var chars = String(name || '복').replace(/\s+/g, '').slice(0, 2).split('');
+    if (!chars.length) chars = ['복'];
+    g.save();
+    g.translate(x, y);
+    g.fillStyle = 'rgba(169,53,43,.94)';
+    bjRound(g, 0, 0, s, s, 7); g.fill();
+    g.strokeStyle = 'rgba(251,239,219,.6)'; g.lineWidth = 2.5;
+    bjRound(g, 5, 5, s - 10, s - 10, 4); g.stroke();
+    g.fillStyle = '#FBEFDB';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    var fs = Math.round(s * 0.42);
+    g.font = '700 ' + fs + 'px "Nanum Myeongjo", serif';
+    if (chars.length >= 2) {
+      g.fillText(chars[0], s / 2, s * 0.29);
+      g.fillText(chars[1], s / 2, s * 0.72);
+    } else {
+      g.fillText(chars[0], s / 2, s * 0.52);
+    }
+    g.restore();
+  }
+  function bjPaint(cv, id, name, wish) {
+    var t = TAL8[id]; if (!t || !cv) return;
+    var W = cv.width, H = cv.height, g = cv.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, W, H);
+    var bg = g.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#120D13'); bg.addColorStop(0.55, '#0C0910'); bg.addColorStop(1, '#070509');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    var rg = g.createRadialGradient(W / 2, H * 0.34, 24, W / 2, H * 0.34, H * 0.62);
+    rg.addColorStop(0, 'rgba(169,53,43,.34)'); rg.addColorStop(1, 'rgba(169,53,43,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(216,178,106,.4)'; g.lineWidth = 3; g.strokeRect(34, 34, W - 68, H - 68);
+    g.strokeStyle = 'rgba(216,178,106,.14)'; g.lineWidth = 1.5; g.strokeRect(48, 48, W - 96, H - 96);
+
+    var iw = 720, ih = 1280, ix = (W - iw) / 2, iy = 150;
+    var draw = function (img) {
+      if (img) g.drawImage(img, ix, iy, iw, ih);
+      else bjPaper(g, t, ix, iy, iw, ih);
+      g.strokeStyle = 'rgba(244,227,190,.5)'; g.lineWidth = 2; g.strokeRect(ix - 1, iy - 1, iw + 2, ih + 2);
+
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = 'rgba(216,178,106,.8)';
+      g.font = '600 26px "Noto Sans KR", sans-serif';
+      g.fillText('符 籍 所', W / 2, 92);
+
+      var by = iy + ih;
+      var nm = String(name || '').trim() || '이름 없음';
+      var ws = String(wish || '').trim();
+      g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+      g.fillStyle = 'rgba(201,169,108,.92)';
+      g.font = '600 21px "Noto Sans KR", sans-serif';
+      g.fillText(t.ko + ' · ' + t.hanja, ix, by + 50);
+
+      var fsN = 46;
+      g.fillStyle = '#F4E3BE';
+      g.font = '700 ' + fsN + 'px "Nanum Myeongjo", serif';
+      while (g.measureText(nm).width > 500 && fsN > 24) {
+        fsN -= 2; g.font = '700 ' + fsN + 'px "Nanum Myeongjo", serif';
+      }
+      g.fillText(nm, ix, by + 112);
+      var nmW = g.measureText(nm).width;
+      g.fillStyle = 'rgba(154,140,121,.92)';
+      g.font = '400 20px "Noto Sans KR", sans-serif';
+      g.fillText('님의 부적', ix + nmW + 12, by + 112);
+
+      if (ws) {
+        g.save();
+        g.translate(ix, by + 190);
+        g.rotate(-0.011);
+        g.fillStyle = '#E8D8B6';
+        g.font = 'italic 400 34px "Gowun Batang", "Nanum Myeongjo", serif';
+        wrapLines(g, '“' + ws + '”', 650).slice(0, 2).forEach(function (ln, i) { g.fillText(ln, 0, i * 46); });
+        g.restore();
+      }
+      bjStamp(g, ix + iw - 118, by + 44, 108, nm);
+
+      g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+      g.fillStyle = 'rgba(216,178,106,.2)'; g.fillRect(W / 2 - 140, H - 196, 280, 1);
+      g.fillStyle = 'rgba(154,140,121,.92)';
+      g.font = '400 22px "Noto Sans KR", sans-serif';
+      g.fillText('사주서당 · 부적소', W / 2, H - 148);
+      g.fillStyle = 'rgba(126,118,116,.85)';
+      g.font = '400 18px "Noto Sans KR", sans-serif';
+      g.fillText(bjToday(), W / 2, H - 112);
+    };
+    var cached = BJ_IMG[id];
+    if (cached === undefined) { draw(null); bjImage(id, function (im) { draw(im); }); }
+    else draw(cached || null);
+  }
+  function bjPaintPreview() {
+    var cv = $('#bj-prev');
+    if (!cv || !BJ.id) return;
+    bjPaint(cv, BJ.id, bjVal('#bj-name'), bjVal('#bj-wish'));
+  }
+
+  function bjSave() {
+    var id = BJ.id; if (!id) return;
+    var t = TAL8[id];
+    var nm = bjVal('#bj-name'), ws = bjVal('#bj-wish');
+    bjSetNak({ name: nm, wish: ws });
+    var run = function () {
+      bjImage(id, function () {
+        var cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920;
+        bjPaint(cv, id, nm, ws);
+        var done = function (blob) {
+          if (!blob) { toast('배경화면을 만들지 못했습니다. 화면을 새로 고친 뒤 다시 시도해 주십시오'); return; }
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url; a.download = '사주서당_' + t.ko + '_배경화면.png';
+          document.body.appendChild(a); a.click();
+          setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 5000);
+          toast(bjIOS()
+            ? t.ko + ' 배경화면을 저장했습니다 · 파일 앱 > 다운로드에서 확인하십시오'
+            : t.ko + ' 배경화면을 저장했습니다 · 내려받기 폴더를 확인하십시오');
+        };
+        try { cv.toBlob(done, 'image/png'); } catch (e) { toast('이 브라우저에서는 저장이 안 됩니다. 미리보기를 길게 눌러 저장하십시오.'); }
+      });
+    };
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(run); else run();
+  }
+
+  function bjGiftUrl(id, from, msg) {
+    return location.origin + location.pathname + '#/bujeok?gift=' + encodeURIComponent(id) +
+      '&from=' + encodeURIComponent(from || '') + '&msg=' + encodeURIComponent(msg || '');
+  }
+  function bjGiftLine(t, from, msg) {
+    return (from ? from + '님이 보낸 ' : '') + '[' + t.ko + '] 부적' + (msg ? '\n“' + msg + '”' : '') + '\n사주서당 부적소';
+  }
+  function bjSend() {
+    var id = BJ.id; if (!id) return;
+    var t = TAL8[id];
+    var nm = bjVal('#bj-name'), ws = bjVal('#bj-wish');
+    bjSetNak({ name: nm, wish: ws });
+    var url = bjGiftUrl(id, nm, ws);
+    var line = bjGiftLine(t, nm, ws);
+    var copyFallback = function () {
+      copyText(url, '부적 링크를 복사했습니다. 카톡에 붙여 넣으십시오', null);
+    };
+    if (!navigator.share) { copyFallback(); return; }
+    var run = function () {
+      bjImage(id, function () {
+        var cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920;
+        try { bjPaint(cv, id, nm, ws); } catch (e) { }
+        var go = function (blob) {
+          try {
+            if (blob && window.File && navigator.canShare) {
+              var file = new File([blob], 'sajuseodang-' + id + '.png', { type: 'image/png' });
+              if (navigator.canShare({ files: [file] })) {
+                navigator.share({ files: [file], title: line.split('\n')[0], text: line, url: url }).catch(copyFallback);
+                return;
+              }
+            }
+          } catch (e) { }
+          navigator.share({ title: line.split('\n')[0], text: line, url: url }).catch(copyFallback);
+        };
+        try { cv.toBlob(go, 'image/png'); } catch (e) { go(null); }
+      });
+    };
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(run); else run();
+  }
+  function bjCopyLink() {
+    var id = BJ.id; if (!id) return;
+    var t = TAL8[id];
+    var nm = bjVal('#bj-name'), ws = bjVal('#bj-wish');
+    bjSetNak({ name: nm, wish: ws });
+    copyText(bjGiftUrl(id, nm, ws), '부적 링크를 복사했습니다. 카톡에 붙여 넣으십시오', null);
+  }
+
+  /* 데모 결제 — 시안에서는 결제 즉시 봉인이 풀린다 (실서비스는 PG 결제 후 같은 플래그를 켠다) */
+  function bjBuyOne(id) {
+    if (bjHas(id)) return;
+    bjOpenIds([id]);
+    renderBujeok({ id: id });
+    toast(won(bjPr().one) + ' · ' + TAL8[id].ko + ' 봉인을 풀었습니다');
+  }
+  function bjBuyThree(id) {
+    var picks = bjThreePicks(id);
+    bjOpenIds(picks);
+    renderBujeok({ id: id });
+    toast(won(bjPr().three) + ' · 세 장을 풀었습니다 — ' + picks.map(function (k) { return TAL8[k].ko; }).join(' · '));
+  }
+  function bjReceive(id) {
+    if (!TAL8[id]) return;
+    bjOpenIds([id]);
+    try { history.pushState({ v: 'bujeok' }, '', '#/bujeok/' + id); } catch (e) { }
+    renderBujeok({ id: id });
+    toast(TAL8[id].ko + '을 받았습니다. 이름과 소원을 넣어 저장해 보십시오');
+  }
+
+  /* 부적소 해시 라우트 — #/bujeok · #/bujeok/jaesu · #/bujeok?gift=jaesu&from=..&msg=.. */
+  function bjRoute() {
+    var h = location.hash || '';
+    if (h.indexOf('#/bujeok') !== 0) return null;
+    var rest = h.slice(8);
+    if (rest.charAt(0) === '?') {
+      var q = {};
+      rest.slice(1).split('&').forEach(function (kv) {
+        var i = kv.indexOf('='); if (i < 0) return;
+        try { q[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1)); } catch (e) { }
+      });
+      return { v: 'bujeok', gift: q.gift || '', from: q.from || '', msg: q.msg || '' };
+    }
+    var m = rest.match(/^\/([a-z]+)$/);
+    if (m) return { v: 'bujeok', id: m[1] };
+    return { v: 'bujeok' };
+  }
+  function bjGo(id) {
+    var hash = id ? '#/bujeok/' + id : '#/bujeok';
+    try { history.pushState({ v: 'bujeok' }, '', hash); } catch (e) { }
+    renderBujeok(id ? { id: id } : {});
+  }
+
   /* ---------- 친구 초대 화면 (?invite=) ---------- */
   var INV_REL = {
     same: { line: '같은 기운끼리 만났습니다. 편한데, 둘 다 물러서지 않습니다.' },
@@ -2483,11 +3061,23 @@
   }
 
   function bind() {
+    /* 부적 이미지가 아직 없으면 대체 한지 그림(.bj-ph)이 드러나게 한다 */
+    document.addEventListener('error', function (e) {
+      var el = e.target;
+      if (el && el.tagName === 'IMG' && el.classList && el.classList.contains('bj-img')) {
+        el.classList.add('is-missing');
+      }
+    }, true);
+
     document.addEventListener('click', function (e) {
       var t = e.target.closest('[data-start],[data-lp],[data-tab],[data-tab-go],[data-back],[data-chat-back],[data-edit],[data-gender],[data-next],[data-skip],[data-cast],[data-intro],[data-unlock],[data-unlock-jump],[data-rc-jump],[data-rc-free],[data-card],[data-copy],[data-daily-card],[data-del],' +
         '[data-snack],[data-amulet],[data-amulet-card],[data-amulet-share],[data-share-native],[data-invite-copy],[data-invite-go],' +
-        '[data-talisman],[data-talisman-save],[data-talisman-share],[data-card-share]');
+        '[data-talisman],[data-talisman-save],[data-talisman-share],[data-card-share],' +
+        '[data-bujeok-go],[data-bj-cat],[data-bj-tag],[data-bj-open],[data-bj-list],[data-bj-one],[data-bj-three],' +
+        '[data-bj-save],[data-bj-gift],[data-bj-copy],[data-bj-receive],[data-bj-cat-go],[data-bj-tag-go]');
       if (!t) return;
+
+      if (t.hasAttribute('data-bujeok-go')) { bjGo(null); return; }
 
       if (t.hasAttribute('data-start')) { startFunnel(t.getAttribute('data-start')); return; }
       if (t.hasAttribute('data-lp')) { STATE.lpKey = t.getAttribute('data-lp'); navigate('lp', { key: STATE.lpKey }); return; }
@@ -2553,6 +3143,28 @@
       if (t.hasAttribute('data-talisman')) { unlockTalisman(); return; }
       if (t.hasAttribute('data-talisman-save')) { saveTalisman(); return; }
       if (t.hasAttribute('data-talisman-share')) { shareTalisman(); return; }
+      /* v18 — 부적소 */
+      if (t.hasAttribute('data-bj-cat')) { BJ.cat = t.getAttribute('data-bj-cat'); BJ.tag = ''; renderBujeok({}); return; }
+      if (t.hasAttribute('data-bj-tag')) {
+        var bg = t.getAttribute('data-bj-tag');
+        BJ.tag = (BJ.tag === bg) ? '' : bg;
+        renderBujeok({});
+        return;
+      }
+      if (t.hasAttribute('data-bj-cat-go')) { BJ.cat = t.getAttribute('data-bj-cat-go'); BJ.tag = ''; bjGo(null); return; }
+      if (t.hasAttribute('data-bj-tag-go')) {
+        BJ.cat = 'all'; BJ.tag = t.getAttribute('data-bj-tag-go');
+        bjGo(null);
+        return;
+      }
+      if (t.hasAttribute('data-bj-open')) { bjGo(t.getAttribute('data-bj-open')); return; }
+      if (t.hasAttribute('data-bj-list')) { bjGo(null); return; }
+      if (t.hasAttribute('data-bj-one')) { bjBuyOne(t.getAttribute('data-bj-one')); return; }
+      if (t.hasAttribute('data-bj-three')) { bjBuyThree(t.getAttribute('data-bj-three')); return; }
+      if (t.hasAttribute('data-bj-save')) { bjSave(); return; }
+      if (t.hasAttribute('data-bj-gift')) { bjSend(); return; }
+      if (t.hasAttribute('data-bj-copy')) { bjCopyLink(); return; }
+      if (t.hasAttribute('data-bj-receive')) { bjReceive(t.getAttribute('data-bj-receive')); return; }
       if (t.hasAttribute('data-card-share')) { cardShare(); return; }
       if (t.hasAttribute('data-snack')) { unlockSnack(); return; }
       if (t.hasAttribute('data-amulet')) { t.classList.toggle('is-flipped'); return; }
@@ -2599,6 +3211,7 @@
     var r = routeFromHash();
     if (r.v === 'share') { renderShare(); }
     else if (r.v === 'invite') { renderInvite(); }
+    else if (r.v === 'bujeok') { renderBujeok(r); }
     else { if (r.k) STATE.lpKey = r.k; renderView(r.v); }
     try { history.replaceState({ v: r.v, k: r.k }, '', location.href); } catch (e) { }
   }
