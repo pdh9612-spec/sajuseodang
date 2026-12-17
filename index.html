@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0C0A0E" />
+<meta name="color-scheme" content="dark" />
+<meta name="robots" content="noindex, nofollow" />
+<!-- iPhone 홈 화면 추가 -->
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="사주서당" />
+<meta name="application-name" content="사주서당" />
+<meta name="format-detection" content="telephone=no" />
+<link rel="icon" type="image/svg+xml" href="favicon.svg" />
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+<link rel="manifest" href="manifest.json" />
+<title>사주서당 | 재회·인연·궁합 정통 명리 · 1~4장 무료</title>
+<meta name="description" content="재회·인연·연애·신년·궁합 다섯 분야를 전담 명리 전문가가 읽습니다. 만세력으로 원국을 세우고 1~4장은 무료로 공개합니다." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet" />
+<link rel="preload" as="image" href="assets/yeonji-hero.webp" />
+<link rel="stylesheet" href="styles.css?v=9.4" />
+</head>
+<body>
+<div class="app" id="app">
+
+  <section class="view is-active" id="view-home" data-view="home"></section>
+  <section class="view" id="view-lp" data-view="lp"></section>
+  <section class="view" id="view-chat" data-view="chat"></section>
+  <section class="view view-loading" id="view-loading" data-view="loading">
+    <div class="load-inner">
+      <div class="load-moon"><span></span></div>
+      <p class="load-cap">만세력 세우는 중</p>
+      <div class="pillars" id="load-pillars">
+        <div class="lp"><span class="lp-lab">연주</span><b class="lp-ch">—</b><b class="lp-ch">—</b></div>
+        <div class="lp"><span class="lp-lab">월주</span><b class="lp-ch">—</b><b class="lp-ch">—</b></div>
+        <div class="lp"><span class="lp-lab">일주</span><b class="lp-ch">—</b><b class="lp-ch">—</b></div>
+        <div class="lp"><span class="lp-lab">시주</span><b class="lp-ch">—</b><b class="lp-ch">—</b></div>
+      </div>
+      <ul class="load-steps" id="load-steps">
+        <li>생년월일 확인</li>
+        <li>천간·지지 배치</li>
+        <li>오행 세기 재는 중</li>
+        <li>대운·신살 뽑는 중</li>
+      </ul>
+      <p class="load-line" id="load-line"></p>
+    </div>
+  </section>
+  <section class="view" id="view-result" data-view="result"></section>
+  <section class="view" id="view-daily" data-view="daily"></section>
+  <section class="view" id="view-mine" data-view="mine"></section>
+  <section class="view" id="view-share" data-view="share"></section>
+  <section class="view" id="view-invite" data-view="invite"></section>
+
+  <nav class="tabbar" id="tabbar" aria-label="주요 화면">
+    <button type="button" data-tab="home" class="is-on"><i class="tb-ic tb-home"></i>홈</button>
+    <button type="button" data-tab="daily"><i class="tb-ic tb-daily"></i>오늘의 한 줄</button>
+    <button type="button" data-tab="mine"><i class="tb-ic tb-mine"></i>내 사주</button>
+  </nav>
+
+  <div class="toast" id="toast" role="status"></div>
+</div>
+<script src="engine.js?v=9.4"></script>
+<script src="pro.js?v=9.4"></script>
+<script src="content.js?v=9.4"></script>
+<script src="ai.js?v=9.4"></script>
+<script src="app.js?v=9.4"></script>
+</body>
+</html>
