@@ -1,5 +1,5 @@
 /**
- * 사주서당(四柱書堂) · saju-ai-reading — 유료 본편 실시간 풀이 프록시 v7.0
+ * 홍연당(紅緣堂) · saju-ai-reading — 유료 본편 실시간 풀이 프록시 v7.0
  * ────────────────────────────────────────────────────────────────────────────
  * POST /functions/v1/saju-ai-reading
  *   body(saju/ai.js가 보냄):
@@ -85,7 +85,7 @@ const EXPERT_RULES: Record<string, string> = {
 };
 const TONE_RULES = EXPERT_RULES;
 
-const SYSTEM = (expert: string) => `너는 '사주서당(四柱書堂)'의 정통 사주명리 상담가다. 실제 상담실의 전문가처럼 쓴다.
+const SYSTEM = (expert: string) => `너는 '홍연당(紅緣堂)'의 정통 사주명리 상담가다. 실제 상담실의 전문가처럼 쓴다.
 
 [담당 — 반드시 지킨다]
 ${EXPERT_RULES[expert] ?? EXPERT_RULES[expert === 'yeonji' ? 'reunion' : expert === 'wolha' ? 'destiny' : expert === 'seobang' ? 'newyear' : 'reunion']}

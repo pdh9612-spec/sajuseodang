@@ -320,15 +320,33 @@
     return o;
   }
 
+  function sipseongCountsHidden(sj) {
+    var c = {};
+    sj.pillars.forEach(function (p) {
+      if (p.s !== null) { var k = E.sipseong(sj.dayStem, p.s); c[k] = (c[k] || 0) + 1; }
+      if (p.b !== null) {
+        JIJANG[p.b].forEach(function (hs) {
+          var k2 = E.sipseong(sj.dayStem, hs);
+          c[k2] = (c[k2] || 0) + 1;
+        });
+      }
+    });
+    return c;
+  }
+
   function sipseongGroups(sj) {
     var c = E.sipseongCounts(sj);   // 천간 + 지지 본기
+    var ch = sipseongCountsHidden(sj); // 지장간(중기·여기 포함)
     return {
       raw: c,
+      rawHidden: ch,
       bi: (c['비견'] || 0) + (c['겁재'] || 0),
       sik: (c['식신'] || 0) + (c['상관'] || 0),
       jae: (c['편재'] || 0) + (c['정재'] || 0),
       gwan: (c['편관'] || 0) + (c['정관'] || 0),
       inp: (c['편인'] || 0) + (c['정인'] || 0),
+      hiddenJae: (ch['편재'] || 0) + (ch['정재'] || 0),
+      hiddenGwan: (ch['편관'] || 0) + (ch['정관'] || 0),
       gak: (c['비견'] || 0) + (c['겁재'] || 0) + (c['식신'] || 0) + (c['상관'] || 0) + (c['편재'] || 0) + (c['정재'] || 0) + (c['편관'] || 0) + (c['정관'] || 0) + (c['편인'] || 0) + (c['정인'] || 0)
     };
   }
@@ -407,8 +425,8 @@
   function structures(sj) {
     var g = sipseongGroups(sj), sg = singang(sj), out = [];
     var inner = innerRelations(sj);
-    if (g.gwan === 0) out.push({ key: 'mugwan', label: '무관(無官)', note: '관성이 없다' });
-    if (g.jae === 0) out.push({ key: 'mujae', label: '무재(無財)', note: '재성이 없다' });
+    if (g.gwan === 0 && g.hiddenGwan === 0) out.push({ key: 'mugwan', label: '무관(無官)', note: '관성이 없다' });
+    if (g.jae === 0 && g.hiddenJae === 0) out.push({ key: 'mujae', label: '무재(無財)', note: '재성이 없다' });
     if ((g.raw['편관'] || 0) > 0 && (g.raw['정관'] || 0) > 0) out.push({ key: 'gwansal', label: '관살혼잡', note: '편관과 정관이 같이 있다' });
     if (g.sik >= 3) out.push({ key: 'siksang', label: '식상발달', note: '식상이 ' + g.sik + '개' });
     if (g.inp >= 3) out.push({ key: 'inseong', label: '인성과다', note: '인성이 ' + g.inp + '개' });
@@ -614,6 +632,7 @@
       WONJIN.forEach(function (c) { if (has(c, A.v, B.v)) other.push({ kind: '원진', a: BRANCH[A.v], b: BRANCH[B.v], at: A.at + '·' + B.at }); });
       HYEONG.forEach(function (c) { if (has(c, A.v, B.v)) other.push({ kind: '형', a: BRANCH[A.v], b: BRANCH[B.v], at: A.at + '·' + B.at }); });
       PA.forEach(function (c) { if (has(c, A.v, B.v)) other.push({ kind: '파', a: BRANCH[A.v], b: BRANCH[B.v], at: A.at + '·' + B.at }); });
+      HAE.forEach(function (c) { if (has(c, A.v, B.v)) other.push({ kind: '해', a: BRANCH[A.v], b: BRANCH[B.v], at: A.at + '·' + B.at }); });
       if (A.v === B.v && JAHAENG.indexOf(A.v) >= 0) other.push({ kind: '자형', a: BRANCH[A.v], b: BRANCH[B.v], at: A.at + '·' + B.at });
     }
     // 삼합·방합 — 세 글자가 다 모였는지
