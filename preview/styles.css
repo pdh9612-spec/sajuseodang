@@ -2206,3 +2206,89 @@ body{font-size:15px}
 }
 /* '고민 3장 묶음' 작은 썸네일도 9:16 그대로 */
 .bj3-thumbs img{width:27px;height:48px;object-fit:contain;background:#E9BC2C}
+
+/* ============================================================
+   v25 (2026-12-18) — 990원 우선 가격 UX · 차감 표시 · 타이틀 질감 ·
+   환불 한 줄 푸터 · 스크롤 등장 · (JS) 자동 스와이프
+   ============================================================ */
+
+/* 1) 990원 우선 가격 UX — 차감(취소선) 금액과 업셀 링크 */
+.unlock-row .ur-s{
+  flex:0 0 auto;font-family:var(--sans);font-size:11px;font-weight:400;color:#847A6E;
+  text-decoration:line-through;white-space:nowrap;letter-spacing:-.01em;
+}
+.unlock-row.is-main .ur-s{color:rgba(59,42,11,.58)}
+.unlock-lead{font-size:12.5px;line-height:1.65;color:#A69A88}
+
+/* 무료 네 장 끝 — 990원 메인 버튼 아래 차분한 직답 업셀 */
+.fn-upsell{margin:13px 0 0;padding-top:12px;border-top:1px dashed rgba(216,178,106,.24);text-align:center}
+.fn-upsell span{display:block;font-size:11px;color:#8E8272;letter-spacing:-.01em}
+.fn-upsell-btn{
+  margin-top:6px;display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  padding:9px 15px;border-radius:5px;border:1px solid rgba(216,178,106,.32);
+  background:rgba(216,178,106,.055);font-size:13px;font-weight:600;color:#E4CF9F;letter-spacing:-.02em;
+}
+.fn-upsell-btn:active{background:rgba(216,178,106,.14)}
+.fn-upsell em{display:block;margin-top:6px;font-style:normal;font-size:10.5px;line-height:1.55;color:#7E7568}
+.free-next .cta-main b,.rc-next-btn b{font-weight:800}
+
+/* LP 가격 카드 — 990원 한 장 → 전체 */
+.pc-line span{font-family:var(--serif);font-size:14px;color:#B9A98E;letter-spacing:-.02em}
+
+/* 푸터 최하단 — 작은 환불 안내 한 줄 */
+.foot-refund{margin:7px 0 0;font-size:9.5px;line-height:1.65;color:#514B50;letter-spacing:-.01em;word-break:keep-all}
+.foot-refund a{color:#7E7368;text-decoration:underline;text-underline-offset:2px}
+
+/* 2) 타이틀 위계 — 조금 더 크게 */
+.home-hook b{font-size:23px;line-height:1.4;letter-spacing:-.04em}
+.home-hook span{font-size:13.5px}
+.block-head h2{font-size:27px;line-height:1.3;letter-spacing:-.05em}
+.sec-top h3{font-size:22px;letter-spacing:-.045em}
+.lp-h1{font-size:32px;line-height:1.28}
+.bj-hero-h{font-size:32px}
+.bj-h1{font-size:28px}
+.why h4{font-size:20px;letter-spacing:-.04em}
+.ch-title{font-size:18.5px}
+.shared-h{font-size:26px}
+.inv-h{font-size:26px}
+.fan-cap b{font-size:max(16px,4.9cqw)}
+.fan-ask{font-size:14.5px}
+.subbar-title{font-size:15px}
+
+/* 3) 한지·금니 질감 — 금박 그라디언트 + 가는 빗질 결 (과한 글로우·네온 없이) */
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+  .home-hook b,
+  .block-head h2,
+  .sec-top h3,
+  .lp-h1,
+  .bj-hero-h,
+  .bj-h1,
+  .why h4,
+  .ch-title,
+  .shared-h,
+  .inv-h,
+  .fan-cap b{
+    background-image:
+      repeating-linear-gradient(112deg,
+        rgba(255,255,255,.075) 0 1px,
+        rgba(255,255,255,0) 1px 3px,
+        rgba(0,0,0,.07) 3px 4px,
+        rgba(0,0,0,0) 4px 6px),
+      linear-gradient(180deg,#FBF0D4 0%,#EDD69E 36%,#D0A65A 68%,#A67E43 100%);
+    -webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;color:transparent;
+    text-shadow:none;
+  }
+  /* 먹 번짐 — 글자 뒤에 아주 옅게 스민 그림자만 남긴다 */
+  .home-hook b{filter:drop-shadow(0 1px 0 rgba(38,26,12,.6)) drop-shadow(0 5px 12px rgba(0,0,0,.32))}
+  .block-head h2,.lp-h1,.bj-hero-h{filter:drop-shadow(0 1px 0 rgba(18,12,6,.55))}
+  .sec-top h3,.why h4,.ch-title,.bj-h1,.shared-h,.inv-h{filter:drop-shadow(0 1px 0 rgba(18,12,6,.5))}
+  .fan-cap b{filter:drop-shadow(0 1px 4px rgba(0,0,0,.88))}
+}
+
+/* 4) 스크롤 등장 효과 — 내리면 블록이 한 번씩 살짝 올라오며 나타난다 */
+.rv{opacity:0;transform:translateY(16px);transition:opacity .58s cubic-bezier(.22,.8,.3,1),transform .58s cubic-bezier(.22,.8,.3,1)}
+.rv.is-in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){
+  .rv{opacity:1 !important;transform:none !important;transition:none !important}
+}
