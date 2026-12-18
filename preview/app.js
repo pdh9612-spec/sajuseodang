@@ -3362,8 +3362,11 @@
         var asks = buildAsks(), ci = -1;
         for (var i = 0; i < asks.length; i++) { if (!answered(asks[i].id)) { ci = i; break; } }
         var prev = ci - 1;
+        var curProd = C.PRODUCTS[STATE.menu];
         /* 상대를 건너뛰었거나 생년월일이 없으면 상대 생시 단계는 건너뛰고 그 앞으로 돌아간다 */
         while (prev > 0 && asks[prev].id === 'phour' && (!STATE.partner.set || STATE.partner.skipped)) prev--;
+        /* 솔로로 골라 상대 단계를 자동으로 건너뛴 경우에는 상대·상대 생시를 지나 상태 질문으로 돌아간다 */
+        while (prev > 0 && situNoPartner(curProd) && (asks[prev].id === 'partner' || asks[prev].id === 'phour')) prev--;
         if (prev < 0) { navigate('home'); return; }
         clearAnswer(asks[prev].id);
         renderChat();
