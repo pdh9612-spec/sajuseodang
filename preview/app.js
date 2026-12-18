@@ -48,7 +48,7 @@
       addr: '서울특별시 마포구 마포대로 73, 1714호(도화동, 에스케이허브그린)', // 사업장 주소 (도로명 + 상세)
       tel: '',               // 고객센터 유선번호 (휴대폰 불가)
       email: 'pdh9612@gmail.com', // 고객센터 이메일
-      host: ''               // 호스팅 제공자
+      host: 'GitHub, Inc.'   // 호스팅 제공자 (전자상거래법 시행령 제11조의4)
     },
     /* 약관·정책 페이지 — 푸터에서 링크한다 */
     LEGAL: {
@@ -74,6 +74,7 @@
     hour: null, hourSet: false,
     partner: { raw: '', y: null, m: null, d: null, set: false, skipped: false, hour: null, hourSet: false },
     question: '', questionSet: false,
+    questionNote: '', qError: '', nameError: '',
     situ: {}, situSet: false
   };
   var CTX = null;
@@ -681,22 +682,32 @@
     }).join('') + '</dl>';
   }
 
-  /* 하단 푸터 — 홈·상품 안내·부적소·결제 결과지에 같은 구조로 들어간다 */
+  /* 하단 푸터 — 2026-12-18 심플 개편.
+     전자상거래법 제10조·시행령 제11조의4, PG 심사에 필요한 최소 정보만 남긴다:
+     상호·대표·사업자등록번호·주소·문의 이메일·통신판매업 신고·호스팅 상호 + 약관 링크 1줄.
+     절입 보정·미성년자·AI 고지 전문은 약관·결제 고지블록(noticeBlock)으로 옮겼다. */
   function footHtml() {
+    var b = CONFIG.BIZ;
+    var idLine = [];
+    if (b.name) idLine.push(esc(b.name));
+    if (b.ceo) idLine.push('대표 ' + esc(b.ceo));
+    if (b.reg) idLine.push('사업자등록번호 ' + esc(b.reg));
+    var subLine = [];
+    if (b.email) subLine.push('문의 ' + esc(b.email));
+    if (b.host) subLine.push('호스팅 ' + esc(b.host));
+    if (b.mailorder) subLine.push('통신판매업 ' + esc(b.mailorder));
     return '<footer class="foot">' +
-      '<div class="foot-top"><div class="seal seal-sm">四柱<br>書堂</div>' +
-      '<p class="foot-brand">사주서당</p><p class="foot-tag">인연을 읽는 밤</p></div>' +
+      '<p class="foot-brand">사주서당</p>' +
+      (idLine.length ? '<p class="foot-info">' + idLine.join(' · ') + '</p>' : '') +
+      (b.addr ? '<p class="foot-info">' + esc(b.addr) + '</p>' : '') +
+      (subLine.length ? '<p class="foot-info">' + subLine.join(' · ') + '</p>' : '') +
       '<nav class="foot-links" aria-label="약관 및 정책">' +
       '<a href="' + esc(CONFIG.LEGAL.terms) + '">이용약관</a>' +
-      '<a href="' + esc(CONFIG.LEGAL.privacy) + '">개인정보 처리방침</a>' +
-      '<a href="' + esc(CONFIG.LEGAL.refund) + '">환불·청약철회</a>' +
-      '<a href="#/wealth">상품 안내</a></nav>' +
-      bizHtml() +
-      '<p class="foot-line">동양 사주명리학의 원리로 계산하고 AI로 해석을 작성합니다. 오락 목적의 콘텐츠이며 미래를 단정하지 않습니다.</p>' +
-      '<p class="foot-line">' + esc(E.NOTE_JEOL) + '</p>' +
-      (BOUNDARY ? '<p class="foot-line">' + esc(BOUNDARY) + '</p>' : '') +
-      '<p class="foot-line">미성년자가 결제한 경우 법정대리인의 동의가 필요하며, 동의 없이 결제한 경우 본인 또는 법정대리인이 취소할 수 있습니다.</p>' +
-      '<p class="foot-line dim">© 2026 사주서당</p></footer>';
+      '<a href="' + esc(CONFIG.LEGAL.privacy) + '">개인정보처리방침</a>' +
+      '<a href="' + esc(CONFIG.LEGAL.refund) + '">환불정책</a>' +
+      '<a href="#/wealth">상품 안내</a>' +
+      '<a href="https://www.ftc.go.kr/www/selectBizCommList.do?key=254" target="_blank" rel="noopener">사업자정보확인</a></nav>' +
+      '<p class="foot-copy">오락 목적의 콘텐츠 · © 2026 사주서당</p></footer>';
   }
 
   /* ---------------------------------------------------------
@@ -878,6 +889,32 @@
     return String(r).replace(/\{name\}/g, STATE.name || '');
   }
 
+  /* 2026-12-18 — 상황 선택 도우미
+     · situ.before === 'partner' 인 종목(연애운)은 마음의 자리를 먼저 묻는다
+     · situ.noPartnerIdx 에 든 선택(솔로)은 상대 생년월일·시각 단계를 자동으로 건너뛴다
+     · situ.multi 가 2 이상이면 두 개까지 고르는 토글 (재물운·신년운세) */
+  function situNoPartner(p) {
+    if (!p || !p.situ || !p.situ.noPartnerIdx) return false;
+    var v = STATE.situ[p.situ.key];
+    return typeof v === 'number' && p.situ.noPartnerIdx.indexOf(v) >= 0;
+  }
+  function situCrush(p) {
+    if (!p || !p.situ || !p.situ.crushIdx) return false;
+    var v = STATE.situ[p.situ.key];
+    return typeof v === 'number' && p.situ.crushIdx.indexOf(v) >= 0;
+  }
+  function situMulti(p) { return (p && p.situ && p.situ.multi) || 0; }
+  function situArr(p) {
+    var v = p && p.situ ? STATE.situ[p.situ.key] : undefined;
+    if (Array.isArray(v)) return v.slice();
+    return typeof v === 'number' ? [v] : [];
+  }
+  function situOptionsByState(p) {
+    if (p.qChipsSolo && situNoPartner(p)) return p.qChipsSolo;
+    if (p.qChipsCrush && situCrush(p)) return p.qChipsCrush;
+    return p.qChips || [];
+  }
+
   function buildAsks() {
     var p = C.PRODUCTS[STATE.menu], t = C.expertFor(STATE.menu), a = t.ask;
     var asks = [
@@ -886,13 +923,16 @@
       { id: 'birth', bubbles: [a.birth] },
       { id: 'hour', bubbles: [a.hour] }
     ];
+    var situBubble = p.situ.ask || (p.situ.label + '?');
+    var situBefore = p.situ.before === 'partner';
+    if (situBefore) asks.push({ id: 'situ', bubbles: [situBubble] });
     if (p.partner) {
       asks.push({ id: 'partner', bubbles: [a.partner] });
       /* 상대 생시 — 단계 수가 튀지 않도록 목록에는 늘 넣고, 상대를 건너뛰면 답한 것으로 친다 */
       asks.push({ id: 'phour', bubbles: [a.phour] });
     }
     asks.push({ id: 'question', bubbles: [a.question] });
-    asks.push({ id: 'situ', bubbles: [p.situ.label + '?'] });
+    if (!situBefore) asks.push({ id: 'situ', bubbles: [situBubble] });
     asks.push({ id: 'confirm', bubbles: [a.confirm] });
     return asks;
   }
@@ -906,12 +946,13 @@
     return label + '?';
   }
   function answered(id) {
+    var p = C.PRODUCTS[STATE.menu];
     if (id === 'name') return !!STATE.name;
     if (id === 'gender') return STATE.genderSet;
     if (id === 'birth') return !!(STATE.y && STATE.m && STATE.d);
     if (id === 'hour') return STATE.hourSet;
-    if (id === 'partner') return STATE.partner.set || STATE.partner.skipped;
-    if (id === 'phour') return !STATE.partner.set || STATE.partner.skipped || !!STATE.partner.hourSet;
+    if (id === 'partner') return situNoPartner(p) || STATE.partner.set || STATE.partner.skipped;
+    if (id === 'phour') return situNoPartner(p) || !STATE.partner.set || STATE.partner.skipped || !!STATE.partner.hourSet;
     if (id === 'question') return STATE.questionSet;
     if (id === 'situ') return !!STATE.situSet;
     return false;
@@ -922,10 +963,17 @@
     if (id === 'gender') return STATE.gender === 'm' ? '남자' : '여자';
     if (id === 'birth') return dateStr(STATE.y, STATE.m, STATE.d) + (STATE.cal === 'lunar' ? ' 음력' + (STATE.leap ? ' 윤달' : '') : ' 양력');
     if (id === 'hour') return STATE.hourSet ? (STATE.hour === null ? '태어난 시간 모름' : hourLabel(STATE.hour)) : '';
-    if (id === 'partner') return STATE.partner.skipped ? '상대 정보 없이 내 사주만' : (STATE.partner.raw ? partnerLabel() : '');
+    if (id === 'partner') {
+      if (situNoPartner(p)) return '솔로 · 상대 없이 내 사주만';
+      return STATE.partner.skipped ? '상대 정보 없이 내 사주만' : (STATE.partner.raw ? partnerLabel() : '');
+    }
     if (id === 'phour') return STATE.partner.hourSet ? (STATE.partner.hour === null ? '시간 모름' : hourLabel(STATE.partner.hour)) : '';
     if (id === 'question') return STATE.questionSet ? (STATE.question ? esc(STATE.question) : '질문 없이 보기') : '';
     if (id === 'situ') {
+      if (situMulti(p) > 1) {
+        var arr = situArr(p);
+        return arr.filter(function (i) { return p.situ.opts[i]; }).map(function (i) { return p.situ.opts[i]; }).join(' · ');
+      }
       var v = STATE.situ[p.situ.key];
       return v === undefined ? '' : p.situ.opts[v];
     }
@@ -943,13 +991,13 @@
     return STATE.partner.hourSet && typeof STATE.partner.hour === 'number' ? STATE.partner.hour : null;
   }
   function clearAnswer(id) {
-    if (id === 'name') STATE.name = '';
+    if (id === 'name') { STATE.name = ''; STATE.nameError = ''; }
     if (id === 'gender') { STATE.genderSet = false; }
     if (id === 'birth') { STATE.y = STATE.m = STATE.d = null; STATE.birthRaw = ''; }
     if (id === 'hour') { STATE.hourSet = false; STATE.hour = null; }
     if (id === 'partner') { STATE.partner = { raw: '', y: null, m: null, d: null, set: false, skipped: false, hour: null, hourSet: false }; }
     if (id === 'phour') { STATE.partner.hourSet = false; STATE.partner.hour = null; }
-    if (id === 'question') { STATE.questionSet = false; STATE.question = ''; }
+    if (id === 'question') { STATE.questionSet = false; STATE.question = ''; STATE.questionNote = ''; STATE.qError = ''; }
     if (id === 'situ') { STATE.situSet = false; STATE.situ = {}; }
   }
 
@@ -980,6 +1028,7 @@
     /* 지나온 묻고 답한 것 — 이미 한 대화라 한 번에 그린다 */
     for (var j = 0; j < ci; j++) {
       var a = asks[j];
+      if (situNoPartner(p) && (a.id === 'partner' || a.id === 'phour')) continue;
       if (a.id === 'phour' && (!STATE.partner.set || STATE.partner.skipped)) continue;
       log.appendChild(bubbleEl(t, a.bubbles[a.bubbles.length - 1]));
       var row = document.createElement('div');
@@ -1000,9 +1049,22 @@
     return true;
   }
 
+  /* 입력 패널만 다시 그린다 — 말풍선을 다시 틀지 않고, 입력값과 포커스를 유지한다 */
+  function redrawAskPanel(ask, p) {
+    var host = $('#ask-panel'); if (!host) return;
+    host.innerHTML = askPanel(ask, p);
+    bindAsk(ask, p);
+  }
+  function askById(id) {
+    var asks = buildAsks();
+    for (var i = 0; i < asks.length; i++) if (asks[i].id === id) return asks[i];
+    return asks[0];
+  }
+
   function askPanel(ask, p) {
     if (ask.id === 'name') {
       return '<div class="panel"><input type="text" id="in-name" class="text-in" maxlength="12" placeholder="이름 또는 닉네임" autocomplete="off" value="' + esc(STATE.name) + '" enterkeyhint="done">' +
+        (STATE.nameError ? '<p class="hint is-err" id="name-err" role="alert">' + esc(STATE.nameError) + '</p>' : '') +
         '<button type="button" class="cta cta-main cta-sm" data-next="name">말하겠습니다</button></div>';
     }
     if (ask.id === 'gender') {
@@ -1027,11 +1089,13 @@
         '</div></div>';
     }
     if (ask.id === 'partner') {
+      var skipLabel = p.partnerSkip || '상대 정보 없이 내 사주만 보기';
+      var alt = p.partnerAlt ? '<button type="button" class="cta cta-ghost" data-start="' + esc(p.partnerAlt.key) + '">' + esc(p.partnerAlt.label) + '</button>' : '';
       return '<div class="panel">' +
         '<input type="text" id="in-partner" class="text-in num" inputmode="numeric" maxlength="8" placeholder="상대 생년월일 6자리" autocomplete="off" value="' + esc(STATE.partner.raw) + '" enterkeyhint="done">' +
         '<p class="hint" id="partner-echo">모르시면 아래 버튼을 누르십시오 · 그 사람 원국 없이 내 사주만 봅니다</p>' +
         '<button type="button" class="cta cta-main cta-sm" data-next="partner">다음</button>' +
-        '<button type="button" class="cta cta-ghost" data-skip="partner">상대 정보 없이 내 사주만 보기</button></div>';
+        '<button type="button" class="cta cta-ghost" data-skip="partner">' + esc(skipLabel) + '</button>' + alt + '</div>';
     }
     if (ask.id === 'phour') {
       return '<div class="panel"><div class="hour-grid">' +
@@ -1042,19 +1106,36 @@
         '</div><p class="hint">모르셔도 됩니다. 모름을 누르면 그 사람 시주를 비우고 두 원국을 겹칩니다.</p></div>';
     }
     if (ask.id === 'question') {
-      var qEx = (p.qChips && p.qChips[0]) ? p.qChips[0] : '지금 가장 궁금한 것';
+      var chips = situOptionsByState(p);
+      var qEx = chips[0] || '지금 가장 궁금한 것';
       return '<div class="panel"><textarea id="in-q" class="text-in" rows="2" maxlength="80" placeholder="예: ' + esc(qEx) + '">' + esc(STATE.question) + '</textarea>' +
-        '<div class="chip-row chip-row-left">' + p.qChips.map(function (q) { return '<button type="button" class="chip chip-btn" data-q="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') + '</div>' +
+        (STATE.qError ? '<p class="hint is-err" id="q-err" role="alert">' + esc(STATE.qError) + '</p>' : '') +
+        '<div class="chip-row chip-row-left">' + chips.map(function (q) { return '<button type="button" class="chip chip-btn" data-q="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') + '</div>' +
         '<button type="button" class="cta cta-main cta-sm" data-next="question">다음</button>' +
         '<button type="button" class="cta cta-ghost" data-skip="question">질문 없이 보기</button></div>';
     }
     if (ask.id === 'situ') {
+      var multi = situMulti(p);
+      if (multi > 1) {
+        var sel = situArr(p);
+        return '<div class="panel">' +
+          '<p class="hint situ-hint">' + esc(p.situ.hint || '해당되는 걸 골라 주세요. ' + (multi === 2 ? '두 개까지' : multi + '개까지') + ' 돼요.') + '</p>' +
+          '<div class="pick-wrap pick-multi">' + p.situ.opts.map(function (o, i) {
+            var at = sel.indexOf(i), on = at >= 0, dim = !on && sel.length >= multi;
+            return '<button type="button" data-situ="' + i + '" class="' + (on ? 'is-on ' : '') + (dim ? 'is-dim' : '') + '"' + (dim ? ' aria-disabled="true"' : '') + '>' +
+              (on ? '<span class="pk-ord">' + (at === 0 ? '주된 것' : '함께') + '</span>' : '') + esc(o) + '</button>';
+          }).join('') + '</div>' +
+          '<button type="button" class="cta cta-main cta-sm" data-next="situ"' + (sel.length ? '' : ' disabled') + '>' + (sel.length ? '다음' : '하나 이상 골라 주세요') + '</button>' +
+          '</div>';
+      }
       return '<div class="panel"><div class="pick-wrap">' + p.situ.opts.map(function (o, i) {
         return '<button type="button" data-situ="' + i + '"' + (STATE.situ[p.situ.key] === i ? ' class="is-on"' : '') + '>' + esc(o) + '</button>';
       }).join('') + '</div></div>';
     }
     /* confirm */
-    return '<div class="panel"><div class="summary">' + summaryChips() + '</div>' +
+    return '<div class="panel">' +
+      (STATE.questionNote ? '<p class="hint is-note" id="q-note">' + esc(STATE.questionNote) + '</p>' : '') +
+      '<div class="summary">' + summaryChips() + '</div>' +
       '<p class="fine">입력한 정보는 사주를 세우는 데만 씁니다.</p>' +
       '<button type="button" class="cta cta-main" data-cast>사주 펴고 다음 궁금증 열기</button></div>';
   }
@@ -1067,8 +1148,8 @@
       ['birth', '생년월일', answerText('birth')],
       ['hour', '시간', answerText('hour')]
     ];
-    if (p.partner) rows.push(['partner', '상대', answerText('partner')]);
-    if (p.partner && STATE.partner.set && !STATE.partner.skipped) rows.push(['phour', '상대 시간', answerText('phour')]);
+    if (p.partner && !situNoPartner(p)) rows.push(['partner', '상대', answerText('partner')]);
+    if (p.partner && !situNoPartner(p) && STATE.partner.set && !STATE.partner.skipped) rows.push(['phour', '상대 시간', answerText('phour')]);
     rows.push(['question', '질문', answerText('question') || '없음']);
     rows.push(['situ', '상황', answerText('situ')]);
     return '<div class="sm-grid">' + rows.map(function (r) {
@@ -1082,6 +1163,13 @@
     var t = C.expertFor(STATE.menu);
     if (ask.id === 'name') {
       var n = $('#in-name');
+      n.addEventListener('input', function () {
+        STATE.name = n.value;
+        if (STATE.nameError) {
+          STATE.nameError = '';
+          var er = $('#name-err'); if (er && er.parentNode) er.parentNode.removeChild(er);
+        }
+      });
       n.addEventListener('keydown', function (e) { if (e.key === 'Enter') commitName(); });
       n.focus();
     }
@@ -1136,17 +1224,47 @@
     }
     if (ask.id === 'question') {
       var q = $('#in-q');
+      function clearQErr() {
+        if (!STATE.qError) return;
+        STATE.qError = '';
+        var er = $('#q-err'); if (er && er.parentNode) er.parentNode.removeChild(er);
+      }
       $$('[data-q]', host).forEach(function (chip) {
-        chip.addEventListener('click', function () { q.value = chip.getAttribute('data-q'); STATE.question = q.value; });
+        chip.addEventListener('click', function () { q.value = chip.getAttribute('data-q'); STATE.question = q.value; clearQErr(); });
       });
+      q.addEventListener('input', function () { STATE.question = q.value; clearQErr(); });
       q.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); commitQuestion(); } });
       q.focus();
     }
     if (ask.id === 'situ') {
+      var multi = situMulti(p);
+      if (multi > 1) {
+        $$('[data-situ]', host).forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var idx = +btn.getAttribute('data-situ');
+            var arr = situArr(p);
+            var at = arr.indexOf(idx);
+            if (at >= 0) arr.splice(at, 1);
+            else if (arr.length >= multi) { toast('두 개까지 고를 수 있어요. 가장 큰 것부터 골라 주세요'); return; }
+            else arr.push(idx);
+            STATE.situ = {}; STATE.situ[p.situ.key] = arr;
+            STATE.situSet = false;
+            redrawAskPanel(ask, p);
+          });
+        });
+        return;
+      }
       $$('[data-situ]', host).forEach(function (btn) {
         btn.addEventListener('click', function () {
-          STATE.situ = {}; STATE.situ[p.situ.key] = +btn.getAttribute('data-situ');
-          STATE.situSet = true; renderChat();
+          var idx = +btn.getAttribute('data-situ');
+          STATE.situ = {}; STATE.situ[p.situ.key] = idx;
+          STATE.situSet = true;
+          if (p.situ.noPartnerIdx && p.situ.noPartnerIdx.indexOf(idx) >= 0) {
+            /* 솔로 — 상대 단계를 비운다. 상대 생년월일을 묻지 않고 내 사주만으로 본다 */
+            STATE.partner = { raw: '', y: null, m: null, d: null, set: false, skipped: false, hour: null, hourSet: false };
+            if (p.situ.reactSolo) CHAT.react = p.situ.reactSolo;
+          }
+          renderChat();
         });
       });
     }
@@ -1196,9 +1314,17 @@
     echo.classList.add('is-ok');
   }
   function commitName() {
-    var v = ($('#in-name').value || '').trim();
-    if (!v) { toast('이름 또는 닉네임을 한 글자라도 적어 주십시오'); return; }
-    STATE.name = v.slice(0, 12);
+    var el = $('#in-name');
+    var v = el ? el.value : STATE.name;
+    var g = C.guardName(v);
+    if (!g.ok) {
+      STATE.nameError = g.message;
+      STATE.name = String(v || '').slice(0, 12);
+      redrawAskPanel(askById('name'), C.PRODUCTS[STATE.menu]);
+      return;
+    }
+    STATE.nameError = '';
+    STATE.name = g.text;
     CHAT.react = reactLine('name');
     renderChat();
   }
@@ -1222,8 +1348,38 @@
     renderChat();
   }
   function commitQuestion() {
-    STATE.question = ($('#in-q').value || '').trim().slice(0, 80);
+    var el = $('#in-q');
+    var raw = el ? el.value : STATE.question;
+    if (!String(raw || '').trim()) {
+      STATE.question = ''; STATE.questionSet = true; STATE.questionNote = ''; STATE.qError = '';
+      renderChat();
+      return;
+    }
+    var g = C.guardQuestion(raw);
+    if (g.action === 'block') {
+      STATE.qError = g.message;
+      STATE.question = String(raw).slice(0, 80);
+      redrawAskPanel(askById('question'), C.PRODUCTS[STATE.menu]);
+      return;
+    }
+    STATE.qError = '';
+    if (g.action === 'fallback') {
+      /* 인젝션·무의미한 입력 — 결과지에 원문을 찍지 않고 '질문 없이 보기'로 대체 */
+      STATE.question = '';
+      STATE.questionSet = true;
+      STATE.questionNote = g.message;
+      renderChat();
+      return;
+    }
+    STATE.question = g.text;
     STATE.questionSet = true;
+    STATE.questionNote = (g.action === 'mask') ? g.message : '';
+    renderChat();
+  }
+  function commitSitu() {
+    var p = C.PRODUCTS[STATE.menu];
+    if (situMulti(p) > 1 && !situArr(p).length) { toast('하나라도 골라 주세요'); return; }
+    STATE.situSet = true;
     renderChat();
   }
 
@@ -1846,61 +2002,29 @@
   }
 
   /* ---------------------------------------------------------
-     v20 — 봉인 잠금: 대각선 X자 사슬 + 붉은 봉인 도장(封印)
-     잠긴 부적은 ①강한 블러 ②어두운 베일 ③사슬·도장으로 덮어
-     화면을 캐처해 문양을 그대로 쓸 수 없게 한다. 열리면 전부 사라진다.
+     v21 — 잠금 표시 간소화: 사슬(X자 쇠사슬)·붉은 봉인 도장(封印)을 걷어내고
+     노란 한지와 붉은 문양의 실루엣이 어렴풋이 보이는 정도로만 덮는다.
+     남는 것은 작은 자물쇠와 한 줄 안내뿐. 열리면 전부 사라진다.
      --------------------------------------------------------- */
-  var LS_CHAIN = null;
-  function lsChainSvg() {
-    if (LS_CHAIN) return LS_CHAIN;
-    var W = 90, H = 160, out = '';
-    [{ x1: 0, y1: 0, x2: W, y2: H }, { x1: W, y1: 0, x2: 0, y2: H }].forEach(function (d) {
-      var dx = d.x2 - d.x1, dy = d.y2 - d.y1;
-      var len = Math.sqrt(dx * dx + dy * dy), ang = Math.atan2(dy, dx) * 180 / Math.PI;
-      out += '<line x1="' + d.x1 + '" y1="' + d.y1 + '" x2="' + d.x2 + '" y2="' + d.y2 +
-        '" stroke="#0F0906" stroke-width="10" stroke-linecap="round" opacity=".5"/>' +
-        '<line x1="' + d.x1 + '" y1="' + d.y1 + '" x2="' + d.x2 + '" y2="' + d.y2 +
-        '" stroke="#4A3418" stroke-width="5.4" stroke-linecap="round" opacity=".9"/>';
-      /* 긴 고리와 짧은 연결고리를 번갈아 — 쪼리었다 풀리는 사슬 고리처럼 */
-      var n = 21;
-      for (var i = 0; i <= n; i++) {
-        var t = i / n;
-        var cx = (d.x1 + dx * t).toFixed(2), cy = (d.y1 + dy * t).toFixed(2);
-        var longLink = (i % 2 === 0);
-        var rx = longLink ? 8.2 : 3.4, ry = longLink ? 4.4 : 6.0;
-        var tr = ' transform="rotate(' + ang.toFixed(1) + ' ' + cx + ' ' + cy + ')"';
-        var geo = 'cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '"' + tr;
-        out += '<ellipse ' + geo + ' fill="#A9843C" stroke="#120B06" stroke-width="2.4"/>' +
-          '<ellipse ' + geo + ' fill="none" stroke="#EBD7A6" stroke-width="1"/>';
-      }
-    });
-    LS_CHAIN = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' + out + '</svg>';
-    return LS_CHAIN;
-  }
-  /* 사슬은 화면마다 되풀이되니 DOM에 그리지 않고 배경 그림 한 장으로 깔아 둔다 */
-  function lsEnsureChainStyle() {
-    if (document.getElementById('ls-chain-style')) return;
-    var st = document.createElement('style');
-    st.id = 'ls-chain-style';
-    st.textContent = '.lock-seal::before{content:"";position:absolute;inset:0;' +
-      'background-image:url("data:image/svg+xml,' + encodeURIComponent(lsChainSvg()) + '");' +
-      'background-size:100% 100%;background-repeat:no-repeat}';
-    (document.head || document.documentElement).appendChild(st);
-  }
-  function lockSealHtml() {
-    lsEnsureChainStyle();
-    return '<span class="lock-seal" aria-hidden="true">' +
-      '<span class="ls-stamp"><span class="ls-han">封</span><i class="ls-rule"></i><span class="ls-han">印</span></span>' +
-      '</span>';
+  var LOCK_ICON = '<svg class="lt-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<rect x="4.6" y="10.4" width="14.8" height="10.2" rx="2.6"/>' +
+    '<path d="M8.2 10.4V7.7a3.8 3.8 0 0 1 7.6 0v2.7"/></svg>';
+  /* mini — 부적소 목록 카드용 작은 자물쇠만(카드 모서리에 '잠금' 라벨이 따로 있음)
+     그 외 — 상세·결과지용 '잠금됨' 안내 */
+  function lockBadgeHtml(price, mini) {
+    if (mini) return '<span class="lock-tag is-mini">' + LOCK_ICON + '</span>';
+    return '<span class="lock-tag">' + LOCK_ICON + '<b>잠금됨</b>' +
+      '<em>' + won(price) + ' 결제 시 열림</em></span>';
   }
 
-  /* 미리 그린 부적 이미지 — 잠금이면 흐림 + 봉인(사슬·도장) */
+  /* 미리 그린 부적 이미지 — 잠금이면 흐림 + 작은 자물쇠 표시 */
   function talImg(a, on) {
     return '<div class="tal-frame' + (on ? ' is-open' : ' is-locked') + '">' +
       '<img class="tal-img bj-img" src="' + esc(a.img) + '" alt="' + esc(a.ko + ' ' + a.main + ' 붓글씨 부적') + '" loading="lazy" decoding="async">' +
       '<span class="bj-ph" aria-hidden="true"><span class="bj-ph-han">' + esc(a.main || '') + '</span>' +
       '<span class="bj-ph-nm">' + esc(a.ko) + '</span><span class="bj-ph-now">그리는 중</span></span>' +
-      (on ? '' : '<span class="tal-veil"></span>' + lockSealHtml()) +
+      (on ? '' : '<span class="tal-veil"></span>' + lockBadgeHtml(CONFIG.PRICING.talisman.price)) +
       '</div>';
   }
 
@@ -2512,16 +2636,16 @@
       '<span class="bj-ph" aria-hidden="true"><span class="bj-ph-han">' + esc(t.hanja) + '</span>' +
       '<span class="bj-ph-nm">' + esc(t.ko) + '</span><span class="bj-ph-now">그리는 중</span></span>' +
       (on ? (mini ? '' : '<span class="bj-open-mark">열림</span>')
-          : '<span class="bj-veil"></span>' + lockSealHtml());
+          : '<span class="bj-veil"></span>' + lockBadgeHtml(bjPr().one, mini));
   }
 
   function bjCard(id) {
     var t = TAL8[id], on = bjHas(id);
     return '<button type="button" class="bj-card' + (on ? ' is-open' : '') + '" data-bj-open="' + esc(id) + '"' +
-      ' aria-label="' + esc(t.ko + ' ' + (on ? '열림 · 눌러서 보기' : '잠김 · 눌러서 보기')) + '">' +
+      ' aria-label="' + esc(t.ko + ' ' + (on ? '열림 · 눌러서 보기' : '잠금 · 눌러서 보기')) + '">' +
       '<span class="bj-art">' + bjArt(t, on, 'mini') + '</span>' +
       '<span class="bj-card-txt"><b>' + esc(t.ko) + '</b><i>' + esc(t.hanja) + '</i></span>' +
-      '<span class="bj-price' + (on ? ' is-on' : ' is-lock') + '">' + (on ? '열림' : '잠김') + '</span></button>';
+      '<span class="bj-price' + (on ? ' is-on' : ' is-lock') + '">' + (on ? '열림' : '잠금') + '</span></button>';
   }
 
   function bjListHtml() {
@@ -3176,6 +3300,7 @@
     STATE.hour = null; STATE.hourSet = false;
     STATE.partner = { raw: '', y: null, m: null, d: null, set: false, skipped: false, hour: null, hourSet: false };
     STATE.question = ''; STATE.questionSet = false;
+    STATE.questionNote = ''; STATE.qError = ''; STATE.nameError = '';
     STATE.situ = {}; STATE.situSet = false;
   }
   function startFunnel(key) {
@@ -3240,12 +3365,13 @@
         if (k === 'birth') commitBirth();
         if (k === 'partner') commitPartner();
         if (k === 'question') commitQuestion();
+        if (k === 'situ') commitSitu();
         return;
       }
       if (t.hasAttribute('data-skip')) {
         var s = t.getAttribute('data-skip');
         if (s === 'partner') { STATE.partner = { raw: '', y: null, m: null, d: null, set: false, skipped: true, hour: null, hourSet: false }; renderChat(); }
-        if (s === 'question') { STATE.question = ''; STATE.questionSet = true; renderChat(); }
+        if (s === 'question') { STATE.question = ''; STATE.questionSet = true; STATE.questionNote = ''; STATE.qError = ''; renderChat(); }
         return;
       }
       if (t.hasAttribute('data-cast')) { castSaju(); return; }

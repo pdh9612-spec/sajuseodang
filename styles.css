@@ -303,19 +303,19 @@ a{color:#DCC9A4;text-decoration:none}
 .faq b{display:block;font-size:12.5px;color:#E7DDCB;font-weight:500;margin-bottom:5px}
 .faq p{margin:0;font-size:11.5px;line-height:1.65;color:#847C7A;font-weight:300}
 
-/* ---------- footer ---------- */
-.foot{padding:26px 22px 30px;text-align:center;border-top:1px solid rgba(255,255,255,.05);margin-top:10px}
-.foot-top{display:flex;flex-direction:column;align-items:center;gap:2px;margin-bottom:14px}
-.foot-brand{margin:0;font-family:var(--serif);font-size:13px;letter-spacing:.16em;color:#D8C49B}
-.foot-tag{margin:0;font-size:10px;letter-spacing:.1em;color:#6E6669}
+/* ---------- footer (2026-12-18 심플 개편 — 최소 사업자 정보 + 약관 링크 1줄) ---------- */
+.foot{padding:22px 18px calc(26px + env(safe-area-inset-bottom,0px));text-align:center;border-top:1px solid rgba(255,255,255,.05);margin-top:10px}
+.foot-brand{margin:0 0 8px;font-family:var(--serif);font-size:12px;letter-spacing:.16em;color:#D8C49B}
+.foot-info{margin:0 0 2px;font-size:10.5px;line-height:1.65;color:#716A6D;word-break:keep-all}
 /* 약관·정책 링크 — 손가락으로 누를 수 있는 높이를 준다 */
-.foot-links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:0 0 16px}
+.foot-links{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 10px;margin:12px 0 10px}
 .foot-links a{
-  display:inline-block;padding:5px 0;font-size:11.5px;color:#B6A587;text-decoration:none;
+  display:inline-block;padding:5px 0;font-size:11px;color:#B6A587;text-decoration:none;
   border-bottom:1px solid rgba(182,165,135,.28);
 }
 .foot-links a:active{color:#E3C68C}
-/* 사업자 정보 — 항목당 한 줄, 라벨은 왼쪽 고정폭 */
+.foot-copy{margin:0;font-size:10px;letter-spacing:.02em;color:#4E484C}
+/* 결제 고지블록(noticeBlock) 안의 상세 사업자 정보 표 */
 .foot-biz{
   display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 8px;
   margin:0 auto 14px;max-width:340px;padding:13px 14px;text-align:left;
@@ -477,6 +477,15 @@ a{color:#DCC9A4;text-decoration:none}
 .is-hidden{display:none !important}
 .hint{margin:9px 2px 0;font-size:11.5px;line-height:1.5;color:#5F585C}
 .hint.is-ok{color:#B9A579}
+/* 2026-12-18 — 입력 가드 안내 */
+.hint.is-err{margin:8px 2px 0;padding:9px 11px;border-radius:9px;border:1px solid rgba(178,80,64,.45);background:rgba(178,80,64,.10);color:#E7B6A8;font-size:12px;line-height:1.55}
+.hint.is-note{margin:0 0 10px;padding:9px 11px;border-radius:9px;border:1px solid rgba(216,178,106,.32);background:rgba(216,178,106,.08);color:#D9C59A;font-size:12px;line-height:1.55}
+/* 상황 다중선택(두 개까지) — 고른 순서대로 ‘주된 것’·‘함께’ 표시 */
+.situ-hint{margin:0 2px 10px}
+.pick-wrap button{position:relative}
+.pick-wrap button.is-dim{opacity:.36}
+.pick-wrap button .pk-ord{display:block;font-size:10px;letter-spacing:.02em;color:#C9A96C;font-weight:500;margin-bottom:2px}
+.cta[disabled]{opacity:.38;box-shadow:none;pointer-events:none}
 .hour-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
 .hour-grid button{
   padding:8px 2px;border-radius:9px;border:1px solid var(--line);background:#131019;

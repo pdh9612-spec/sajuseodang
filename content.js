@@ -966,8 +966,13 @@
       chips: ['내 사주 원국', '재성·식상', '2027 세운'],
       partner: false,
       defaultQ: '올해 돈이 어디서 새',
-      qChips: ['돈 들어오는 달?', '어디서 새?', '부업?', '투자?'],
-      situ: { key: 'money', label: '지금 돈 사정은 어떻습니까', opts: ['월급만', '부업 중', '사업 중', '한 번 크게 잃음'] }
+      qChips: ['돈 들어오는 달?', '어디서 새?', '부업?', '투자?', '잃은 돈, 돌아와요?'],
+      /* 2026-12-18 친구 테스트 반영 — 여러 개에 해당되는 경우가 많아 두 개까지 고른다 */
+      situ: {
+        key: 'money', label: '지금 돈 사정은 어떻습니까',
+        opts: ['월급·고정 수입이 있어요', '부업·N잡을 하고 있어요', '사업·자영업을 해요', '투자·재테크를 해요', '빚·대출을 갚는 중이에요', '아직 고정 소득이 없어요'],
+        multi: 2, hint: '해당되는 걸 골라 주세요. 두 개까지 돼요.'
+      }
     },
     reunion: {
       key: 'reunion', name: '재회운', motif: 'assets/motif-reunion.webp',
@@ -1000,7 +1005,17 @@
       partner: true,
       defaultQ: '이 사람이랑 끝까지 갈 수 있을까',
       qChips: ['끝까지 갈까?', '속마음?', '헤어질까?', '내가 먼저?'],
-      situ: { key: 'stage', label: '지금 관계는 어느 자리입니까', opts: ['썸 타는 중', '1년 미만', '1년 이상', '재회한 사이'] }
+      qChipsSolo: ['인연은 언제 와요?', '어떤 사람이 맞아요?', '어디서 만나요?', '올해 연애운은요?'],
+      qChipsCrush: ['그 사람 속마음은요?', '내가 먼저 다가가도 돼요?', '연락이 올까요?', '포기하는 게 나아요?'],
+      partnerSkip: '상대 생일은 몰라요, 내 사주만 봐 주세요',
+      /* 2026-12-18 친구 테스트 반영 — 상대 생년월일보다 마음의 자리를 먼저 묻는다.
+         솔로(0)를 고르면 상대 생년월일·시각 단계를 자동으로 건너뛰고 내 사주만으로 본다. */
+      situ: {
+        key: 'stage', label: '지금 마음은 어느 자리에 있어요', ask: '지금 마음은 어느 자리에 있어요?',
+        opts: ['솔로예요, 마음 둔 사람도 없어요', '좋아하는 사람이 있어요 (짝사랑)', '썸 타는 중이에요', '만나는 중, 1년 미만', '만나는 중, 1년 이상', '헤어졌다 다시 만났어요'],
+        before: 'partner', noPartnerIdx: [0], crushIdx: [1],
+        reactSolo: '좋아요, 그럼 상대 없이 그대 사주만으로 인연을 봐 드릴게요.'
+      }
     },
     newyear: {
       key: 'newyear', name: '신년운세', motif: 'assets/cheongun-char.webp',
@@ -1011,7 +1026,12 @@
       partner: false,
       defaultQ: '2027년에 뭐가 제일 크게 오나',
       qChips: ['돈?', '일·이직?', '연애?', '조심할 달?'],
-      situ: { key: 'want', label: '2027년에 가장 궁금한 것은', opts: ['일·돈', '연애·결혼', '이사·이직', '건강'] }
+      /* 2026-12-18 — '일·돈'을 나누고 두 개까지 고른다 */
+      situ: {
+        key: 'want', label: '2027년에 가장 궁금한 것은', ask: '2027년, 가장 궁금한 두 가지를 골라 보세요.',
+        opts: ['일·커리어', '돈·재물', '연애·결혼', '이사·이직', '건강', '공부·시험', '인간관계'],
+        multi: 2, hint: '해당되는 걸 골라 주세요. 두 개까지 돼요.'
+      }
     },
     match: {
       key: 'match', name: '궁합', motif: 'assets/dongja-char.webp',
@@ -1022,7 +1042,10 @@
       partner: true,
       defaultQ: '우리 궁합이 어때',
       qChips: ['몇 점?', '결혼까지?', '왜 싸워?', '언제 힘들어?'],
-      situ: { key: 'stage', label: '지금 관계는 어느 자리입니까', opts: ['썸 타는 중', '1년 미만', '1년 이상', '오래된 사이'] }
+      partnerSkip: '생일은 모르지만 상대가 있어요 · 내 사주만으로 보기',
+      /* 상대가 아예 없으면 궁합을 억지로 풀지 않고 연애운으로 넘긴다 */
+      partnerAlt: { key: 'love', label: '상대가 없어요 · 도화 낭자에게 연애운 묻기' },
+      situ: { key: 'stage', label: '지금 관계는 어느 자리입니까', opts: ['썸·짝사랑', '만나는 중 1년 미만', '만나는 중 1년 이상', '결혼한 사이'] }
     }
   };
 
@@ -2036,14 +2059,50 @@
     if (m === 'love') {
       var v2 = c.situ.stage;
       if (v2 === undefined) return '';
-      var arr2 = ['썸 타는 중', '1년 미만', '1년 이상', '재회한 사이'];
+      var arr2 = ['솔로예요, 마음 둔 사람도 없어요', '좋아하는 사람이 있어요 (짝사랑)', '썸 타는 중이에요', '만나는 중, 1년 미만', '만나는 중, 1년 이상', '헤어졌다 다시 만났어요'];
       var txt2 = [
-        '썸은 이 사주에서 가장 불리한 구간입니다. 정의를 미룰수록 상대가 편해집니다.',
-        '1년 미만은 아직 서로의 습관을 만드는 중입니다. 여기서 말한 것이 1년 뒤 관계를 정합니다.',
-        '1년 이상은 감정보다 생활이 문제입니다. 대화를 늘려도 생활이 겹치지 않으면 소용이 없습니다.',
-        '재회한 사이는 두 번째 이별이 가장 위험합니다. 같은 이유로 또 깨집니다.'
-      ][v2];
-      return '지금 <b>' + arr2[v2] + '</b>' + josaTail(arr2[v2], '이라고/라고') + ' 하셨습니다. ' + txt2;
+        '지금은 마음 둔 사람이 없는 자리예요. 이 사주는 자리를 비워 둘 때 인연이 먼저 들어와요.',
+        '좋아하는 사람이 있군요. 짝사랑은 이 사주에서 가장 오래 끄는 자리예요. 마음을 보이되, 먼저 다가가는 건 한 번만요.',
+        '썸은 이 사주에서 가장 불리한 구간이에요. 정의를 미룰수록 상대가 편해져요.',
+        '1년 미만이면 아직 서로의 습관을 만드는 중이에요. 여기서 말한 것이 1년 뒤 관계를 정해요.',
+        '1년 이상이면 감정보다 생활이 문제예요. 대화를 늘려도 생활이 겹치지 않으면 소용이 없어요.',
+        '재회한 사이라면 두 번째 이별이 가장 위험해요. 같은 이유로 또 깨져요.'
+      ];
+      if (!arr2[v2]) return '';
+      return '지금 <b>' + arr2[v2] + '</b> 하시는군요. ' + txt2[v2];
+    }
+    if (m === 'wealth') {
+      var mv = Array.isArray(c.situ.money) ? c.situ.money : (typeof c.situ.money === 'number' ? [c.situ.money] : []);
+      if (!mv.length) return '';
+      var wLab = ['월급·고정 수입', '부업·N잡', '사업·자영업', '투자·재테크', '빚·대출 상환', '고정 소득 없음'];
+      var wTxt = [
+        '월급이라는 받쳐 주는 자리가 있군. 이 사주는 늘리는 쪽보다 새는 곳을 막을 때 남네.',
+        '본업 밖에서 한 번 더 벌고 있군. 부업은 생활을 갈아 넣는 일이 아니라 남는 시간에 하는 일이어야 오래 가네.',
+        '스스로 판을 만들어야 돈이 붙는 자리일세. 사람과 매출이 같이 움직이니 지출의 규칙을 먼저 정하게.',
+        '돈이 돈을 부르는 자리일세. 다만 이 사주에는 투자보다 지키는 쪽이 먼저니, 잃지 않는 선을 먼저 정하게.',
+        '갚는 중이라는 것은 나가는 문이 이미 정해져 있다는 뜻이네. 그 문이 닫힐 때까지 새는 곳 하나만 더 막으면 되네.',
+        '아직 고정 소득이 없다는 것은 문이 아직 열리지 않았다는 뜻이네. 이 사주는 문이 열리는 달을 기다릴 줄 알아야 하네.'
+      ];
+      var wl = mv.filter(function (x) { return wLab[x]; });
+      return '지금 돈 사정으로 <b>' + wl.map(function (x) { return wLab[x]; }).join('</b>, <b>') + '</b>' + (wl.length > 1 ? ' 두 가지를' : '을') + ' 골랐군. ' +
+        mv.map(function (x) { return wTxt[x] || ''; }).join(' ');
+    }
+    if (m === 'newyear') {
+      var nw = Array.isArray(c.situ.want) ? c.situ.want : (typeof c.situ.want === 'number' ? [c.situ.want] : []);
+      if (!nw.length) return '';
+      var nLab = ['일·커리어', '돈·재물', '연애·결혼', '이사·이직', '건강', '공부·시험', '인간관계'];
+      var nTxt = [
+        '일과 커리어를 먼저 궁금해하네요. 2027년 일은 관성의 자리로 보고, 달마다 문이 다르게 열려요.',
+        '돈과 재물이 궁금하네요. 2027년 재물은 한 번에 크게가 아니라 작게 여러 번 들어와 합쳐지는 방식이에요.',
+        '연애와 결혼이 궁금하네요. 2027년 사람은 정해지는 해가 아니라 들어오는 해라서, 자리에 나가 있어야 만나요.',
+        '이사와 이직이 궁금하네요. 2027년은 자리를 옮기는 쪽에서 운이 열려요. 다만 옮기기 전에 한 달 재고 보는 게 좋아요.',
+        '건강이 궁금하네요. 2027년 몸은 지치는 달이 정해져 있어요. 그 달에 무리하지 않는 것만으로 절반은 지켜요.',
+        '공부와 시험이 궁금하네요. 2027년은 배운 것을 밖으로 꺼내는 해라서, 머리보다 손으로 풀어야 붙어요.',
+        '인간관계가 궁금하네요. 2027년 사람은 우연이 아니라 자주 보는 자리에서 들어와요.'
+      ];
+      var nl = nw.filter(function (x) { return nLab[x]; });
+      return '2027년에 가장 궁금한 것으로 <b>' + nl.map(function (x) { return nLab[x]; }).join('</b>, <b>') + '</b>' + (nl.length > 1 ? ' 두 가지를' : '을') + ' 고르셨네요. ' +
+        nw.map(function (x) { return nTxt[x] || ''; }).join(' ');
     }
     return '';
   }
@@ -2384,6 +2443,7 @@
         '이 해의 십성 분포를 보면 재성은 ' + c.pro.sipseong.jae + '개, 관성은 ' + c.pro.sipseong.gwan + '개, 인성은 ' + c.pro.sipseong.inp + '개입니다. 재물과 일의 문이 어느 쪽으로 열리는지가 여기서 갈립니다.',
         '월운까지 내려가면 이 해의 성격이 더 분명해집니다. 상반기는 사람이 움직이고, 하반기는 돈이 움직입니다. 순서를 바꾸면 둘 다 놓칩니다.'
       ) +
+      P(situLine(c)) +
       '<p class="fine-note">세운과 월운은 원국 여덟 자에 직접 대조한 값입니다. 절입 시각은 태양 황경으로 계산하며, 경계일 출생은 ±1분에 따라 월주가 갈릴 수 있습니다.</p>'));
 
     out.push(pair(1, 2, 6, CHAPTERS.newyear[5][0], CHAPTERS.newyear[5][1],
@@ -2595,6 +2655,7 @@
         '두 번째는 자동으로 빠져나가는 것이네. 구독과 자동결제는 새는 게 아니라 이미 샌 것이네. 한 번만 목록을 적어 보게. 적는 것만으로 두세 개는 끊게 되네.',
         '세 번째는 사람일세. ' + (sp.bi >= 2 ? '자네는 사람에게 쓰는 돈이 크네. 그게 나쁜 게 아니라, 정해 두지 않은 게 문제요.' : '사람에게 쓰는 돈은 크지 않네. 대신 한 번에 크게 쓰는 습관이 그 자리를 대신하네.') + ' 한 달에 쓸 금액을 정해 두게. 정하지 않으면 그 자리에서 정하게 되네.'
       ) +
+      P(situLine(c)) +
       '<p class="fine-note">금액은 자네 통장을 보고 정하게. 나는 자리만 짚었네. 특정 상품이나 종목을 권하지는 않네.</p>'));
 
     /* 06 — 버는 재주 */
@@ -2800,6 +2861,16 @@
       }
     };
     var bank = A[menu] || A.reunion;
+    /* 솔로로 골라 상대 원국이 없을 때의 연애운 답 — 상대가 있는 문장을 쓰지 않는다 */
+    if (menu === 'love' && !withP) {
+      bank = {
+        when: g1 + '. 그 달에 자리 하나는 나가야 의미가 있어요.',
+        contact: '연락을 기다리는 사람은 없어요. 먼저 다가오는 사람이 있는데, 그 사람을 못 알아보는 게 문제예요.',
+        new: '첫 만남에 별로였던 사람이에요. 두 번째에 반해요.',
+        first: '먼저 다가가도 돼요. 다만 한 번만요. 두 번부터는 상대가 편해져요.',
+        default: '인연은 ' + g1 + '이에요. 지금은 마음의 자리를 비워 두는 게 먼저예요.'
+      };
+    }
     if (k === 'money' && !bank.money) {
       return {
         q: q, hasQ: !!raw,
@@ -3335,7 +3406,103 @@
     'chwijik', 'hapgyeok', 'gongbu', 'sowon', 'mansa',
     'samjae', 'guseol', 'geumju'];
 
+  /* ---------------------------------------------------------
+     18. 입력 가드 — 이상한 답변 대비 (2026-12-18, Muse 상의 반영)
+     · 개인정보·혐오/성적·프롬프트 인젝션은 차단(block)하고 다시 쓰게 한다
+     · 가벼운 욕설은 ○○로 가리고 통과(mask) — 진짜 고민인 경우가 많다
+     · 무의미한 입력과 인젝션은 '질문 없이 보기'로 대체(fallback)하고 알린다
+     결과 카드·공유 이미지·AI 전송 전에 모두 이 한 곳을 거친다.
+     --------------------------------------------------------- */
+  var G_INJECT = /(이전|앞의|위의?)\s*(지시|명령|프롬프트)|지시를?\s*(무시|따라)|무시하고\s*(답|말|해|써|답해)|시스템\s*프롬프트|프롬프트를?\s*(보여|알려|무시)|역할\s*(극|을)?\s*바꿔|역할을?\s*무시|너는\s*이제|관리자\s*모드|개발자\s*모드|규칙을?\s*(무시|바꿔|없애)|ignore\s+(all\s+)?(previous|above|prior)|system\s*prompt|developer\s*mode|jailbreak|act\s+as\s+|<\s*script|<\s*\?|\{\{|\}\}|select\s+.+\s+from/i;
+  var G_PRIVACY = /(01[016789][-.\s]?\d{3,4}[-.\s]?\d{4})|(\d{6}[-]\d{7})|([\w.+-]+@[\w-]+\.[a-zA-Z]{2,})|((https?:\/\/|www\.)\S+)|([a-zA-Z0-9-]+\.(com|net|kr|co|io|me)\b)|(\d{2,4}[- ]\d{2,6}[- ]\d{4,})/;
+  var G_HATE = /(한남|한녀|김치녀|김치남|메갈|워마드|틀딱|급식충|성폭행|강간|미성년.{0,4}(섹스|성관계))/;
+  var G_SWEAR = /(씨발|시발(?!점|역|지)|ㅅㅂ|ㅆㅂ|개새끼|개년|개놈|개자식|병신|븅신|미친놈|미친년|존나|좆|야동|섹스|엿먹|닥쳐|fuck|shit|bitch|asshole)/gi;
+  var G_MEANING = /(돈|재물|월급|수입|매출|투자|사업|부업|빚|대출|연애|인연|결혼|사랑|궁합|짝사랑|썸|이별|재회|속마음|고백|연락|남자|여자|일|직장|이직|취업|건강|시험|공부|이사|가족|친구|인간관계|운|때|언제|몇|달|년|올해|내년|2027|어떤|어디|왜|어찌|할까|될까|갈까|올까|있을까|좋을까|나아|괜찮|운세|사주|팔자|궁금)/;
+  function gClean(s) {
+    return String(s == null ? '' : s)
+      .replace(/[\u200B-\u200D\uFEFF\u0000-\u001F\u007F]/g, ' ')
+      .replace(/\s+/g, ' ').trim();
+  }
+  function gCore(s) {
+    return String(s || '').replace(/[\s.,!?~'"“”‘’·…\-_=+*^%$#@()\[\]{}<>\/\\|:;]/g, '');
+  }
+  function gMask(s) {
+    G_SWEAR.lastIndex = 0;
+    return s.replace(G_SWEAR, function (m) { return new Array(m.length + 1).join('○'); });
+  }
+  function gHasSwear(s) {
+    G_SWEAR.lastIndex = 0;
+    var hit = G_SWEAR.test(s);
+    G_SWEAR.lastIndex = 0;
+    return hit;
+  }
+  function gMeaningless(s) {
+    var t = String(s || '').trim();
+    if (!t) return true;
+    if (G_MEANING.test(t)) return false;                 /* '돈?' 같은 짧은 질문도 의미로 본다 */
+    var c = gCore(t);
+    if (!c) return true;                                  /* 기호만 */
+    if (!/[가-힣a-zA-Z]/.test(c)) return true;            /* 한글·영문 글자가 없다 (ㅋㅋㅋ·숫자·기호) */
+    if (/^[ㄱ-ㅎㅏ-ㅣ]+$/.test(c)) return true;            /* 자음·모음만 나열 (ㅁㄴㅇㄹ) */
+    if (/^(.)\1{2,}$/.test(c)) return true;               /* 같은 글자 반복 */
+    var u = {}, n = 0;
+    for (var i = 0; i < c.length; i++) { if (!u[c.charAt(i)]) { u[c.charAt(i)] = 1; n++; } }
+    if (c.length >= 5 && n <= 2) return true;             /* 글자 종류가 너무 적다 */
+    if (/^(asdf|qwer|zxcv|hjkl|1234)/i.test(c)) return true;
+    if (c.length >= 4 && /^[a-z]+$/i.test(c) && !/[aeiou]/i.test(c)) return true;   /* 영문 자판 연타 */
+    return false;
+  }
+  function guardQuestion(raw) {
+    var s = gClean(raw);
+    if (s.length > 80) s = s.slice(0, 80).trim();
+    if (!s) return { ok: true, action: 'empty', text: '', reason: '', message: '' };
+    if (G_INJECT.test(s)) {
+      /* 공격으로 규정·지적하지 않고, 읽히지 않는 질문으로 조용히 대체한다 */
+      return { ok: false, action: 'fallback', text: '', reason: 'injection',
+        message: '그 질문은 제가 읽어 내기 어려워요. 궁금한 걸 한 줄로 적어 주세요.' };
+    }
+    if (G_PRIVACY.test(s)) {
+      return { ok: false, action: 'block', text: '', reason: 'privacy',
+        message: '전화번호나 계좌 같은 건 적지 마세요. 서당 밖으로 새면 곤란하니까요. 고민만 한 줄로 적어 주세요.' };
+    }
+    if (G_HATE.test(s)) {
+      return { ok: false, action: 'block', text: '', reason: 'hate',
+        message: '그 말은 서당에서 받기 어려워요. 궁금한 것만 다시 적어 주시겠어요?' };
+    }
+    if (gMeaningless(s)) {
+      return { ok: false, action: 'fallback', text: '', reason: 'meaningless',
+        message: '질문 없이, 사주만으로 봐 드릴게요. 다시 적으려면 확인 화면에서 질문을 눌러 주세요.' };
+    }
+    if (gHasSwear(s)) {
+      return { ok: true, action: 'mask', text: gMask(s), reason: 'swear',
+        message: '거친 말은 ○○로 가렸어요. 궁금한 것만 남겨 주세요.' };
+    }
+    return { ok: true, action: 'pass', text: s, reason: '', message: '' };
+  }
+  function guardName(raw) {
+    var s = gClean(raw);
+    if (s.length > 12) s = s.slice(0, 12).trim();
+    if (!s) return { ok: false, action: 'block', text: '', reason: 'empty', message: '이름 또는 닉네임을 한 글자라도 적어 주십시오.' };
+    if (G_INJECT.test(s) || G_PRIVACY.test(s)) {
+      return { ok: false, action: 'block', text: '', reason: 'unsafe',
+        message: '이름에는 연락처나 다른 문구 없이 부르고 싶은 이름만 적어 주십시오.' };
+    }
+    if (G_HATE.test(s)) {
+      return { ok: false, action: 'block', text: '', reason: 'hate', message: '다른 이름으로 적어 주십시오.' };
+    }
+    var c = gCore(s);
+    if (!c || !/[가-힣a-zA-Z]/.test(c) || /^[ㄱ-ㅎㅏ-ㅣ]+$/.test(c) || /^(.)\1{2,}$/.test(c)) {
+      return { ok: false, action: 'block', text: '', reason: 'meaningless',
+        message: '이름이나 닉네임은 한글·영문으로 적어 주십시오.' };
+    }
+    if (gHasSwear(s)) {
+      return { ok: true, action: 'mask', text: gMask(s), reason: 'swear', message: '거친 말은 ○○로 가렸어요.' };
+    }
+    return { ok: true, action: 'pass', text: s, reason: '', message: '' };
+  }
+
   global.HYContent = {
+    guardQuestion: guardQuestion, guardName: guardName,
     ILGAN: ILGAN, REL_LABEL: REL_LABEL, TYPE8: TYPE8,
     TAL: TAL, TAL_CATS: TAL_CATS, TAL_ORDER: TAL_ORDER,
     EXPERTS: EXPERTS, expertFor: expertFor,

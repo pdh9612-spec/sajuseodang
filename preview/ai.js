@@ -37,6 +37,13 @@
   function payload(c) {
     var p = c.pro, ys = p.yongsin;
     var free = 4;
+    /* 2026-12-18 — AI로 넘기는 질문·이름은 같은 가드를 한 번 더 거친다
+       차단(개인정보·혐오)이나 대체(인젝션·무의미)된 입력은 AI로 보내지 않는다 */
+    var HC = global.HYContent || {};
+    var qg = HC.guardQuestion ? HC.guardQuestion(c.question) : { action: c.question ? 'pass' : 'empty', text: c.question || '' };
+    var ng = HC.guardName ? HC.guardName(c.name) : { action: 'pass', text: c.name || '' };
+    var safeQ = (qg.action === 'pass' || qg.action === 'mask') ? qg.text : '';
+    var safeName = (ng.action === 'pass' || ng.action === 'mask') ? ng.text : '';
     return {
       v: '8.1',
       product: c.menu,
@@ -44,8 +51,8 @@
       expertName: (c.expert || c.tone || {}).name || '',
       productName: c.prod && c.prod.name,
       tone: (c.expert || c.tone || {}).key || c.menu,
-      name: c.name || '',
-      question: c.question || '',
+      name: safeName,
+      question: safeQ,
       situ: c.situ || {},
       chart: {
         pillars: pillarRows(c.sj),
