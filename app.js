@@ -385,6 +385,17 @@
     newyear: '청운 도령에게 묻기'
   };
 
+  /* v20 — 메인 후킹 한 줄. 가격 얘기를 빼고 '먼저 0원으로 뜯어본다'만 남긴다
+     (문구는 사용자가 고른 안 그대로 — 바꿀 때는 이 상수만 고치면 된다) */
+  var HOME_HOOK = '복채 0원으로 먼저 뜯어보는 내 사주 — 지금 제일 궁금한 판부터 열어보세요';
+  function homeHookHtml() {
+    var at = HOME_HOOK.indexOf(' — ');
+    var lead = at > 0 ? HOME_HOOK.slice(0, at) : HOME_HOOK;
+    var tail = at > 0 ? HOME_HOOK.slice(at + 3) : '';
+    return '<p class="home-hook"><b>' + esc(lead) + '</b>' +
+      (tail ? '<span>— ' + esc(tail) + '</span>' : '') + '</p>';
+  }
+
   function fanSlot(idx, active) { return ((idx - active) % 4 + 4 + 2) % 4; }
 
   function fanCard(key, idx) {
@@ -409,12 +420,13 @@
         '<i>' + esc(FAN_TAG[k]) + '</i><b>' + esc(ex.name) + '</b></button>';
     }).join('');
     return '<section class="fan-wrap" aria-label="네 선생">' +
+      homeHookHtml() +
       '<div class="fan" id="home-fan">' + FAN_KEYS.map(function (k, i) { return fanCard(k, i); }).join('') + '</div>' +
       '<div class="fan-tabs" role="tablist" aria-label="선생 선택">' + tabs + '</div>' +
       '<p class="fan-ask">궁금한 것 하나만 고르세요 · 좌우로 넘겨 고르세요</p>' +
       '<div class="fan-cta"><button type="button" class="cta cta-main" data-start="wealth" id="fan-start">' +
       FAN_BTN.wealth + '</button>' +
-      '<p class="fan-cta-note">생년월일만 넣으면 바로 열려요 · 한 장 ' + won(CONFIG.PRICING.snack.price) + '부터</p>' +
+      '<p class="fan-cta-note">첫 네 장은 그냥 보여 드립니다 · 생년월일만 넣으면 바로 열립니다</p>' +
       '<button type="button" class="fan-more" data-lp="wealth" id="fan-more">' + C.PRODUCTS.wealth.name + ' ' + C.CHAPTERS.wealth.length + '장 구성과 가격 보기</button></div>' +
       '</section>';
   }
@@ -1360,13 +1372,16 @@
   function resultDock(c) { return ''; }
   function bindDock() { /* v14.2 — 고정 결제 바 없음 */ }
 
-  /* v14 — 결제 버튼은 흐름상 두 곳만: 02장 끝 990원, 04장 끝 전체·직답 */
+  /* v14 — 결제 버튼은 흐름상 두 곳만: 02장 끝 990원, 04장 끝 전체·직답
+     v20 — 02장 끝을 '990원 내고 한 장 더' 로 명확하게: 무엇이 열리는지까지 적는다 */
   function freeNextCta(c, no) {
     if (isOpen(c, 'full') || isOpen(c, 'intro')) return '';
     if (no === 2 && !isOpen(c, 'snack')) {
-      return '<div class="free-next"><p class="fn-pitch">“' + esc(pitchOf(c, 's')) + '”</p>' +
-        '<button type="button" class="cta cta-main cta-sm" data-snack>가장 궁금한 한 장 보기 · ' + won(CONFIG.PRICING.snack.price) + '</button>' +
-        '<p class="fn-note">한 장만 먼저 · 낸 돈은 전체에서 그대로 빠집니다</p></div>';
+      var sn = snackOf(c);
+      return '<div class="free-next is-pay"><p class="fn-k">무료로 보는 장은 여기까지</p>' +
+        '<p class="fn-pitch">“' + esc(pitchOf(c, 's')) + '”</p>' +
+        '<button type="button" class="cta cta-main cta-sm" data-snack>' + won(CONFIG.PRICING.snack.price) + ' 내고 한 장 더 보기</button>' +
+        '<p class="fn-note">지금 열면 ' + pad2(sn.no) + '장 「' + esc(sn.kicker) + '」 · 낸 돈은 전체에서 차감</p></div>';
     }
     if (no === 4) {
       return '<div class="free-next is-end"><p class="fn-pitch">“' + esc(pitchOf(c, 'i')) + '”</p>' +
@@ -1578,8 +1593,8 @@
     var paid = creditOf(c);
     var h = '<div class="sec unlock-sec" id="unlock-zone">' +
       '<div class="unlock-card">' +
-      '<p class="unlock-k">여기서부터는 값이 있습니다</p>' +
-      '<p class="unlock-lead">' + (paid > 0 ? won(paid) + ' 낸 만큼은 전부 빼 드립니다.' : '한 장만, 직답만, 전체만. 먼저 낸 돈은 전액 차감합니다.') + '</p>' +
+      '<p class="unlock-k">여기서부터는 990원</p>' +
+      '<p class="unlock-lead">' + (paid > 0 ? won(paid) + ' 낸 만큼은 전부 빼 드립니다.' : '한 장 ' + won(CONFIG.PRICING.snack.price) + '으로 더 보거나, 남은 ' + rest + '장을 한 번에. 먼저 낸 돈은 전액 빼 드립니다.') + '</p>' +
       '<div class="unlock-rows">';
     h += '<button type="button" class="unlock-row is-main" data-unlock>' +
       '<span class="ur-k">전체</span><span class="ur-t">남은 ' + rest + '장 전부</span><b>' + won(fullPriceOf(c)) + '</b></button>';
@@ -1830,16 +1845,62 @@
     };
   }
 
-  /* 미리 그린 부적 이미지 — 잠금이면 흐림 + 封印 띠 + 자물쇠 */
+  /* ---------------------------------------------------------
+     v20 — 봉인 잠금: 대각선 X자 사슬 + 붉은 봉인 도장(封印)
+     잠긴 부적은 ①강한 블러 ②어두운 베일 ③사슬·도장으로 덮어
+     화면을 캐처해 문양을 그대로 쓸 수 없게 한다. 열리면 전부 사라진다.
+     --------------------------------------------------------- */
+  var LS_CHAIN = null;
+  function lsChainSvg() {
+    if (LS_CHAIN) return LS_CHAIN;
+    var W = 90, H = 160, out = '';
+    [{ x1: 0, y1: 0, x2: W, y2: H }, { x1: W, y1: 0, x2: 0, y2: H }].forEach(function (d) {
+      var dx = d.x2 - d.x1, dy = d.y2 - d.y1;
+      var len = Math.sqrt(dx * dx + dy * dy), ang = Math.atan2(dy, dx) * 180 / Math.PI;
+      out += '<line x1="' + d.x1 + '" y1="' + d.y1 + '" x2="' + d.x2 + '" y2="' + d.y2 +
+        '" stroke="#0F0906" stroke-width="10" stroke-linecap="round" opacity=".5"/>' +
+        '<line x1="' + d.x1 + '" y1="' + d.y1 + '" x2="' + d.x2 + '" y2="' + d.y2 +
+        '" stroke="#4A3418" stroke-width="5.4" stroke-linecap="round" opacity=".9"/>';
+      /* 긴 고리와 짧은 연결고리를 번갈아 — 쪼리었다 풀리는 사슬 고리처럼 */
+      var n = 21;
+      for (var i = 0; i <= n; i++) {
+        var t = i / n;
+        var cx = (d.x1 + dx * t).toFixed(2), cy = (d.y1 + dy * t).toFixed(2);
+        var longLink = (i % 2 === 0);
+        var rx = longLink ? 8.2 : 3.4, ry = longLink ? 4.4 : 6.0;
+        var tr = ' transform="rotate(' + ang.toFixed(1) + ' ' + cx + ' ' + cy + ')"';
+        var geo = 'cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '"' + tr;
+        out += '<ellipse ' + geo + ' fill="#A9843C" stroke="#120B06" stroke-width="2.4"/>' +
+          '<ellipse ' + geo + ' fill="none" stroke="#EBD7A6" stroke-width="1"/>';
+      }
+    });
+    LS_CHAIN = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' + out + '</svg>';
+    return LS_CHAIN;
+  }
+  /* 사슬은 화면마다 되풀이되니 DOM에 그리지 않고 배경 그림 한 장으로 깔아 둔다 */
+  function lsEnsureChainStyle() {
+    if (document.getElementById('ls-chain-style')) return;
+    var st = document.createElement('style');
+    st.id = 'ls-chain-style';
+    st.textContent = '.lock-seal::before{content:"";position:absolute;inset:0;' +
+      'background-image:url("data:image/svg+xml,' + encodeURIComponent(lsChainSvg()) + '");' +
+      'background-size:100% 100%;background-repeat:no-repeat}';
+    (document.head || document.documentElement).appendChild(st);
+  }
+  function lockSealHtml() {
+    lsEnsureChainStyle();
+    return '<span class="lock-seal" aria-hidden="true">' +
+      '<span class="ls-stamp"><span class="ls-han">封</span><i class="ls-rule"></i><span class="ls-han">印</span></span>' +
+      '</span>';
+  }
+
+  /* 미리 그린 부적 이미지 — 잠금이면 흐림 + 봉인(사슬·도장) */
   function talImg(a, on) {
     return '<div class="tal-frame' + (on ? ' is-open' : ' is-locked') + '">' +
       '<img class="tal-img bj-img" src="' + esc(a.img) + '" alt="' + esc(a.ko + ' ' + a.main + ' 붓글씨 부적') + '" loading="lazy" decoding="async">' +
       '<span class="bj-ph" aria-hidden="true"><span class="bj-ph-han">' + esc(a.main || '') + '</span>' +
       '<span class="bj-ph-nm">' + esc(a.ko) + '</span><span class="bj-ph-now">그리는 중</span></span>' +
-      (on ? '' :
-        '<div class="tal-veil"></div>' +
-        '<div class="tal-seal"><span>封 印</span></div>' +
-        '<div class="tal-lock-ui"><span>🔒</span></div>') +
+      (on ? '' : '<span class="tal-veil"></span>' + lockSealHtml()) +
       '</div>';
   }
 
@@ -2451,7 +2512,7 @@
       '<span class="bj-ph" aria-hidden="true"><span class="bj-ph-han">' + esc(t.hanja) + '</span>' +
       '<span class="bj-ph-nm">' + esc(t.ko) + '</span><span class="bj-ph-now">그리는 중</span></span>' +
       (on ? (mini ? '' : '<span class="bj-open-mark">열림</span>')
-          : '<span class="bj-veil"></span>' + (mini ? '<span class="bj-seal-mini">封</span>' : '<span class="bj-seal">封 印</span>'));
+          : '<span class="bj-veil"></span>' + lockSealHtml());
   }
 
   function bjCard(id) {

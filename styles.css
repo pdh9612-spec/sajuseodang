@@ -1373,6 +1373,16 @@ a{color:#DCC9A4;text-decoration:none}
 }
 .fan-tab:active{background:rgba(216,178,106,.06)}
 
+/* --- v20 — 메인 후킹 한 줄: 돈 얘기 없이 '0원으로 먼저'만 --- */
+.home-hook{margin:12px 22px 26px;text-align:center;word-break:keep-all}
+.home-hook b{
+  display:block;font-family:var(--serif);font-size:17px;line-height:1.46;font-weight:700;
+  letter-spacing:-.032em;color:#F6DFAC;text-shadow:0 2px 14px rgba(0,0,0,.55);
+}
+.home-hook span{
+  display:block;margin-top:2px;font-family:var(--serif);font-size:12.5px;line-height:1.6;
+  letter-spacing:-.022em;color:#B9A98E;
+}
 .fan-ask{
   margin:8px 0 0;text-align:center;
   font-family:var(--serif);font-size:14.5px;letter-spacing:-.02em;color:#E9DCC4;font-weight:400;
@@ -1491,8 +1501,16 @@ a{color:#DCC9A4;text-decoration:none}
 /* --- 무료장 끝 마다 붙는 다음 버튼 --- */
 .free-next{margin:2px 0 18px;padding:14px 14px 13px;border-radius:12px;background:rgba(255,255,255,.025);border:1px solid rgba(216,178,106,.16)}
 .fn-pitch{margin:0 0 10px;font-family:var(--serif);font-size:13.5px;line-height:1.66;color:#E8D6B4;letter-spacing:-.02em;text-align:center;word-break:keep-all}
+/* v20 — 중간 유료 유도: 990원으로 이어지는 흐름을 한 덩어리로 */
+.free-next.is-pay{
+  padding:15px 14px 14px;border-color:rgba(216,178,106,.34);
+  background:linear-gradient(180deg,rgba(216,178,106,.08),rgba(255,255,255,.02));
+}
+.fn-k{margin:0 0 8px;text-align:center;font-size:9.5px;font-weight:700;letter-spacing:.16em;color:#C9A96C}
+.free-next.is-pay .cta-main{font-size:15px}
+.free-next.is-pay .fn-note{color:#9A8C79}
 .free-next .cta{margin:0;width:100%}
-.fn-note{margin:8px 0 0;font-size:10.5px;color:#7E7568;text-align:center;letter-spacing:-.01em}
+.fn-note{margin:8px 0 0;font-size:10.5px;color:#7E7568;text-align:center;letter-spacing:-.01em;word-break:keep-all}
 
 /* --- 다른 선생님은 뭐라 할까? --- */
 .others-zone .others-lead{margin:0 0 11px;font-size:12px;line-height:1.6;color:#9C9184;letter-spacing:-.01em}
@@ -1518,21 +1536,8 @@ a{color:#DCC9A4;text-decoration:none}
   box-shadow:0 14px 34px rgba(0,0,0,.6),0 0 0 1px rgba(244,227,190,.18);
 }
 .tal-img{display:block;width:100%;height:auto;aspect-ratio:9/16;object-fit:cover}
-.tal-veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,10,14,.12),rgba(12,10,14,.34))}
-.tal-seal{
-  position:absolute;left:-12%;right:-12%;top:50%;transform:translateY(-50%) rotate(-13deg);
-  padding:10px 0;background:rgba(178,26,26,.94);color:#FBEEDC;
-  font-family:var(--serif);font-size:15px;font-weight:700;letter-spacing:10px;text-indent:10px;text-align:center;
-  border-top:1px solid rgba(255,236,198,.42);border-bottom:1px solid rgba(255,236,198,.42);
-  box-shadow:0 6px 18px rgba(0,0,0,.5);
-}
-.tal-lock-ui{
-  position:absolute;right:9px;top:9px;
-  width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
-  background:rgba(12,10,14,.6);border:1px solid rgba(255,236,198,.5);font-size:15px;
-  box-shadow:0 3px 10px rgba(0,0,0,.45);
-}
-.tal-wrap.is-locked .tal-img{filter:blur(1px) saturate(.96) brightness(.92)}
+.tal-veil{position:absolute;inset:0;z-index:2;background:linear-gradient(180deg,rgba(8,6,10,.52),rgba(8,6,10,.74))}
+.tal-wrap.is-locked .tal-img{filter:blur(16px) saturate(.72) brightness(.58);transform:scale(1.2)}
 .tal-why{
   margin:10px 0 0;padding:9px 11px;border-radius:8px;text-align:left;
   background:rgba(178,26,26,.13);border:1px solid rgba(178,26,26,.3);
@@ -1694,25 +1699,36 @@ a{color:#DCC9A4;text-decoration:none}
 .bj-art-big .bj-ph-now{font-size:11px}
 .bj-art-big .bj-ph{box-shadow:inset 0 0 0 6px rgba(169,53,43,.62),inset 0 0 30px rgba(169,53,43,.16)}
 .tal-frame .bj-ph-nm{font-size:22px}
-.bj-veil{position:absolute;inset:0;z-index:2;background:linear-gradient(180deg,rgba(12,10,14,.14),rgba(12,10,14,.4))}
-.bj-seal{
-  position:absolute;z-index:3;left:-10%;right:-10%;bottom:14%;transform:rotate(-6deg);
-  padding:5px 0;background:rgba(178,26,26,.92);color:#FBEEDC;
-  font-family:var(--serif);font-size:10.5px;font-weight:700;letter-spacing:5px;text-indent:5px;text-align:center;
-  box-shadow:0 5px 14px rgba(0,0,0,.45);
+.bj-veil{position:absolute;inset:0;z-index:2;background:linear-gradient(180deg,rgba(8,6,10,.52),rgba(8,6,10,.74))}
+
+/* ============================================================
+   v20 — 봉인 잠금: 대각선 X자 사슬 + 붉은 봉인 도장
+   잠긴 부적은 블러 + 어두운 베일 + 사슬·도장으로 덮어
+   캐처해도 문양을 그대로 쓸 수 없게 한다. 열리면 전부 사라진다.
+   ============================================================ */
+.bj-art,.bj-art-big,.tal-frame{container-type:inline-size}
+.lock-seal{position:absolute;inset:0;z-index:4;display:block;pointer-events:none;overflow:hidden}
+.ls-stamp{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-7deg);
+  width:47%;aspect-ratio:1/1.12;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;border-radius:5%;
+  background:radial-gradient(118% 118% at 32% 22%,#D2433A,#A81E1E 56%,#741111 100%);
+  border:1.5cqw solid #E8CB90;color:#FBEEDC;
+  box-shadow:0 0 0 .5cqw rgba(20,10,8,.55),0 0 0 1.1cqw rgba(255,238,206,.28) inset,
+    0 1cqw 3cqw rgba(0,0,0,.6),0 0 6cqw rgba(178,26,26,.38);
 }
-.bj-seal-mini{
-  position:absolute;z-index:3;right:6px;bottom:6px;transform:rotate(-6deg);
-  width:22px;height:22px;display:grid;place-items:center;border-radius:3px;
-  background:rgba(178,26,26,.88);color:#FBEEDC;font-family:var(--serif);font-size:11px;font-weight:700;
-  box-shadow:0 3px 8px rgba(0,0,0,.4);
+.ls-han{
+  font-family:var(--serif);font-weight:800;font-size:18cqw;line-height:1;letter-spacing:0;
+  text-shadow:0 .3cqw .7cqw rgba(0,0,0,.35);
 }
+.ls-rule{display:block;width:46%;height:.5cqw;margin:1cqw 0;background:rgba(251,238,220,.55)}
 .bj-open-mark{
   position:absolute;z-index:3;right:6px;top:6px;padding:2px 7px;border-radius:999px;
   background:rgba(12,10,14,.64);border:1px solid rgba(244,227,190,.5);
   font-size:9px;letter-spacing:.06em;color:#F3DCA4;
 }
-.bj-card:not(.is-open) .bj-img{filter:blur(1.6px) saturate(.96) brightness(.9)}
+.bj-card:not(.is-open) .bj-img{filter:blur(14px) saturate(.72) brightness(.6);transform:scale(1.2)}
+.bj-art-big:not(.is-open) .bj-img{filter:blur(18px) saturate(.72) brightness(.58);transform:scale(1.2)}
 
 /* 목록 */
 .bj-hero{padding:6px 20px 0;text-align:center}
