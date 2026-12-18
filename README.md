@@ -6,6 +6,56 @@
 
 ---
 
+## v30 (2026-12-19) — 라이브 테스트 피드백 4건 + 공유하기(Web Share 시트) · 도화 낭자 넉살 기생 보이스 · 일러스트 비율(도화·월하)
+
+> **바로 보기(캐시 회피)**: `http://sajuseodang.kr/?v=30` (연애운 `#/love`) · 조미연 님 측에는 공유하지 않았습니다.
+
+### 1. `친구는 무슨 유형?` 초대 카드 한 글자 세로 깨짐 수정 (`styles.css`)
+- **원인**: `.v29-invite`(flex row) 안에서 `.v29-invite .cta{flex:0 0 auto}`가 기본 `.cta{width:100%}`를 그대로 써 버튼이 줄 전체 폭을 먹고, `.vi-k{flex:1;min-width:0}` 텍스트가 1글자 폭까지 줄어들었습니다(390px 실측).
+- **수정**: 카드를 **텍스트 위 · 버튼 아래 2단**(`flex-direction:column; align-items:stretch`)으로 바꾸고 `.vi-k`는 `width:100%; word-break:keep-all`, 버튼은 `width:100%; margin-top:0`. 라이브 5종목 실측 — `.vi-k` 324×61px, 버튼 324×49px, 버튼 top이 텍스트 bottom 아래(`invite.ok true`), 가로 넘침 0.
+
+### 2. 도화 낭자 결과지 일러스트 비율 재제작 + 5명 전원 비율 점검
+- **도화 낭자** `assets/dohwa-result.webp`(864×1068, WebP q90, 282,320B, sha256 `2b56b09c…`): `dohwa-char.webp`(오프숄더 어우동)를 베이스로 `images --edit` → **머리를 줄이고 목·어깨·상체를 길게 잡은 7.5~8등신 비율**로 다시 그림. 책상 위 펼친 사주 두루마리를 두 손으로 건네는 장면(부채·책·찻잔·벼루·홍등·달·매화), 하단까지 풀블리드. `resultArt` 캐시버스터 `?v=30`.
+- **5명 전원 점검 결과**
+  | 선생 | 결과지 | 판정 |
+  |---|---|---|
+  | 도화 낭자(연애) | `dohwa-result.webp?v=30` | **대두 → 재제작 교체** |
+  | 월하 각시(인간관계) | `wolgaksi-result.webp?v=30` | 머리·볼이 커 보여 **비율 다듬어 교체**(`wolgaksi-char.webp` 베이스, 864×1068 WebP 245,726B, sha256 `5d741f79…`). 머리 작게·목 어깨 길게, 달·연못·연꽃·등롱·손거울·두루마리 구성 유지 |
+  | 산군 선생(재물) | `sangun-result.webp?v=28` | 이상 없음 — 유지 |
+  | 애기 동자(궁합) | `dongja-result.webp?v=28` | 어린아이 캐릭터라 큰 머리가 컨셉에 맞음, 과하지 않음 — 유지 |
+  | 청운 도령(신년) | `cheongun-result.webp?v=28` | 갓이 넓어 머리가 커 보이는 정도, 얼굴·어깨 비율 정상 — 유지 |
+
+### 3. 도화 낭자 말투 전면 수정 — "섹시하고 매력적이지만 넉살 좋은 기생 말투" (`content.js`)
+- 사용자 피드백: `"도화낭자 말투가 좀 웃겨. 섹시하고 매력적이지만 넉살좋은 기생 말투로 해 줘"` → `muse.ai` Muse 자문을 받아 규칙 확정.
+  - 존댓말 기본(`~요/~죠/~걸요/~랍니다/~던데요`) + **장마다 반말 펀치라인 한 줄**(예: "…그 밀당, 본인만 힘든 거 알아요?").
+  - 호칭은 **성별에 따라 도련님(남) / 아가씨(여)** — 장의 첫 문장과 끝 문장에만(`l30Call(c)`), `'당신'` 호칭은 폐기(차갑게 들림).
+  - 매력 = 손님의 행동을 놀리는 데서, 오글거림 = 도화가 자기 어필하는 데서 온다. 몸·외모·성적 표현, `~해 줄게`식 유혹, 물결표·이모지, 사극 어휘 금지.
+- **범위(전부 재작성)**: 홈·채팅 문구 `EXPERTS.love`(hello·first·ask·react·lens·close·daily), 결과 족자 카드 타이틀·팩폭(`CARD_HOOKS.love` 10종 · `PUNCH.love` 5종), 카드 키워드(`NICKS.love`), 오늘의 복채(`TIPS.love`), 무료 4장(01장 제목 **「읽음 두 시간, 소설 세 편」** — `V29_MAP`·챕터 공통), 유료 8장 본문·장치(`카톡 답장 온도계`)·월별 코멘트(`l29MonthMsg`)·공유 한 줄, 직답 `qaV29` 14종, 봉인 안내·하단 바 안내·토스트·저장 비교(`V29_UI`).
+- **보이스 린트**(Playwright 390×844, 결과지 전체 텍스트+직답+토스트+사용 문구): 도화 낭자 규칙 = 금지 `~일세/~하오/~하십시오/~합니다/~입니다/~습니다/~군요/~네요/~시오/~하게`, `당신` 금지(허용: `~랍니다/~답니다/~걸요/~던데요`) → **위반 0건**. 다른 4명도 재검 0건(월하 기존 마무리 문장 1건은 v29부터 있던 `~답니다` 규칙 오탐).
+- 산출물 비교 예: `"어서 와요. 그 사람 얘기하러 온 얼굴이잖아요."` → `"어머, 어서 오세요. 얼굴 보니 그 사람 얘기하러 오셨네. 앉아요, 술은 됐고 사주부터 봐 드릴게요."`
+
+### 4. 봉인 두루마리 선택 시 `封` 도장 유지 (`app.js`, `styles.css`)
+- `sealCardHtml`의 `(sel ? '선' : '封')` 로직 삭제 — 도장은 선택해도 **`封` 그대로**.
+- 선택 상태는 ① 금박 테두리(`rgba(216,178,106,.85)`) ② 밝아진 한지 ③ 진해진 인주·금빛 링(도장 −6° 유지) ④ 우상단 **`선택됨`** 배지(`.sc-picked`)로 구분. 예고 두 줄 펼침·단일 선택·하단 바 동작은 그대로.
+- 라이브 실측: 05장 선택 후 `stamp:"封"`, 모든 카드 도장 `封封封封封封封封`, `badge:"선택됨"`, `선택한 05장 · 990원에 펼치기` 활성. 안내 문구도 `한 장을 누르면 금박 테두리로 표시됩니다. 다시 누르면 풀려요.`
+
+### 5. 결과 두루마리 `자랑하기` → **`공유하기`** + 기본 공유 시트(Web Share API) (`app.js`)
+- 버튼 문구 `자랑하기` → **`공유하기`** 3곳(결과 두루마리 `.rc-links`, 내 사주 카드 큰 버튼, 맞춤 부적 공유 버튼). `자랑하기` 잔존 0.
+- **클릭 제스처 안에서 동기 호출**: 결과 화면이 뜬 뒤 카드 PNG(1080×1920)를 미리 만들어 `File('sajuseodang-card.png', image/png)`로 캐시(`RES_CARD`, `cacheResultCard`). `공유하기` 클릭 → 곧바로(await·setTimeout·toBlob 없이) `navigator.share` 호출 → iOS Safari `NotAllowedError` 방지.
+  - 1순위: `navigator.canShare({files:[file]})` → `navigator.share({ files:[file], title, text:<키워드+링크>, url })` — 카톡·인스타·파일에 저장·링크 복사 등 OS 기본 공유 시트. **Android 일부 브라우저가 files와 함께 넘긴 url을 버리므로 링크를 본문 `text`에도 넣음.**
+  - 2순위: `files`가 안 되거나 실패(AbortError 제외)하면 `navigator.share({ title, text, url })`로 URL·텍스트 공유 시트.
+  - 3순위: PC 등 `navigator.share` 미지원 환경에서만 링크 복사 + 카드 PNG 저장 폴백.
+  - `AbortError`(사용자가 시트를 닫음)는 토스트·에러 없이 조용히 무시.
+- 라이브 실측(스텁 주입, 실제 iOS·Android 기기는 미확인): 파일 공유 호출 `files:1 · sajuseodang-card.png · 2,762,977B · image/png · userActivation.isActive true`, 본문에 링크 포함 / `canShare` false → `{title,text,url}` 1회 / AbortError → 토스트 없음·추가 호출 없음 / 파일 공유 실패 → `{title,text,url}` 폴백 / `navigator.share` 없음 → 링크 복사+`사주서당_결과카드.png` 다운로드.
+
+### 6. 캐시·배포·검증
+- `index.html`: `styles.css?v=35` · `content.js?v=31` · `app.js?v=43`. 이미지 `dohwa-result.webp?v=30` · `wolgaksi-result.webp?v=30`. `preview/` 동기화(index·content·app·styles·README·assets 2장).
+- 커밋(`gh-pages`, push 완료): 기능 `ea9dd2c` → README 실측(이 커밋).
+- **라이브 실측** (`http://sajuseodang.kr/?v=30`, 390×844, Playwright·iPhone UA, 5종목): 로드 자산 `styles.css?v=35 · content.js?v=31 · app.js?v=43` 확인 · 콘솔 에러 0 · 페이지 에러 0 · HTTP 4xx 0 · 실패 요청 0 · 가로 넘침 0(390/390, 전체 해금 후도 0) · 무료 4장·봉인 8장·전체 해금 12장·직답 카드·맞춤 부적 그대로.
+- 스크린샷(`deliverables/사주서당-v30-수정-2026-12-19/`): `01-love-결과-첫화면-새일러스트.png` `02-love-초대카드-레이아웃.png` `03-love-봉인-두루마리.png` `04-love-봉인-선택-封도장-선택됨.png` `05-love-직답-기생말투.png` `06-love-공유하기-버튼.png` `card-{love,wealth,relation,match,newyear}.png` `live_report.json` `lint_report.json`.
+
+---
+
 ## v29 (2026-12-18) — 해금 UX 전면 개편(봉인 두루마리) · 5종목 12장 콘텐츠·선생 보이스 전면 재작성
 
 > **바로 보기(캐시 회피)**: `http://sajuseodang.kr/?v=29` (종목별 `#/wealth` `#/love` `#/relation` `#/match` `#/newyear`) · 조미연 님 측에는 공유하지 않았습니다.
