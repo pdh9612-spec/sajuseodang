@@ -651,8 +651,9 @@
       field: '올해 어디서 열리고 어디서 막히는지 달까지 짚는 분',
       tag: '다정하게, 달까지',
       quote: '올해는 자리 옮기는 해예요. 겁먹지 마요.',
-      portrait: 'assets/cheongun-char.webp', pos: '50% 12%',
-      hero: 'assets/cheongun-char.webp', heroPos: '50% 6%',
+      portrait: 'assets/cheongun-char.webp?v=28', pos: '50% 12%',
+      hero: 'assets/cheongun-char.webp?v=28', heroPos: '50% 6%',
+      resultArt: 'assets/cheongun-result.webp?v=28', resultPos: '50% 0%',
       portraitCap: '청운 도령 · 스물여섯에 갓을 쓴 도령',
       hello: ['어서 오세요. 올해 얘기하러 오셨죠.', '무섭게 말 안 할게요. 대신 숨기지도 않을게요.'],
       first: function (c) {
@@ -774,8 +775,9 @@
       field: '두 사람이 어디서 부딪히는지 빤히 보는 애',
       tag: '짧게, 팩폭으로',
       quote: '둘은 끌리는데 돈 얘기만 나오면 싸워.',
-      portrait: 'assets/dongja-char.webp', pos: '50% 12%',
-      hero: 'assets/dongja-char.webp', heroPos: '50% 5%',
+      portrait: 'assets/dongja-char.webp?v=28', pos: '50% 12%',
+      hero: 'assets/dongja-char.webp?v=28', heroPos: '50% 5%',
+      resultArt: 'assets/dongja-result.webp?v=28', resultPos: '50% 0%',
       portraitCap: '애기 동자 · 일곱 살에 방울을 든 애기무당',
       hello: ['앉아. 오늘 둘 얘기하러 왔지?', '난 안 예뻐해. 틀린 건 틀렸다고 말해.'],
       first: function (c) {
@@ -835,8 +837,9 @@
       field: '돈이 어디서 들어오고 어디로 새는지 보는 분',
       tag: '묵직하게, 숫자로',
       quote: '돈은 버는 재주보다 새는 구멍을 막는 게 먼저요.',
-      portrait: 'assets/sangun-char.webp', pos: '50% 12%',
-      hero: 'assets/sangun-char.webp', heroPos: '50% 6%',
+      portrait: 'assets/sangun-char.webp?v=28', pos: '50% 12%',
+      hero: 'assets/sangun-char.webp?v=28', heroPos: '50% 6%',
+      resultArt: 'assets/sangun-result.webp?v=28', resultPos: '50% 0%',
       portraitCap: '산군 선생 · 주판알로 예순 해를 센 이',
       hello: ['자네 앉게. 오늘은 통장 이야기를 하러 왔겠지.', '나는 위로하지 않네. 숫자로만 말하겠소.'],
       first: function (c) {
@@ -897,8 +900,9 @@
       field: '사람 사이에 오가는 말과 속내를 거울처럼 비춰 보는 분',
       tag: '다정하게, 속내를 비춰',
       quote: '사람을 잘 고르는 게 아니라, 사람에게 잘 비치는 사람이 인덕이 있지요.',
-      portrait: 'assets/wolgaksi-char.webp', pos: '50% 14%',
-      hero: 'assets/wolgaksi-char.webp', heroPos: '50% 38%',
+      portrait: 'assets/wolgaksi-char.webp?v=28', pos: '50% 14%',
+      hero: 'assets/wolgaksi-char.webp?v=28', heroPos: '50% 38%',
+      resultArt: 'assets/wolgaksi-result.webp?v=28', resultPos: '50% 0%',
       portraitCap: '월하 각시 · 호롱불과 동경으로 사람 속내를 보아 온 이',
       hello: ['어서 오세요. 달빛 좋은 밤이네요. 오늘은 누구 때문에 마음이 쓰이시는지, 천천히 들려주세요.', '사람 마음은 거울과 같아서요. 잘 비춰 드리면 제가 다 읽어 드릴게요.'],
       first: function (c) {
@@ -1059,7 +1063,7 @@
      --------------------------------------------------------- */
   var PRODUCTS = {
     wealth: {
-      key: 'wealth', name: '재물운', motif: 'assets/sangun-char.webp',
+      key: 'wealth', name: '재물운', motif: 'assets/sangun-char.webp?v=28',
       h1: '올해 돈, 어디서 벌고 어디서 새?',
       lpSub: '재성과 식상, 비겁과 대운을 겹쳐 돈이 들어오는 자리와 새는 자리를 읽습니다.',
       hook: '버는 재주와 모으는 재주는 다른 글자에서 나옵니다.',
@@ -1118,7 +1122,7 @@
       }
     },
     newyear: {
-      key: 'newyear', name: '신년운세', motif: 'assets/cheongun-char.webp',
+      key: 'newyear', name: '신년운세', motif: 'assets/cheongun-char.webp?v=28',
       h1: '2027년, 내 사주에 뭐가 오나?',
       lpSub: '정미년 열두 달을 원국에 하나씩 대 봅니다. 어디서 열리고 어디서 막히는지.',
       hook: '2027년은 원국에 불이 한 번 더 들어오는 해입니다. 문제는 어느 달에 오느냐입니다.',
@@ -1134,7 +1138,7 @@
       }
     },
     match: {
-      key: 'match', name: '궁합', motif: 'assets/dongja-char.webp',
+      key: 'match', name: '궁합', motif: 'assets/dongja-char.webp?v=28',
       h1: '우리, 몇 점이고 어디서 깨져?',
       lpSub: '점수보다 중요한 것은 결입니다. 두 사람 원국이 어디서 부딪히는지를 봅니다.',
       hook: '궁합은 점수가 아닙니다. 어디서 부딪히고, 그것을 말할 수 있는지가 답입니다.',
@@ -1148,7 +1152,7 @@
       situ: { key: 'stage', label: '지금 관계는 어느 자리입니까', opts: ['썸·짝사랑', '만나는 중 1년 미만', '만나는 중 1년 이상', '결혼한 사이'] }
     },
     relation: {
-      key: 'relation', name: '인간관계·구설운', motif: 'assets/wolgaksi-char.webp',
+      key: 'relation', name: '인간관계·구설운', motif: 'assets/wolgaksi-char.webp?v=28',
       h1: '나한테 득이 되는 사람, 나를 깎는 사람?',
       lpSub: '인성과 관성, 귀인과 구설을 겹쳐 누가 곁에 서면 든든한지, 어느 달에 말을 아껴야 하는지 읽습니다.',
       hook: '사람은 많아도 내 편은 몇 안 됩니다. 누구 곁에 서느냐가 운을 바꿉니다.',
