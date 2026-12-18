@@ -6,6 +6,58 @@
 
 ---
 
+## v27 (2026-12-18) — 족자(掛軸) 결과 카드·공유 카드 개편 · 두루마리 펼침 · 도화 낭자 결과지 전용 일러스트
+
+> **바로 보기(캐시 회피)**: `http://sajuseodang.kr/?v=27` (연애운은 `http://sajuseodang.kr/?v=27#/love`) · 조미연 님 측에는 공유하지 않았습니다.
+
+### 1. 족자 결과 카드 — HTML(.rc-paper)과 공유 카드(drawCard 1080×1920) 같은 디자인
+- **폭 320px·9:16(320×568.9) 한 장 유지**. 어두운 서당 배경 위에 걸린 족자처럼:
+  - 상·하단 **자단목 축**(12px, 양끝 **금빛 축두** 10×16 — `#d6bb80→#b08f52→#8e6c36`, 위 1px 하이라이트만) + 아래 축 그림자 `0 6px 13px`
+  - **매듭끈**: 가는 곡선 두 가닥 + 매듭 점(SVG, 캔버스는 quadraticCurve)
+  - **비단 배접 6px**: 먹청 단색(`#2b2d27→#1a1d1a→#26221d`), 무늬 없이 옅은 결만
+  - **한지** `#F8F2E4→#EFE6D0→#E7DABD` + 금박 1px · 먹 1px 안쪽 선. `四柱書堂`(인주색 11.5px·.22em), 종목 10.5px + 선생 이름 12px(한 단계 낮춰 위계 정리)
+  - 이름·생년월일(9.5px)·인주 낙관 40px(−4°). `border-radius` 0~3px
+- **타이포(애매한 줄바꿈 제거)**:
+  - **타이틀 `.rc-h`**: `white-space:nowrap` + JS 자동 맞춤 `fitResultCard()` — 15px에서 0.25px씩 줄여 **최소 10px**, 그래도 넘치면 자간 `-.06em` → 최후 9px. 실제 5종목(15~25자) 모두 **15px 한 줄 · 282/282px**.
+  - **설명 `.rc-punch`**: Nanum Myeongjo 12.4px / **행간 1.76** / 자간 −.02em / 중앙정렬. `punchSplit()`이 **쉼표·마침표 뒤 의미 단위**에서 두 줄로 나누고(HTML `<br>`, 캔버스 동일), 구두점이 없으면 `text-wrap:balance`·줄 길이 밸런싱. 넘치면 11.2px까지 자동 축소 → **항상 2줄**(예: `확인하고 싶은 마음이 큰 게 아니라, / 말을 아껴서 커진 거예요.`).
+  - **키워드 `.rc-kw`**: 각진 네모칸(`border-radius:2px`, 1px 먹선, 바탕 채움 없음, padding 2.5px 7px, 10.5px→최소 8.5px, `white-space:nowrap`). flex wrap **최대 2줄(보통 2+1)**, 간격 5×6px — 단어 중간 쪼개짐 0(실측 span `scrollWidth==clientWidth`).
+- **일러스트 영역**: 3:2 띠 크롭 제거 → 폭 286에 높이 **335~363(약 5:6~4:5 세로, 비율 0.79~0.84)**. 3px 한지 매트 + 1px 먹선. 1줄 설명 카드(궁합)만 0.788, 나머지 0.838.
+- **공유/저장 카드 1080×1920**: 어두운 벽 + 960×1706.7 족자(HTML×3 좌표) — 축·축두·매듭끈·비단·한지·타이틀 1줄 자동 축소·설명 2줄 밸런싱·키워드 네모칸 2줄·낙관 120px·하단 `sajuseodang.kr`만(가운데점 제거). HTML과 같은 폰트·비율·문구. *오늘의 한 줄* 카드도 같은 족자 틀(긴 문장 2줄 허용).
+
+### 2. 도화 낭자 결과지 전용 일러스트 — `assets/dohwa-result.webp`
+- **제작**: `dohwa-char.webp`(오프숄더 어우동)를 베이스로 `images --edit` 2안 → 캐릭터 동일성(얼굴·검은 전모+너울·검은 꽃자수 오프숄더·붉은 치마·검은 시스루 소매·수묵담채)이 가장 잘 유지된 **cand2** 채택.
+- **구도**: 부채를 접어 책상 위에 내려놓고, 펼친 **사주 두루마리**를 두 손으로 살짝 건네며 **"다 봤어요" 하듯 나른한 미소**로 바라보는 장면. 서책·찻잔(김이 오름)·붓·벼루·홍등·달·기와·매화. **하단까지 책상·치마·배경이 꽉 찬 풀블리드(빈 종이 여백 0)**.
+- **규격**: 원본 864×1152 → 상단 여백 포함 크롭 `(0,60)-(864,1128)` = **864×1068(비율 0.809)**, WebP 품질 90 **282,282B**. `content.js` love 톤에 `resultArt:'assets/dohwa-result.webp?v=27', resultPos:'50% 0%'` 추가.
+- **확장**: `app.js`의 `.rc-art`·`cardImage`·`drawCard`가 `tone.resultArt || tone.hero`를 쓰도록 일반화 — 나머지 4명은 시안 확정 후 `resultArt`·`resultPos`만 넣으면 결과 카드·공유 카드에 바로 적용(홈 부채꼴·LP·프로필은 `hero` 유지).
+
+### 3. 두루마리 펼침 인터랙션 (처음 결과 화면 진입 시 1회)
+- 참고: [Relic UI Scroll Unroll](https://relic-ui.vercel.app/docs/scroll-unroll)(wrapper height+rod+내용 페이드), [AI CSS Animations unroll-scroll](https://www.aicssanimations.com/directory/Tooltips/unroll-scroll)(clip-path가 움직이는 축을 따라감), [CSS Writing Modes 롤업](https://www.sarkuya.com/docs/css/writing-modes/index.php)(내용은 고정, 가면만 걷힘).
+- **구조**: 바깥 `.rc-scroll`은 9:16 고정, `.rc-paper`는 `position:absolute; inset:0` + **`clip-path: inset(0 0 100% 0)` → `inset(0 0 0 0)`**(내용은 이동·왜곡 없음 → CLS 0). 하단 축 `.rc-rod-bot`은 `translateY(calc(-1*var(--rc-h)))` → `0`(축 끝이 항상 클립 경계와 일치). `.rc-rod-bot > b`가 축 위에 드리우는 그림자(22px 그라디언트).
+- **곡선(뮤즈 피드백 반영)**: `1.05s cubic-bezier(.3,.7,.2,1)`. 실측 10%→81ms · 50%→209ms · 90%→492ms · 99%→825ms · 100%→1059ms, rAF 60fps·펼침 중 롱태스크 0(공유 캔버스 렌더는 1250ms로 미룸).
+- **내용 페이드**: 시간 고정이 아니라 **클립 경계가 각 요소를 지나는 시점**을 JS가 계산해 `--d`로 부여(헤드·그림 ~0.03~0.06s, 타이틀 0.33s, 설명 0.41s, 키워드 0.48s, 발 0.55s, 텍스트 75ms 최소 간격). `.rc-under`(990 CTA·링크)는 펼침 중 숨겼다가 0.66s에 페이드인. 1800ms 후 클래스 정리. `initReveal`에서 `.res-card` 제외.
+- **저전력 모드(reduced-motion)**: 같은 구조로 **0.35s**(내용 페이드 0.16s, 딜레이 frac×.16s) — 멈추지 않고 짧게 펼쳐짐(실측 100% 366ms).
+- 해금·재렌더 때는 `freshEntry`가 아니라 펼침 없이 바로 표시.
+
+### 4. Muse(muse.ai) 피드백 2회 — 반영 내역
+- **1차 지적 → 반영**: 축두 금빛 톤다운·하이라이트 1px / 매듭끈 곡선화 / 비단 다이아 패턴 제거 / 헤더 오른쪽 위계 낮춤 / 타이틀 최소 9.5→10px·자간 폴백 / 설명 위 여백 4→7px·쉼표 뒤 의미 단위 줄바꿈 / 키워드 바탕 채움 제거·먹선만·간격 5×6 / 펼침 1.05s cubic-bezier(.3,.7,.2,1)·경계 시점 페이드·하단 축 그림자·CTA 페이드인 / HTML 하단 여백 보강·공유 카드 가운데점 제거.
+- **유지(2차 동의)**: 일러스트를 10~15% 더 타이트하게 크롭하면 사주 두루마리 롤·책상 하단이 잘려 사장님의 "하단 꽉 찬" 요구와 충돌 → 상단 여백 32px만 확보, 구도 유지. 두루마리 글자 획 나열은 재생성 없이 후보정하면 더 어색해져 유지.
+- **2차 최종 확인(2026-12-18 22:55 KST)**: "반영본 그대로 「결과 첫 화면 카드」로 최종 확정해도 괜찮아요. 그대로 둔 두 가지도 동의합니다. 축두 톤과 매듭끈 곡선, 설명 줄바꿈이 특히 좋아졌습니다." + 한 줄: *타이틀 최소 10px은 긴 문구의 예외로만 쓰고 기본 문구는 12.5px 이상에서 한 줄이 되도록 문구 길이를 관리* (추후 카피 관리 메모).
+- 대화: muse.ai 채팅 "피드백 반영 카드 최종 확인" / 첨부 card-love.png·share-love.png·anim-slow-01.
+
+### 5. 라이브 실측 (`http://sajuseodang.kr/?v=27`, 390×844, Playwright)
+- 서빙: `styles.css?v=32` · `content.js?v=26` · `app.js?v=39` · `assets/dohwa-result.webp?v=27`(864×1068, 282,282B, 로컬과 sha256 일치 `45b7e37d…b8120`).
+- **5종목 전부**: 결과 카드 320×568.9 · 타이틀 1줄(15px, 282/282) · 설명 2줄(2.02) · 키워드 3개·2줄(`nowrap`, 내부 넘침 0) · 카드 내부 넘침 0 · `scrollWidth 390 == innerWidth` · 990 CTA `top 672.9~bottom 772.4` 첫 화면 안 · 콘솔/페이지 에러 0 · 실패 요청 0.
+- 종목별 그림: 연애운 `dohwa-result.webp?v=27`(864×1068, `50% 0%`) / 재물운 산군 `sangun-char.webp`(845×1184) / 인간관계 월하 `wolgaksi-char.webp` / 궁합 동자 `dongja-char.webp`(설명 1줄 → 그림 비율 0.788) / 신년 청운 `cheongun-char.webp`. 연애운·재물운·인간관계·신년운세 그림 비율 0.838.
+- **공유 카드 PNG 1080×1920** 5종목 생성 확인(2.55~2.82MB). 카드 안 구성·비율·문구를 HTML과 동일하게 확인.
+- **펼침(라이브 폴링 50ms)**: 첫 샘플 `is-unrolling`·`clip inset(0 0 100%)` → 중간 `is-open`·`clip 67~88%`·축 상단 152~271px → 최종 `res-card`·`clip none`·축 651.9px. reduced-motion 라이브: 중간 clip 62.5%·축 299px로 짧게 펼쳐짐.
+- 로컬 부가 확인: 320px 뷰포트(카드 284×504.9, 타이틀 1줄·키워드 2줄·넘침 0), `#/daily` 오늘의 한 줄 카드 1080×1920 정상.
+
+### 6. 변경 파일 · 캐시
+- `content.js`(love `resultArt`·`resultPos`), `app.js`(resultCard 족자 마크업·fitResultCard·setupResultCard·punchSplit·drawCard 재작성·cardImage resultArt·initReveal 제외), `styles.css`(v27 블록), `index.html`(styles v=32 / content v=26 / app v=39), `assets/dohwa-result.webp`·`preview/assets/dohwa-result.webp`(신규), `README.md`, `preview/` 동일 동기화.
+- 커밋: 기능 `a1dcc11`, 문서(이 절) 후속.
+
+---
+
 ## v26.2 (2026-12-18) — 도화 낭자 일러스트 교체 (시안C 어우동 오프숄더2)
 
 - **일러스트**: `assets/dohwa-char.webp`를 `deliverables/도화낭자-시안-2026-12-18/시안C_어우동_오프숄더2.png`로 교체 — 오프숄더 자줏빛 금박 한복, 가녀린 어깨선·쇄골이 드러난 어우동 스타일. 845×1184, WebP 품질 90(283KB, 기존 308KB과 같은 규격). `preview/assets/dohwa-char.webp` 동일.
