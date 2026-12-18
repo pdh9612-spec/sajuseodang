@@ -1728,7 +1728,7 @@ a{color:#DCC9A4;text-decoration:none}
   background:rgba(12,10,14,.64);border:1px solid rgba(244,227,190,.5);
   font-size:9px;letter-spacing:.06em;color:#F3DCA4;
 }
-.bj-card:not(.is-open) .bj-img{filter:blur(6px) saturate(.86) brightness(.84);transform:scale(1.1)}
+.bj-card:not(.is-open) .bj-img{filter:blur(5px) saturate(.88) brightness(.86);transform:scale(1.1)}
 .bj-art-big:not(.is-open) .bj-img{filter:blur(6px) saturate(.9) brightness(.84);transform:scale(1.1)}
 
 /* 목록 */
