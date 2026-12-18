@@ -1846,61 +1846,28 @@
   }
 
   /* ---------------------------------------------------------
-     v20 — 봉인 잠금: 대각선 X자 사슬 + 붉은 봉인 도장(封印)
-     잠긴 부적은 ①강한 블러 ②어두운 베일 ③사슬·도장으로 덮어
-     화면을 캐처해 문양을 그대로 쓸 수 없게 한다. 열리면 전부 사라진다.
+     v21 — 잠금 표시 간소화: 사슬(X자 쇠사슬)·붉은 봉인 도장(封印)을 걷어내고
+     노란 한지와 붉은 문양의 실루엣이 어렴풋이 보이는 정도로만 덮는다.
+     남는 것은 작은 자물쇠와 한 줄 안내뿐. 열리면 전부 사라진다.
      --------------------------------------------------------- */
-  var LS_CHAIN = null;
-  function lsChainSvg() {
-    if (LS_CHAIN) return LS_CHAIN;
-    var W = 90, H = 160, out = '';
-    [{ x1: 0, y1: 0, x2: W, y2: H }, { x1: W, y1: 0, x2: 0, y2: H }].forEach(function (d) {
-      var dx = d.x2 - d.x1, dy = d.y2 - d.y1;
-      var len = Math.sqrt(dx * dx + dy * dy), ang = Math.atan2(dy, dx) * 180 / Math.PI;
-      out += '<line x1="' + d.x1 + '" y1="' + d.y1 + '" x2="' + d.x2 + '" y2="' + d.y2 +
-        '" stroke="#0F0906" stroke-width="10" stroke-linecap="round" opacity=".5"/>' +
-        '<line x1="' + d.x1 + '" y1="' + d.y1 + '" x2="' + d.x2 + '" y2="' + d.y2 +
-        '" stroke="#4A3418" stroke-width="5.4" stroke-linecap="round" opacity=".9"/>';
-      /* 긴 고리와 짧은 연결고리를 번갈아 — 쪼리었다 풀리는 사슬 고리처럼 */
-      var n = 21;
-      for (var i = 0; i <= n; i++) {
-        var t = i / n;
-        var cx = (d.x1 + dx * t).toFixed(2), cy = (d.y1 + dy * t).toFixed(2);
-        var longLink = (i % 2 === 0);
-        var rx = longLink ? 8.2 : 3.4, ry = longLink ? 4.4 : 6.0;
-        var tr = ' transform="rotate(' + ang.toFixed(1) + ' ' + cx + ' ' + cy + ')"';
-        var geo = 'cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '"' + tr;
-        out += '<ellipse ' + geo + ' fill="#A9843C" stroke="#120B06" stroke-width="2.4"/>' +
-          '<ellipse ' + geo + ' fill="none" stroke="#EBD7A6" stroke-width="1"/>';
-      }
-    });
-    LS_CHAIN = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' + out + '</svg>';
-    return LS_CHAIN;
-  }
-  /* 사슬은 화면마다 되풀이되니 DOM에 그리지 않고 배경 그림 한 장으로 깔아 둔다 */
-  function lsEnsureChainStyle() {
-    if (document.getElementById('ls-chain-style')) return;
-    var st = document.createElement('style');
-    st.id = 'ls-chain-style';
-    st.textContent = '.lock-seal::before{content:"";position:absolute;inset:0;' +
-      'background-image:url("data:image/svg+xml,' + encodeURIComponent(lsChainSvg()) + '");' +
-      'background-size:100% 100%;background-repeat:no-repeat}';
-    (document.head || document.documentElement).appendChild(st);
-  }
-  function lockSealHtml() {
-    lsEnsureChainStyle();
-    return '<span class="lock-seal" aria-hidden="true">' +
-      '<span class="ls-stamp"><span class="ls-han">封</span><i class="ls-rule"></i><span class="ls-han">印</span></span>' +
-      '</span>';
+  var LOCK_ICON = '<svg class="lt-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<rect x="4.6" y="10.4" width="14.8" height="10.2" rx="2.6"/>' +
+    '<path d="M8.2 10.4V7.7a3.8 3.8 0 0 1 7.6 0v2.7"/></svg>';
+  /* mini — 부적소 목록 카드용 짧은 표시 / 그 외 — 상세·결과지용 '잠금됨' 안내 */
+  function lockBadgeHtml(price, mini) {
+    if (mini) return '<span class="lock-tag is-mini">' + LOCK_ICON + '<b>잠금</b></span>';
+    return '<span class="lock-tag">' + LOCK_ICON + '<b>잠금됨</b>' +
+      '<em>' + won(price) + ' 결제 시 열림</em></span>';
   }
 
-  /* 미리 그린 부적 이미지 — 잠금이면 흐림 + 봉인(사슬·도장) */
+  /* 미리 그린 부적 이미지 — 잠금이면 흐림 + 작은 자물쇠 표시 */
   function talImg(a, on) {
     return '<div class="tal-frame' + (on ? ' is-open' : ' is-locked') + '">' +
       '<img class="tal-img bj-img" src="' + esc(a.img) + '" alt="' + esc(a.ko + ' ' + a.main + ' 붓글씨 부적') + '" loading="lazy" decoding="async">' +
       '<span class="bj-ph" aria-hidden="true"><span class="bj-ph-han">' + esc(a.main || '') + '</span>' +
       '<span class="bj-ph-nm">' + esc(a.ko) + '</span><span class="bj-ph-now">그리는 중</span></span>' +
-      (on ? '' : '<span class="tal-veil"></span>' + lockSealHtml()) +
+      (on ? '' : '<span class="tal-veil"></span>' + lockBadgeHtml(CONFIG.PRICING.talisman.price)) +
       '</div>';
   }
 
@@ -2512,16 +2479,16 @@
       '<span class="bj-ph" aria-hidden="true"><span class="bj-ph-han">' + esc(t.hanja) + '</span>' +
       '<span class="bj-ph-nm">' + esc(t.ko) + '</span><span class="bj-ph-now">그리는 중</span></span>' +
       (on ? (mini ? '' : '<span class="bj-open-mark">열림</span>')
-          : '<span class="bj-veil"></span>' + lockSealHtml());
+          : '<span class="bj-veil"></span>' + lockBadgeHtml(bjPr().one, mini));
   }
 
   function bjCard(id) {
     var t = TAL8[id], on = bjHas(id);
     return '<button type="button" class="bj-card' + (on ? ' is-open' : '') + '" data-bj-open="' + esc(id) + '"' +
-      ' aria-label="' + esc(t.ko + ' ' + (on ? '열림 · 눌러서 보기' : '잠김 · 눌러서 보기')) + '">' +
+      ' aria-label="' + esc(t.ko + ' ' + (on ? '열림 · 눌러서 보기' : '잠금 · 눌러서 보기')) + '">' +
       '<span class="bj-art">' + bjArt(t, on, 'mini') + '</span>' +
       '<span class="bj-card-txt"><b>' + esc(t.ko) + '</b><i>' + esc(t.hanja) + '</i></span>' +
-      '<span class="bj-price' + (on ? ' is-on' : ' is-lock') + '">' + (on ? '열림' : '잠김') + '</span></button>';
+      '<span class="bj-price' + (on ? ' is-on' : ' is-lock') + '">' + (on ? '열림' : '잠금') + '</span></button>';
   }
 
   function bjListHtml() {
