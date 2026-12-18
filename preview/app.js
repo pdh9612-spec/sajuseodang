@@ -1008,14 +1008,18 @@
     var ci = -1;
     for (var i = 0; i < asks.length; i++) { if (!answered(asks[i].id)) { ci = i; break; } }
     if (ci === -1) ci = asks.length - 1;
+    /* 솔로처럼 건너뛰는 단계는 진행 표시(예: 5/7)에서도 빠진다 */
+    var steps = asks.filter(function (a) { return !(situNoPartner(p) && (a.id === 'partner' || a.id === 'phour')); });
+    var ciV = steps.indexOf(asks[ci]);
+    if (ciV < 0) ciV = steps.length - 1;
     var host = $('#view-chat');
-    var total = asks.length;
+    var total = steps.length;
     var html = '';
 
     html += '<header class="subbar"><button type="button" class="icon-btn" data-chat-back aria-label="뒤로">←</button>' +
-      '<div class="steps">' + asks.map(function (a, i) { return '<i class="' + (i <= ci ? 'is-on' : '') + '"></i>'; }).join('') + '</div>' +
-      '<span class="step-count">' + Math.min(ci + 1, total) + ' / ' + total + '</span></header>' +
-      '<div class="pbar"><i style="width:' + Math.round((ci + 1) / total * 100) + '%"></i></div>';
+      '<div class="steps">' + steps.map(function (a, i) { return '<i class="' + (i <= ciV ? 'is-on' : '') + '"></i>'; }).join('') + '</div>' +
+      '<span class="step-count">' + Math.min(ciV + 1, total) + ' / ' + total + '</span></header>' +
+      '<div class="pbar"><i style="width:' + Math.round((ciV + 1) / total * 100) + '%"></i></div>';
 
     html += '<div class="chat"><div class="chat-head"><span class="chat-prod">' + esc(p.name) + '</span>' +
       '<span class="chat-who"><img src="' + (t.avatar || t.img) + '" alt=""><b>' + esc(t.name) + '</b></span></div>';
@@ -1090,7 +1094,7 @@
     }
     if (ask.id === 'partner') {
       var skipLabel = p.partnerSkip || '상대 정보 없이 내 사주만 보기';
-      var alt = p.partnerAlt ? '<button type="button" class="cta cta-ghost" data-start="' + esc(p.partnerAlt.key) + '">' + esc(p.partnerAlt.label) + '</button>' : '';
+      var alt = p.partnerAlt ? '<button type="button" class="cta cta-ghost" data-switch="' + esc(p.partnerAlt.key) + '">' + esc(p.partnerAlt.label) + '</button>' : '';
       return '<div class="panel">' +
         '<input type="text" id="in-partner" class="text-in num" inputmode="numeric" maxlength="8" placeholder="상대 생년월일 6자리" autocomplete="off" value="' + esc(STATE.partner.raw) + '" enterkeyhint="done">' +
         '<p class="hint" id="partner-echo">모르시면 아래 버튼을 누르십시오 · 그 사람 원국 없이 내 사주만 봅니다</p>' +
@@ -3321,7 +3325,7 @@
     }, true);
 
     document.addEventListener('click', function (e) {
-      var t = e.target.closest('[data-start],[data-lp],[data-tab],[data-tab-go],[data-back],[data-chat-back],[data-edit],[data-gender],[data-next],[data-skip],[data-cast],[data-intro],[data-unlock],[data-unlock-jump],[data-rc-jump],[data-rc-free],[data-card],[data-copy],[data-daily-card],[data-del],' +
+      var t = e.target.closest('[data-start],[data-switch],[data-lp],[data-tab],[data-tab-go],[data-back],[data-chat-back],[data-edit],[data-gender],[data-next],[data-skip],[data-cast],[data-intro],[data-unlock],[data-unlock-jump],[data-rc-jump],[data-rc-free],[data-card],[data-copy],[data-daily-card],[data-del],' +
         '[data-snack],[data-amulet],[data-amulet-card],[data-amulet-share],[data-share-native],[data-invite-copy],[data-invite-go],' +
         '[data-talisman],[data-talisman-save],[data-talisman-share],[data-card-share],' +
         '[data-bujeok-go],[data-bj-cat],[data-bj-tag],[data-bj-open],[data-bj-list],[data-bj-one],[data-bj-three],' +
@@ -3331,6 +3335,16 @@
       if (t.hasAttribute('data-bujeok-go')) { bjGo(null); return; }
 
       if (t.hasAttribute('data-start')) { startFunnel(t.getAttribute('data-start')); return; }
+      if (t.hasAttribute('data-switch')) {
+        /* 궁합 ↦ 연애운: 이름·생년월일·시간은 그대로 들고, 남은 단계만 새 종목으로 다시 묻는다 */
+        STATE.menu = t.getAttribute('data-switch'); STATE.lpKey = STATE.menu;
+        STATE.partner = { raw: '', y: null, m: null, d: null, set: false, skipped: false, hour: null, hourSet: false };
+        STATE.question = ''; STATE.questionSet = false; STATE.questionNote = ''; STATE.qError = '';
+        STATE.situ = {}; STATE.situSet = false;
+        CHAT.react = '';
+        renderChat();
+        return;
+      }
       if (t.hasAttribute('data-lp')) { STATE.lpKey = t.getAttribute('data-lp'); navigate('lp', { key: STATE.lpKey }); return; }
       if (t.hasAttribute('data-tab')) {
         var v = t.getAttribute('data-tab');

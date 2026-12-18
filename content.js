@@ -2084,8 +2084,12 @@
         '아직 고정 소득이 없다는 것은 문이 아직 열리지 않았다는 뜻이네. 이 사주는 문이 열리는 달을 기다릴 줄 알아야 하네.'
       ];
       var wl = mv.filter(function (x) { return wLab[x]; });
-      return '지금 돈 사정으로 <b>' + wl.map(function (x) { return wLab[x]; }).join('</b>, <b>') + '</b>' + (wl.length > 1 ? ' 두 가지를' : '을') + ' 골랐군. ' +
-        mv.map(function (x) { return wTxt[x] || ''; }).join(' ');
+      var wMain = wl.length ? wLab[mv[0]] : '';
+      var wSub = mv.slice(1).filter(function (x) { return wLab[x]; }).map(function (x) { return wLab[x]; });
+      var wPick = wSub.length
+        ? '지금 돈 사정으로 <b>' + wMain + '</b>' + josaTail(wMain, '을/를') + ' 주된 것으로, <b>' + wSub[0] + '</b>' + josaTail(wSub[0], '을/를') + ' 함께 보는 것으로 골랐군. '
+        : '지금 돈 사정으로 <b>' + wMain + '</b>' + josaTail(wMain, '을/를') + ' 골랐군. ';
+      return wPick + mv.map(function (x) { return wTxt[x] || ''; }).join(' ');
     }
     if (m === 'newyear') {
       var nw = Array.isArray(c.situ.want) ? c.situ.want : (typeof c.situ.want === 'number' ? [c.situ.want] : []);
@@ -2101,8 +2105,12 @@
         '인간관계가 궁금하네요. 2027년 사람은 우연이 아니라 자주 보는 자리에서 들어와요.'
       ];
       var nl = nw.filter(function (x) { return nLab[x]; });
-      return '2027년에 가장 궁금한 것으로 <b>' + nl.map(function (x) { return nLab[x]; }).join('</b>, <b>') + '</b>' + (nl.length > 1 ? ' 두 가지를' : '을') + ' 고르셨네요. ' +
-        nw.map(function (x) { return nTxt[x] || ''; }).join(' ');
+      var nMain = nl.length ? nLab[nw[0]] : '';
+      var nSub = nw.slice(1).filter(function (x) { return nLab[x]; }).map(function (x) { return nLab[x]; });
+      var nPick = nSub.length
+        ? '2027년에 가장 궁금한 것으로 <b>' + nMain + '</b>' + josaTail(nMain, '을/를') + ' 주된 것으로, <b>' + nSub[0] + '</b>' + josaTail(nSub[0], '을/를') + ' 함께 보는 것으로 고르셨네요. '
+        : '2027년에 가장 궁금한 것으로 <b>' + nMain + '</b>' + josaTail(nMain, '을/를') + ' 고르셨네요. ';
+      return nPick + nw.map(function (x) { return nTxt[x] || ''; }).join(' ');
     }
     return '';
   }
