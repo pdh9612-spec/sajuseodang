@@ -102,11 +102,9 @@
       }).join('') + '</ol></div>';
   }
   function evBadge(items) {
-    var list = (items || []).filter(Boolean);
-    if (!list.length) return '';
-    return '<div class="ev-badge"><span class="ev-k">근거</span>' + list.map(function (x) {
-      return '<span class="ev-i">' + x + '</span>';
-    }).join('') + '</div>';
+    /* v23 — '일주 戊寅 · 겉과 속 차이 64점 · 용신 화 · 비어 있는 기운 나무' 같은
+       한자·수치 메타 캡션을 결과지에서 걷어냈다. 계산 근거는 원국 접힘 영역에 있다. */
+    return '';
   }
   function thermo(pct, note, hot, cold) {
     var p = Math.max(2, Math.min(98, Math.round(pct)));
