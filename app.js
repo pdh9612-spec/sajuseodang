@@ -348,6 +348,7 @@
       if (!el || el.nodeType !== 1) return false;
       if (/^(SCRIPT|STYLE|CANVAS|LINK)$/.test(el.tagName)) return false;
       if (el.classList.contains('subbar') || el.classList.contains('topbar') || el.classList.contains('ribbon')) return false;
+      if (el.classList.contains('res-card')) return false;
       if (el.classList.contains('rv')) return false;
       return true;
     });
@@ -1740,6 +1741,7 @@
   function chOrd(no) { return (CH_ORD[no - 1] || (no + '번째')) + ' 장'; }
   function renderResult() {
     var c = CTX, host = $('#view-result');
+    var freshEntry = !(host && host.classList.contains('is-active'));
     var ig = c.ig;
     var genderTxt = c.gender === 'm' ? '남(乾)' : '여(坤)';
     var html = '';
@@ -1754,7 +1756,7 @@
     html += '<div id="result-body">';
 
     /* v12 — 결과 첫 화면은 한 장의 카드 + 결제 유도. 표·막대는 접어 둔다 */
-    html += resultCard(c);
+    html += resultCard(c, freshEntry);
     html += '<p class="res-say"><span class="rs-mark">書</span>' + esc(c.tone.first(c)) + '</p>';
 
     html += '<details class="res-more">' +
@@ -1814,11 +1816,13 @@
     html += '</div>';
 
     host.innerHTML = html;
+    setupResultCard(freshEntry);
     var dockHost = $('#result-dock');
     if (dockHost) dockHost.innerHTML = resultDock(c);
     anim();
     initReveal($('#result-body'));
-    setTimeout(function () { drawCardPreview(true); }, 120);
+    /* v27 — 처음 결과 화면에 들어올 때는 족자 펼침이 끝난 뒤에 공유 카드를 그린다(캔버스 렌더가 펼침 프레임을 막지 않게) */
+    setTimeout(function () { drawCardPreview(true); }, freshEntry ? 1250 : 120);
     setTimeout(function () { bindDock(); }, 60);
   }
 
@@ -1929,17 +1933,33 @@
     return p[which] || p.s;
   }
 
-  function resultCard(c) {
+  /* v27 — 설명 줄글: 쉼표·마침표 뒤에서 자연스럽게 두 줄로 나눈다(HTML <br>과 캔버스가 같은 지점 사용) */
+  function punchSplit(txt) {
+    var t = String(txt || ''), re = /[,\.\?!…](?=\s)/g, m, best = -1, bestD = 1e9;
+    while ((m = re.exec(t))) {
+      var i = m.index + m[0].length;
+      var a = t.slice(0, i).trim().length, b = t.slice(i).trim().length;
+      if (a < t.length * 0.3 || b < t.length * 0.25) continue;
+      var d = Math.abs(a - b);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    if (best < 0) return null;
+    return [t.slice(0, best).trim(), t.slice(best).trim()];
+  }
+  function resultCard(c, unroll) {
     var ex = c.tone, cl = C.util.cardLine(c);
     var kw = C.util.keyTags(c);
-    var art = ex.hero || c.prod.motif;
+    /* v27 — 결과지 전용 일러스트(resultArt)가 있으면 한지 카드·공유 카드 모두 그것을 쓴다.
+       나머지 선생은 시안 확정 전까지 hero 유지 → content.js에 resultArt·resultPos만 넣으면 바로 적용 */
+    var art = ex.resultArt || ex.hero || c.prod.motif;
+    var artPos = ex.resultPos || ex.heroPos || '50% 6%';
     var hourTxt = c.sj.pillars[3].s === null ? '' : hourLabel(STATE.hour).split(' ')[0];
     var f = cl.fun;
     var sn = snackOf(c);
     var nothingPaid = !isOpen(c, 'full') && !isOpen(c, 'intro') && !isOpen(c, 'snack') && !extraNosOf(c).length;
-    /* v25.2 — 결과 첫 화면 카드를 v23 HTML 카드(.rc-paper)로 되돌린다(한지·四柱書堂 인장·초상·판정·팩폭·키워드·이름·낙관).
-       폭 320px·9:16 한 장으로 통째로 보이고, 그림이 남는 높이를 채운다. 점수·990원 유도·버튼은 v24·v25 그대로 카드 아래에 둔다.
-       첫 결제(990원)가 카드 아래 메인. 990원을 낸 뒤에도 '한 장 더 990원'이 메인으로 이어진다 */
+    /* v27 — 옛 족자(掛軸) 결과 카드: 상·하단 나무 축 + 비단 배접 + 한지.
+       타이틀 한 줄(자동 맞춤) · 설명 줄글 · 키워드 네모칸 3개 · 이름·낙관. 폭 320px·9:16 한 장은 그대로.
+       처음 결과 화면에 들어올 때(unroll) 말린 족자가 아래로 펼쳐진다 */
     var cta = '';
     if (nothingPaid) {
       var full0 = P[c.menu].price;
@@ -1952,20 +1972,25 @@
         '<button type="button" class="cta cta-main rc-next-btn" data-snack-more><b>' + won(CONFIG.PRICING.snack.price) + '</b> 내고 한 장 더 보기</button>' +
         '<p class="rc-next-note">' + pad2(nx) + '장 「' + esc(ncc ? ncc.title : '') + '」가 열립니다 · 지금 전체 ' + won(fullPriceOf(c)) + '에서 ' + won(CONFIG.PRICING.snack.price) + ' 차감</p></div>';
     }
-    return '<section class="res-card" id="res-card" aria-label="내 사주 카드">' +
+    return '<section class="res-card' + (unroll ? ' is-unrolling' : '') + '" id="res-card" aria-label="내 사주 카드">' +
+      '<i class="rc-cord" aria-hidden="true"></i>' +
+      '<div class="rc-scroll">' +
+      '<span class="rc-rod rc-rod-top" aria-hidden="true"><i></i><i></i><b></b></span>' +
       '<div class="rc-paper">' +
       '<div class="rc-head"><span class="rc-brand">四柱書堂</span>' +
       '<span class="rc-prod"><span>' + esc(FAN_TAG[c.menu] || c.prod.name) + '</span><u>' + esc(ex.name) + '</u></span></div>' +
-      '<div class="rc-art"><img src="' + art + '" alt="" style="object-position:' + (ex.heroPos || '50% 6%') + '"></div>' +
+      '<div class="rc-art"><img src="' + art + '" alt="" style="object-position:' + artPos + '"></div>' +
       '<h1 class="rc-h">' + esc(cl.title) + '</h1>' +
-      '<p class="rc-punch">' + esc(cl.punch) + '</p>' +
-      '<p class="rc-kw">' + kw.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('<i>/</i>') + '</p>' +
+      '<p class="rc-punch">' + (function () { var sp = punchSplit(cl.punch); return sp ? esc(sp[0]) + '<br>' + esc(sp[1]) : esc(cl.punch); })() + '</p>' +
+      '<div class="rc-kw">' + kw.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>' +
       '<div class="rc-foot">' +
       '<span class="rc-who"><b>' + esc(c.name) + '</b>' +
       '<em>' + dateStr(c.sj.solar.y, c.sj.solar.m, c.sj.solar.d) + ' ' + (STATE.cal === 'solar' ? '양력' : '음력') +
       (hourTxt ? ' ' + esc(hourTxt) : '') + ' · ' + (c.gender === 'm' ? '남' : '여') + '</em></span>' +
       '<span class="rc-seal">' + esc(ex.seal || '書') + '</span>' +
-      '</div></div></section>' +
+      '</div></div>' +
+      '<span class="rc-rod rc-rod-bot" aria-hidden="true"><i></i><i></i><b></b></span>' +
+      '</div></section>' +
       '<div class="rc-under">' + cta +
       '<p class="rc-funline"><span>' + esc(f.label) + '</span><b>' + f.value + '<i>/100</i></b><em>' + esc(f.cap) + '</em></p>' +
       '<div class="rc-links">' +
@@ -1975,6 +2000,99 @@
       '</div>' +
       '<button type="button" class="rc-free" data-rc-free>아래로 읽어 보세요 ↓</button>' +
       '</div>';
+  }
+
+  /* v27 — 족자 카드 타이포 자동 맞춤: 타이틀 무조건 한 줄 · 설명 줄글 2줄 · 키워드 네모칸 2줄 */
+  function fitResultCard(card) {
+    if (!card) return;
+    var h = card.querySelector('.rc-h');
+    if (h) {
+      var s = 15, min = 10, avail;
+      h.style.letterSpacing = '';
+      h.style.fontSize = s + 'px';
+      avail = h.clientWidth;
+      while (s > min && h.scrollWidth > avail + 0.5) { s -= 0.25; h.style.fontSize = s + 'px'; }
+      /* 10px에서도 넘치면 자간만 살짝 조이고, 그래도 넘치면 9px까지 줄인다(Muse: 최소 10px 우선) */
+      if (h.scrollWidth > avail + 0.5) {
+        h.style.letterSpacing = '-.06em';
+        while (s > 9 && h.scrollWidth > avail + 0.5) { s -= 0.25; h.style.fontSize = s + 'px'; }
+      }
+    }
+    var p = card.querySelector('.rc-punch');
+    if (p) {
+      var ps = 12.4, pmin = 11.2;
+      p.style.fontSize = ps + 'px';
+      var pLine = function () { return parseFloat(getComputedStyle(p).lineHeight) || ps * 1.76; };
+      while (ps > pmin && p.scrollHeight > pLine() * 2 + 1.5) { ps -= 0.2; p.style.fontSize = ps.toFixed(1) + 'px'; }
+    }
+    var kw = card.querySelector('.rc-kw');
+    if (kw) {
+      var sizes = [10.5, 10.2, 10, 9.7, 9.4, 9.1, 8.8, 8.5], i = 0;
+      var rows = function () {
+        var tops = [];
+        [].forEach.call(kw.children, function (el) {
+          var t = el.getBoundingClientRect().top;
+          for (var k = 0; k < tops.length; k++) if (Math.abs(tops[k] - t) < 2) return;
+          tops.push(t);
+        });
+        return tops.length;
+      };
+      kw.style.fontSize = sizes[0] + 'px';
+      while (i < sizes.length - 1 && rows() > 2) { i++; kw.style.fontSize = sizes[i] + 'px'; }
+    }
+  }
+  /* v27 — 처음 결과 화면에 들어올 때만 족자가 펼쳐진다(재렌더·해금 때는 그대로 펼쳐진 상태) */
+  function setupResultCard(unroll) {
+    var card = $('#res-card'); if (!card) return;
+    var run = function () { fitResultCard(card); };
+    run();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
+    if (!unroll) return;
+    var paper = card.querySelector('.rc-paper');
+    var setH = function () { if (paper) card.style.setProperty('--rc-h', paper.offsetHeight + 'px'); };
+    setH();
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        setH(); run();
+        /* v27 — Muse 피드백: 펼침은 1.05s cubic-bezier(.3,.7,.2,1).
+           내용 페이드 시점은 시간 고정이 아니라 클립 경계가 그 요소를 지나는 순간(--d)에 맞춘다 */
+        try {
+          var H = paper.offsetHeight, pTop = paper.getBoundingClientRect().top;
+          var ease = function (t) { /* cubic-bezier(.3,.7,.2,1)의 y(x=t) */
+            var lo = 0, hi = 1, u = 0.5, k, x;
+            for (k = 0; k < 22; k++) {
+              u = (lo + hi) / 2;
+              x = 3 * (1 - u) * (1 - u) * u * 0.3 + 3 * (1 - u) * u * u * 0.2 + u * u * u;
+              if (x < t) lo = u; else hi = u;
+            }
+            u = (lo + hi) / 2;
+            return 3 * (1 - u) * (1 - u) * u * 0.7 + 3 * (1 - u) * u * u + u * u * u;
+          };
+          var D = REDUCED ? 0.35 : 1.05;
+          var timeAt = function (frac) {
+            var lo = 0, hi = 1, k, mid;
+            for (k = 0; k < 22; k++) { mid = (lo + hi) / 2; if (ease(mid) < frac) lo = mid; else hi = mid; }
+            return ((lo + hi) / 2) * D;
+          };
+          var sels = ['.rc-head', '.rc-art', '.rc-h', '.rc-punch', '.rc-kw', '.rc-foot'];
+          var last = -1;
+          sels.forEach(function (sel, idx) {
+            var el = card.querySelector(sel); if (!el) return;
+            var top = el.getBoundingClientRect().top - pTop;
+            var frac = Math.max(0, Math.min(1, top / H));
+            var d;
+            if (REDUCED) d = frac * 0.16;
+            else {
+              d = timeAt(frac) + 0.02;
+              if (idx >= 2) { if (d < last + 0.075) d = last + 0.075; last = d; }
+            }
+            el.style.setProperty('--d', d.toFixed(2) + 's');
+          });
+        } catch (e) { }
+        card.classList.add('is-open');
+        setTimeout(function () { card.classList.remove('is-unrolling', 'is-open'); }, 1800);
+      });
+    });
   }
 
   /* ---------- 05장부터: 입문 · 차감 업셀 ---------- */
@@ -2587,7 +2705,7 @@
   }
 
   function cardImage(c, cb) {
-    var url = (c.tone && c.tone.hero) || c.prod.motif;
+    var url = (c.tone && (c.tone.resultArt || c.tone.hero)) || c.prod.motif;
     var img = new Image();
     img.onload = function () { cb(img); };
     img.onerror = function () { cb(null); };
@@ -2606,146 +2724,318 @@
     ctx.font = weight + ' ' + minSize + 'px ' + family;
     return { lines: wrapLines(ctx, text, maxW).slice(0, maxLines), size: minSize };
   }
-  /* v23 — 공유 카드: 한지 위에 먹과 인주로 찍은 한 장.
-     금박 이중 테두리 · 초상 한 폭 · 판정 한 줄 · 팩폭 · 키워드 한 줄 · 총평 · 이름과 낙관 */
+  /* v27 — 공유·저장 카드 1080×1920: HTML 족자 카드(.rc-paper)와 같은 디자인.
+     어두운 서당 벽에 걸린 한 폭의 족자 — 상·하단 자단목 축 + 금빛 축두 + 비단 배접 + 한지.
+     타이틀 한 줄(자동 맞춤) · 설명 줄글 · 키워드 네모칸 3개 · 이름·낙관 */
+  function drawSpaced(ctx, txt, x, y, gap) {
+    var arr = String(txt).split(''), cur = x;
+    for (var i = 0; i < arr.length; i++) {
+      ctx.fillText(arr[i], cur, y);
+      cur += ctx.measureText(arr[i]).width + (i < arr.length - 1 ? gap : 0);
+    }
+    return cur;
+  }
+  function wrapKo(ctx, text, maxW) {
+    var words = String(text).split(/\s+/).filter(function (w) { return w.length; });
+    var lines = [], line = '';
+    for (var i = 0; i < words.length; i++) {
+      var w = words[i];
+      var t = line ? line + ' ' + w : w;
+      if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = w; }
+      else line = t;
+      /* 한 단어가 한 줄을 넘으면 글자 단위로 끊는다 */
+      while (line && ctx.measureText(line).width > maxW) {
+        var cut = line.length - 1;
+        while (cut > 1 && ctx.measureText(line.slice(0, cut)).width > maxW) cut--;
+        lines.push(line.slice(0, cut));
+        line = line.slice(cut);
+      }
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
   function drawCard(canvas, data, img) {
     var ctx = canvas.getContext('2d');
     var W = canvas.width, H = canvas.height;
     ctx.clearRect(0, 0, W, H);
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 
-    /* 한지 바탕 */
-    var g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#F8F2E4'); g.addColorStop(0.55, '#EFE6D0'); g.addColorStop(1, '#E6D9BC');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    /* 0) 어두운 서당 벽 — 은은한 인주 기운과 금빛 */
+    var bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#12101a'); bg.addColorStop(0.5, '#0C0A0E'); bg.addColorStop(1, '#0A080D');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    var rg = ctx.createRadialGradient(W * 0.22, H * 0.04, 0, W * 0.22, H * 0.04, H * 0.5);
+    rg.addColorStop(0, 'rgba(169,53,43,0.20)'); rg.addColorStop(1, 'rgba(169,53,43,0)');
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+    var rg2 = ctx.createRadialGradient(W * 0.86, H * 0.10, 0, W * 0.86, H * 0.10, H * 0.42);
+    rg2.addColorStop(0, 'rgba(216,178,106,0.10)'); rg2.addColorStop(1, 'rgba(216,178,106,0)');
+    ctx.fillStyle = rg2; ctx.fillRect(0, 0, W, H);
+
+    /* 족자 기하 — HTML 320×568.9 카드의 3배(960×1706.7) */
+    var PX = 60, PY = 110, PW = 960, PH = 1706.7;
+    var BD = 18;                               /* 비단 배접 6px×3 */
+    var CX = PX + BD + 33, CW = PW - BD * 2 - 66, CY = PY + BD + 27, CH = PH - BD * 2 - 60;
+    var CB = CY + CH;
+
+    /* 1) 족자 위의 매듭 끈 — 가는 곡선 두 가닥 + 매듭 점 (Muse: 직선 삼각형은 아이콘 같다) */
+    ctx.strokeStyle = 'rgba(199,165,104,.8)'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(W / 2, 30); ctx.quadraticCurveTo(W / 2 - 30, 36, W / 2 - 86, PY - 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(W / 2, 30); ctx.quadraticCurveTo(W / 2 + 30, 36, W / 2 + 86, PY - 2); ctx.stroke();
+    ctx.lineCap = 'butt';
+    ctx.fillStyle = '#d2b478'; ctx.beginPath(); ctx.arc(W / 2, 28, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,240,200,.45)'; ctx.beginPath(); ctx.arc(W / 2 - 2, 26, 2, 0, Math.PI * 2); ctx.fill();
+
+    /* 2) 비단 배접 — 먹청 단색에 아주 옅은 결만 (Muse: 이 크기에서 무늬는 노이즈로만 보인다) */
+    var silk = ctx.createLinearGradient(PX, PY, PX + PW, PY + PH);
+    silk.addColorStop(0, '#2c2e28'); silk.addColorStop(0.5, '#1a1d1a'); silk.addColorStop(1, '#26221d');
+    ctx.fillStyle = silk; ctx.fillRect(PX, PY, PW, PH);
+    ctx.strokeStyle = 'rgba(214,184,122,.05)'; ctx.lineWidth = 2;
+    for (var d = PX + 40; d < PX + PW; d += 90) {
+      ctx.beginPath(); ctx.moveTo(d, PY); ctx.lineTo(d, PY + PH); ctx.stroke();
+    }
+
+    /* 3) 한지 바탕 */
+    var hx = PX + BD, hy = PY + BD, hw = PW - BD * 2, hh = PH - BD * 2;
+    var g = ctx.createLinearGradient(0, hy, 0, hy + hh);
+    g.addColorStop(0, '#F8F2E4'); g.addColorStop(0.52, '#EFE6D0'); g.addColorStop(1, '#E7DABD');
+    ctx.fillStyle = g; ctx.fillRect(hx, hy, hw, hh);
+    var hi = ctx.createRadialGradient(hx + hw * 0.14, hy, 0, hx + hw * 0.14, hy, hw * 0.9);
+    hi.addColorStop(0, 'rgba(255,255,255,0.5)'); hi.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = hi; ctx.fillRect(hx, hy, hw, hh);
     /* 한지 결 — 옅은 섬유 점 */
     var seed = 20261218;
     var rnd = function () { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
     for (var n = 0; n < 1500; n++) {
       ctx.fillStyle = rnd() > 0.5 ? 'rgba(120,96,58,0.05)' : 'rgba(255,255,255,0.10)';
-      ctx.fillRect(rnd() * W, rnd() * H, 2 + rnd() * 3, 1 + rnd() * 2);
+      ctx.fillRect(hx + rnd() * hw, hy + rnd() * hh, 4 + rnd() * 7, 2 + rnd() * 3);
     }
+    /* 금박 안쪽 선 · 먹 안쪽 선 */
+    ctx.strokeStyle = 'rgba(178,146,84,.62)'; ctx.lineWidth = 3;
+    ctx.strokeRect(hx + 1.5, hy + 1.5, hw - 3, hh - 3);
+    ctx.strokeStyle = 'rgba(33,29,22,.13)'; ctx.lineWidth = 2.5;
+    ctx.strokeRect(hx + 15, hy + 15, hw - 30, hh - 30);
 
-    /* 족자식 이중 테두리 */
-    ctx.strokeStyle = '#A98A4F'; ctx.lineWidth = 4;
-    ctx.strokeRect(44, 44, W - 88, H - 88);
-    ctx.strokeStyle = 'rgba(33,29,22,.42)'; ctx.lineWidth = 2;
-    ctx.strokeRect(64, 64, W - 128, H - 128);
-    ctx.strokeStyle = 'rgba(169,138,79,.5)'; ctx.lineWidth = 1;
-    ctx.strokeRect(54, 54, W - 108, H - 108);
-
-    /* 머리 — 서당 이름과 맡은 선생 */
-    ctx.fillStyle = '#8A2F24';
-    ctx.font = '700 34px "Nanum Myeongjo", serif';
-    ctx.fillText('四 柱 書 堂', 112, 136);
-    ctx.textAlign = 'right';
-    ctx.fillStyle = '#5C5446';
-    ctx.font = '500 28px "Noto Sans KR", sans-serif';
-    ctx.fillText(data.prod || '사주서당', W - 112, 136);
-    ctx.strokeStyle = 'rgba(169,138,79,.55)'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(112, 162); ctx.lineTo(W - 112, 162); ctx.stroke();
-
-    /* 초상 — 한지 위에 걸어 둔 한 폭 */
-    var PW = 480, PH = 672, PX = (W - PW) / 2, PY = 190;
-    if (img) {
-      ctx.save();
-      ctx.beginPath(); ctx.rect(PX, PY, PW, PH); ctx.clip();
-      var iw = img.width, ih = img.height;
-      var scale = Math.max(PW / iw, PH / ih);
-      var dw = iw * scale, dh = ih * scale;
-      ctx.drawImage(img, PX + (PW - dw) / 2, PY + (PH - dh) * 0.08, dw, dh);
-      ctx.restore();
-      ctx.strokeStyle = 'rgba(33,29,22,.6)'; ctx.lineWidth = 3;
-      ctx.strokeRect(PX, PY, PW, PH);
-      ctx.strokeStyle = 'rgba(247,241,227,.4)'; ctx.lineWidth = 2;
-      ctx.strokeRect(PX + 10, PY + 10, PW - 20, PH - 20);
-    } else {
-      ctx.fillStyle = 'rgba(33,29,22,.08)'; ctx.fillRect(PX, PY, PW, PH);
-    }
-
-    /* 판정 — 카드의 주인공. 길면 글자를 줄여 정해진 줄 안에 */
-    var hasPunch = !!(data.punch && String(data.punch).trim());
-    var hasKws = !!(data.kws && data.kws.length);
-    var hasQuote = !!(data.quote && String(data.quote).trim());
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#211D16';
-    var hf = cardFit(ctx, data.hook || '', W - 220, hasPunch ? 2 : 3, hasPunch ? 70 : 62, hasPunch ? 48 : 40, '800', '"Nanum Myeongjo", serif', 2);
-    var hstep = Math.round(hf.size * 1.2);
-    var ty = hasPunch ? 980 : 1000;
-    hf.lines.forEach(function (l, k) { ctx.fillText(l, W / 2, ty + k * hstep); });
-    var y = ty + (hf.lines.length - 1) * hstep;
-
-    /* 팩폭 한 줄 */
-    if (hasPunch) {
-      ctx.fillStyle = '#4A4236';
-      var pf = cardFit(ctx, data.punch, W - 240, 2, 40, 30, '400', '"Gowun Batang", "Nanum Myeongjo", serif', 2);
-      var pstep = Math.round(pf.size * 1.4);
-      y += Math.round(pf.size * 2.3);
-      pf.lines.forEach(function (l, k) { ctx.fillText(l, W / 2, y + k * pstep); });
-      y += (pf.lines.length - 1) * pstep;
-    }
-
-    /* 키워드 셋 — 칩이 아니라 빗금으로 구른 한 줄. 길면 글자를 줄인다 */
-    if (hasKws) {
-      ctx.fillStyle = '#7A5F32';
-      var ktxt = data.kws.join('  /  ');
-      var kfs = 38;
-      ctx.font = '700 ' + kfs + 'px "Nanum Myeongjo", serif';
-      while (ctx.measureText(ktxt).width > W - 200 && kfs > 24) {
-        kfs -= 2; ctx.font = '700 ' + kfs + 'px "Nanum Myeongjo", serif';
-      }
-      ctx.fillText(ktxt, W / 2, y + 96);
-      y += 96;
-    }
-
-    /* 선생 총평 */
-    if (hasQuote) {
-      /* 금박 한 줄 */
-      ctx.strokeStyle = 'rgba(169,138,79,.55)'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(150, y + 62); ctx.lineTo(W - 150, y + 62); ctx.stroke();
-      ctx.fillStyle = '#3A3328';
-      var qf = cardFit(ctx, data.quote, W - 340, 2, 42, 30, '400', '"Gowun Batang", "Nanum Myeongjo", serif', 2);
-      var qstep = Math.round(qf.size * 1.38);
-      y += 62 + Math.round(qf.size * 1.7);
-      qf.lines.forEach(function (l, k) { ctx.fillText(l, W / 2, y + k * qstep); });
-      y += (qf.lines.length - 1) * qstep;
-    } else {
-      ctx.strokeStyle = 'rgba(169,138,79,.55)'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(150, y + 62); ctx.lineTo(W - 150, y + 62); ctx.stroke();
-      y += 62;
-    }
-
-    /* 이름과 생년월일 (왼쪽) · 낙관 (오른쪽) */
-    var fy = Math.max(1690, y + 118);
+    /* 4) 머리 — 四柱書堂 인장과 맡은 선생 */
+    ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
+    ctx.fillStyle = '#8A2F24';
+    ctx.font = '800 34.5px "Nanum Myeongjo", serif';
+    drawSpaced(ctx, '四柱書堂', CX + 6, CY + 21, 8);
+    var pp = String(data.prod || '사주서당').split(/\s{2,}/);
+    var prodName = pp.length > 1 ? pp[pp.length - 1] : '';
+    var prodTag = pp.length > 1 ? pp.slice(0, -1).join(' ') : pp[0];
+    ctx.textAlign = 'right';
+    var rx = CX + CW - 6;
+    if (prodName) {
+      ctx.fillStyle = '#211D16'; ctx.font = '700 36px "Nanum Myeongjo", serif';
+      ctx.fillText(prodName, rx, CY + 21);
+      rx -= ctx.measureText(prodName).width + 15;
+    }
+    ctx.fillStyle = '#6A6154'; ctx.font = '500 31.5px "Noto Sans KR", sans-serif';
+    ctx.fillText(prodTag, rx, CY + 21);
+
+    /* ---- 타이포 계산 (HTML 카드 CSS×3) ---- */
+    var hasPunch = !!(data.punch && String(data.punch).trim());
+    var kws = (data.kws && data.kws.length) ? data.kws.slice(0, 3) : [];
+    var hasKws = kws.length > 0;
+
+    /* 아래에서 위로: 발(이름·낙관) → 키워드 → 설명 → 타이틀 → 그림 */
+    var footBoxH = 15 + 58.125 + 3 + 37.05;
+    var footTop = CB - footBoxH;
+    var y = footTop - 15;
+
+    var tagFS = 0, tagRows = [], tagRowH = 0, kwTop = 0, kwBlockH = 0;
+    if (hasKws) {
+      var tagBuild = function (fs) {
+        ctx.font = '700 ' + fs + 'px "Nanum Myeongjo", serif';
+        var padX = 21, bw = 3, gapX = 18, maxW = CW - 12;
+        var items = kws.map(function (t) { return { t: t, w: Math.ceil(ctx.measureText(t).width) + padX * 2 + bw * 2 }; });
+        var rows = [], cur = [], curW = 0;
+        items.forEach(function (it) {
+          var add = cur.length ? gapX + it.w : it.w;
+          if (cur.length && curW + add > maxW) { rows.push({ items: cur, w: curW }); cur = []; curW = 0; add = it.w; }
+          cur.push(it); curW += add;
+        });
+        if (cur.length) rows.push({ items: cur, w: curW });
+        return rows;
+      };
+      var fsList = [31.5, 30.6, 30, 29.1, 28.2, 27.3, 26.4, 25.5], fi = 0;
+      tagRows = tagBuild(fsList[0]);
+      while (fi < fsList.length - 1 && tagRows.length > 2) { fi++; tagRows = tagBuild(fsList[fi]); }
+      tagFS = fsList[fi];
+      tagRowH = tagFS * 1.25 + 21;
+      kwBlockH = tagRows.length * tagRowH + (tagRows.length - 1) * 15;
+      kwTop = y - kwBlockH;
+      y = kwTop - 15;
+    }
+
+    var pFS = 37.2, pLines = [], pLH = 0, punchTop = 0, punchH = 0;
+    if (hasPunch) {
+      var pMaxW = CW - 24;
+      pFS = 37.2;
+      var usedSplit = false;
+      for (var loop = 0; loop < 12; loop++) {
+        ctx.font = '400 ' + pFS + 'px "Nanum Myeongjo", serif';
+        var sp = punchSplit(data.punch);
+        usedSplit = !!(sp && ctx.measureText(sp[0]).width <= pMaxW && ctx.measureText(sp[1]).width <= pMaxW);
+        pLines = usedSplit ? sp : wrapKo(ctx, data.punch, pMaxW);
+        if (pLines.length <= 2 || pFS <= 33.6) break;
+        pFS -= 0.6;
+      }
+      /* 쉼표·마침표가 없어 자동으로 끊은 두 줄이면 앞뒤 줄 길이를 고르게 — 마지막 줄에 한 단어만 남지 않게 */
+      if (!usedSplit && pLines.length === 2) {
+        var w0 = ctx.measureText(pLines[0]).width, w1 = ctx.measureText(pLines[1]).width;
+        if (w0 > w1 * 1.55) {
+          for (var bw = 0.98; bw >= 0.68; bw -= 0.02) {
+            var tryL = wrapKo(ctx, data.punch, Math.max(pMaxW * bw, w0 * 0.9));
+            if (tryL.length === 2) {
+              var d0 = ctx.measureText(tryL[0]).width, d1 = ctx.measureText(tryL[1]).width;
+              if (Math.abs(d0 - d1) < Math.abs(w0 - w1)) { pLines = tryL; w0 = d0; w1 = d1; }
+            }
+          }
+        }
+      }
+      pLH = pFS * 1.76;
+      punchH = pLines.length * pLH;
+      punchTop = y - punchH;
+      y = punchTop - 21;
+    }
+
+    var titleTxt = String(data.hook || '');
+    var tMaxW = CW - 12, tSize = 45, tLines = [], tLH = 0;
+    ctx.font = '800 ' + tSize + 'px "Nanum Myeongjo", serif';
+    if (hasPunch || hasKws) {
+      var tw = ctx.measureText(titleTxt).width;
+      if (tw > tMaxW) {
+        tSize = Math.max(30, Math.floor(tSize * tMaxW / tw));
+        ctx.font = '800 ' + tSize + 'px "Nanum Myeongjo", serif';
+      }
+      while (tSize > 27 && ctx.measureText(titleTxt).width > tMaxW) { tSize -= 0.5; ctx.font = '800 ' + tSize + 'px "Nanum Myeongjo", serif'; }
+      tLines = [titleTxt];
+    } else {
+      /* 오늘의 한 줄 카드처럼 긴 문장은 두 줄까지 허용 */
+      var cf = cardFit(ctx, titleTxt, tMaxW, 2, 45, 30, '800', '"Nanum Myeongjo", serif', 1);
+      tSize = cf.size; tLines = cf.lines;
+    }
+    tLH = tSize * 1.3;
+    var titleH = tLines.length * tLH;
+    var titleTop = y - titleH;
+
+    /* 5) 그림 한 폭 — 타이틀 위 남는 공간을 채운다 */
+    var artTop = CY + 53.4;
+    var artH = titleTop - 18 - artTop;
+    if (artH > 90) {
+      ctx.fillStyle = '#F5EEDC'; ctx.fillRect(CX, artTop, CW, artH);
+      ctx.strokeStyle = 'rgba(33,29,22,.55)'; ctx.lineWidth = 3;
+      ctx.strokeRect(CX + 1.5, artTop + 1.5, CW - 3, artH - 3);
+      var ix = CX + 9, iy = artTop + 9, iw = CW - 18, ih = artH - 18;
+      if (img) {
+        ctx.save();
+        ctx.beginPath(); ctx.rect(ix, iy, iw, ih); ctx.clip();
+        var pos = String(data.artPos || '50% 50%').split(/\s+/);
+        var pxr = (parseFloat(pos[0]) || 50) / 100, pyr = (parseFloat(pos[1]) || 50) / 100;
+        var iw0 = img.naturalWidth || img.width, ih0 = img.naturalHeight || img.height;
+        if (iw0 && ih0) {
+          var sc = Math.max(iw / iw0, ih / ih0);
+          var sw = iw / sc, sh = ih / sc;
+          var sx = Math.max(0, Math.min(iw0 - sw, (iw0 - sw) * pxr));
+          var sy = Math.max(0, Math.min(ih0 - sh, (ih0 - sh) * pyr));
+          ctx.drawImage(img, sx, sy, sw, sh, ix, iy, iw, ih);
+        }
+        ctx.restore();
+      } else {
+        ctx.fillStyle = 'rgba(33,29,22,.08)'; ctx.fillRect(ix, iy, iw, ih);
+      }
+      ctx.strokeStyle = 'rgba(33,29,22,.38)'; ctx.lineWidth = 1.5;
+      ctx.strokeRect(ix, iy, iw, ih);
+    }
+
+    /* 6) 타이틀 — 한 줄 */
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = '#211D16';
-    ctx.font = '700 56px "Nanum Myeongjo", serif';
-    ctx.fillText(data.name || '나의 사주', 116, fy);
+    ctx.font = '800 ' + tSize + 'px "Nanum Myeongjo", serif';
+    tLines.forEach(function (l, k) { ctx.fillText(l, W / 2, titleTop + tLH * (k + 0.5)); });
+
+    /* 7) 설명 — 줄글 */
+    if (hasPunch) {
+      ctx.fillStyle = '#4A4034';
+      ctx.font = '400 ' + pFS + 'px "Nanum Myeongjo", serif';
+      pLines.forEach(function (l, k) { ctx.fillText(l, W / 2, punchTop + pLH * (k + 0.5)); });
+    }
+
+    /* 8) 키워드 — 네모칸 3개 (한지/먹선, radius 2px×3) */
+    if (hasKws) {
+      ctx.font = '700 ' + tagFS + 'px "Nanum Myeongjo", serif';
+      tagRows.forEach(function (row, ri) {
+        var x = W / 2 - row.w / 2;
+        var ry = kwTop + ri * (tagRowH + 15);
+        row.items.forEach(function (it) {
+          bjRound(ctx, x, ry, it.w, tagRowH, 6);
+          ctx.strokeStyle = 'rgba(74,56,32,.55)'; ctx.lineWidth = 2.5; ctx.stroke();
+          ctx.fillStyle = '#5C4626'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(it.t, x + it.w / 2, ry + tagRowH / 2 + 1);
+          x += it.w + 18;
+        });
+      });
+    }
+
+    /* 9) 발 — 이름·생년월일(왼쪽) · 인주 낙관(오른쪽) */
+    ctx.strokeStyle = 'rgba(169,138,79,.55)'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(CX + 6, footTop); ctx.lineTo(CX + CW - 6, footTop); ctx.stroke();
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#211D16';
+    ctx.font = '700 46.5px "Nanum Myeongjo", serif';
+    ctx.fillText(data.name || '나의 사주', CX + 6, footTop + 15 + 29);
     if (data.birth) {
       ctx.fillStyle = '#5C5446';
-      ctx.font = '400 30px "Noto Sans KR", sans-serif';
-      ctx.fillText(data.birth, 116, fy + 52);
+      ctx.font = '400 28.5px "Noto Sans KR", sans-serif';
+      ctx.fillText(data.birth, CX + 6, footTop + 15 + 58.125 + 3 + 18.5);
     }
-
     ctx.save();
-    ctx.translate(W - 116 - 112, fy - 92);
+    ctx.translate(CX + CW - 6 - 60, footTop + 15 + 29 + 12);
     ctx.rotate(-4 * Math.PI / 180);
     ctx.fillStyle = '#B33A2B';
-    bjRound(ctx, 0, 0, 112, 112, 8); ctx.fill();
-    ctx.strokeStyle = 'rgba(251,238,220,.55)'; ctx.lineWidth = 3;
-    bjRound(ctx, 7, 7, 98, 98, 5); ctx.stroke();
+    bjRound(ctx, -60, -60, 120, 120, 9); ctx.fill();
+    ctx.strokeStyle = 'rgba(251,238,220,.55)'; ctx.lineWidth = 3.5;
+    bjRound(ctx, -52, -52, 104, 104, 6); ctx.stroke();
     ctx.fillStyle = '#FBEFDB';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = '700 66px "Nanum Myeongjo", serif';
-    ctx.fillText(data.seal || '書', 56, 59);
+    ctx.font = '700 68px "Nanum Myeongjo", serif';
+    ctx.fillText(data.seal || '書', 0, 4);
     ctx.restore();
     ctx.textBaseline = 'alphabetic';
 
-    /* 아래 — 도메인 */
-    ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(92,84,70,.9)';
-    ctx.font = '500 28px "Noto Sans KR", sans-serif';
-    ctx.fillText('사주서당   sajuseodang.kr', W / 2, 1790);
+    /* 10) 상·하단 족자 축 — 자단목 막대 + 금빛 축두 */
+    var drawRod = function (cy) {
+      var rx = PX - 21, rw = PW + 42, rh = 36;
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 8;
+      var rgr = ctx.createLinearGradient(0, cy - rh / 2, 0, cy + rh / 2);
+      rgr.addColorStop(0, '#5a4232'); rgr.addColorStop(0.3, '#2c1f17'); rgr.addColorStop(0.62, '#19110d'); rgr.addColorStop(1, '#3e2c20');
+      bjRound(ctx, rx, cy - rh / 2, rw, rh, 18);
+      ctx.fillStyle = rgr; ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(255,224,168,.18)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(rx + 12, cy - rh / 2 + 6); ctx.lineTo(rx + rw - 12, cy - rh / 2 + 6); ctx.stroke();
+      /* 축두 */
+      var cap = function (x) {
+        var cg = ctx.createLinearGradient(0, cy - 24, 0, cy + 24);
+        cg.addColorStop(0, '#d6bb80'); cg.addColorStop(0.16, '#b08f52'); cg.addColorStop(0.55, '#8a6c36'); cg.addColorStop(1, '#5e4620');
+        bjRound(ctx, x, cy - 24, 30, 48, 7);
+        ctx.fillStyle = cg; ctx.fill();
+        ctx.strokeStyle = 'rgba(255,240,200,.28)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(x + 5, cy - 20); ctx.lineTo(x + 25, cy - 20); ctx.stroke();
+      };
+      cap(rx - 12); cap(rx + rw - 18);
+    };
+    drawRod(PY - 2);                 /* 상단 축 — 위 모서리 */
+    drawRod(PY + PH + 2);            /* 하단 축 — 아래 모서리 */
+
+    /* 11) 아래 여백의 서당 이름 */
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = 'rgba(216,178,106,.52)';
+    ctx.font = '500 27px "Noto Sans KR", sans-serif';
+    ctx.fillText('sajuseodang.kr', W / 2, 1884);
   }
 
   function wrapLines(ctx, text, maxW) {
@@ -2769,8 +3059,9 @@
       birth: dateStr(c.sj.solar.y, c.sj.solar.m, c.sj.solar.d) + ' ' + (STATE.cal === 'solar' ? '양력' : '음력') +
         (hourTxt ? ' ' + hourTxt : '') + ' ' + (c.gender === 'm' ? '남' : '여'),
       hook: cl.title,
-      punch: '“' + cl.punch + '”',
+      punch: cl.punch,
       kws: C.util.keyTags(c),
+      artPos: c.tone.resultPos || c.tone.heroPos || '50% 6%',
       seal: c.tone.seal || '書',
       quote: '“' + c.toneEnd + '”',
       foot2: 'sajuseodang.kr'

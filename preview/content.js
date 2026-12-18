@@ -714,6 +714,7 @@
       quote: '숨기려고 애쓸수록 더 보여요. 그게 당신 무기예요.',
       portrait: 'assets/dohwa-char.webp?v=262', pos: '52% 14%',
       hero: 'assets/dohwa-char.webp?v=262', heroPos: '50% 45%',
+      resultArt: 'assets/dohwa-result.webp?v=27', resultPos: '50% 0%',
       portraitCap: '도화 낭자 · 사람 마음을 손금처럼 읽는 이',
       hello: ['어서 와요. 그 사람 얘기하러 온 얼굴이잖아요.', '거짓말은 안 해요. 대신… 들을 준비가 됐다면, 아주 솔직하게 말해 줄게.'],
       first: function (c) {
