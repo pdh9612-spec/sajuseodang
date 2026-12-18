@@ -2521,14 +2521,16 @@ body{font-size:15px}
    · 바는 .app overflow:hidden 안에서 fixed가 확실하다(Muse) — 목록이 화면에 걸칠 때만 띄운다
    ============================================================ */
 
-/* ---------- 유형 카드(01장) 아래 초대 버튼 ---------- */
-.v29-invite{display:flex;align-items:center;gap:12px;margin:2px 0 22px;padding:13px 14px;
+/* ---------- 유형 카드(01장) 아래 초대 버튼 ----------
+   v30 — .cta{width:100%}와 flex:0 0 auto가 한 줄에 겹치면서 버튼이 줄 전체를 먹고
+   왼쪽 텍스트가 1글자 폭으로 쪼그러졌다. 텍스트 위 · 버튼 아래 2단으로 바꾼다. */
+.v29-invite{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin:2px 0 22px;padding:13px 14px;
   border:1px solid rgba(216,178,106,.2);border-radius:2px;
   background:linear-gradient(180deg,rgba(216,178,106,.06),rgba(216,178,106,.015))}
-.vi-k{flex:1;min-width:0;margin:0}
-.vi-k b{display:block;font-family:var(--serif);font-size:15px;color:#F1DFBC;letter-spacing:-.025em;font-weight:700}
-.vi-k span{display:block;margin-top:2px;font-size:11.5px;line-height:1.5;color:#8F8474}
-.v29-invite .cta{flex:0 0 auto;white-space:nowrap}
+.vi-k{flex:0 0 auto;min-width:0;width:100%;margin:0}
+.vi-k b{display:block;font-family:var(--serif);font-size:15px;color:#F1DFBC;letter-spacing:-.025em;font-weight:700;word-break:keep-all}
+.vi-k span{display:block;margin-top:2px;font-size:11.5px;line-height:1.5;color:#8F8474;word-break:keep-all}
+.v29-invite .cta{flex:0 0 auto;width:100%;margin-top:0;white-space:nowrap}
 
 /* ---------- 봉인 두루마리 목록 ---------- */
 .v29-sealed{padding-bottom:172px}
@@ -2573,7 +2575,7 @@ body{font-size:15px}
   box-shadow:inset 0 0 0 1.5px rgba(251,238,220,.28),inset 0 0 9px rgba(60,10,5,.4);opacity:.86;
   transition:background .2s ease,opacity .2s ease,transform .2s ease}
 .sc-stamp::before{content:"";position:absolute;inset:2px;border:1px solid rgba(251,238,220,.3);border-radius:1px;pointer-events:none}
-/* 선택 — 인주 도장이 '선'으로 바뀌고 한지만 밝아진다. 테두리만 금박, 그림자 대신 밝기 */
+/* 선택 — 도장은 封 그대로 두고(글자 바꾸지 않음), 금박 테두리·밝아진 한지·'선택됨' 배지·진해진 인주로 구분 */
 .seal-card.is-sel{filter:brightness(1.03);border-color:rgba(216,178,106,.85)}
 .seal-card.is-sel .sc-paper{
   background:
@@ -2581,7 +2583,10 @@ body{font-size:15px}
     linear-gradient(172deg,#F5ECD6 0%,#E9DCBE 55%,#DCCBA9 100%);
   box-shadow:inset 0 0 0 1px rgba(189,147,74,.9),inset 0 0 26px rgba(90,64,30,.12)}
 .seal-card.is-sel .sc-sub{-webkit-line-clamp:2}
-.seal-card.is-sel .sc-stamp{background:radial-gradient(circle at 34% 30%,#C64B36,#992C20 68%);opacity:1;transform:translateY(-50%) rotate(0deg) scale(1.05)}
+.seal-card.is-sel .sc-stamp{background:radial-gradient(circle at 34% 30%,#C64B36,#992C20 68%);opacity:1;box-shadow:inset 0 0 0 1.5px rgba(251,238,220,.42),inset 0 0 9px rgba(60,10,5,.4),0 0 0 2px rgba(216,178,106,.35);transform:translateY(-50%) rotate(-6deg) scale(1.04)}
+.sc-picked{position:absolute;right:9px;top:7px;z-index:2;display:inline-block;padding:3px 6px 2px;border-radius:2px;
+  font-family:var(--sans);font-size:10px;font-weight:700;line-height:1;letter-spacing:.04em;color:#FBEFDB;
+  background:linear-gradient(160deg,#A9352B,#7E231B);box-shadow:inset 0 0 0 1px rgba(251,238,220,.28)}
 .seal-more-note{margin:8px 2px 0;font-size:11.5px;color:#7F7568;text-align:right;letter-spacing:-.01em}
 
 /* 하단 고정 바 — 버튼 딱 두 개 */

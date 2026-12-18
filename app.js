@@ -1992,7 +1992,7 @@
       '<div class="rc-under">' +
       '<p class="rc-funline"><span>' + esc(f.label) + '</span><b>' + f.value + '<i>/100</i></b><em>' + esc(f.cap) + '</em></p>' +
       '<div class="rc-links">' +
-      '<button type="button" class="rc-link" data-card-share>자랑하기</button>' +
+      '<button type="button" class="rc-link" data-card-share>공유하기</button>' +
       '<i aria-hidden="true"></i>' +
       '<button type="button" class="rc-link" data-card>카드 저장</button>' +
       '<i aria-hidden="true"></i>' +
@@ -2168,7 +2168,8 @@
       '<span class="sc-paper">' +
         '<span class="sc-head"><em class="sc-no">' + pad2(no) + '장</em><b class="sc-t">' + esc(cc.title) + '</b></span>' +
         '<span class="sc-sub">' + esc(cc.sub) + '</span>' +
-        '<span class="sc-stamp" aria-hidden="true">' + (sel ? '선' : '封') + '</span>' +
+        (sel ? '<span class="sc-picked">선택됨</span>' : '') +
+        '<span class="sc-stamp" aria-hidden="true">封</span>' +
       '</span></button>';
   }
   /* 세 장을 한 장씩 펼치면 그 뒤로는 '남은 전부'만 — 끝까지 한 장씩 열면 7,920원으로 전체(4,990원)보다 비싸진다(Muse 검토) */
@@ -2185,7 +2186,7 @@
     return '<div class="sec v29-sealed' + (cap ? ' is-cap' : '') + (credit >= CONFIG.PRICING.snack.price * 2 && !cap ? ' has-save' : '') + '" id="sealed-zone">' +
       '<div class="v29-sealed-head"><span class="vs-seal" aria-hidden="true">封</span><p>' + head + '</p></div>' +
       '<div class="seal-list" id="seal-list">' + locked.map(function (k) { return sealCardHtml(c, k, sel === k, cap); }).join('') + '</div>' +
-      '<p class="seal-more-note">' + (cap ? '남은 장은 아래 한 번에 펼치기로 열 수 있습니다.' : '한 장을 누르면 인주로 표시됩니다. 다시 누르면 풀려요.') + '</p>' +
+      '<p class="seal-more-note">' + (cap ? '남은 장은 아래 한 번에 펼치기로 열 수 있습니다.' : '한 장을 누르면 금박 테두리로 표시됩니다. 다시 누르면 풀려요.') + '</p>' +
       '</div>';
   }
   /* v29 — 하단 바(#seal-bar)는 .view 밖(body)에 있다. 봉인 구역이 그려질 때 여기만 다시 채운다 */
@@ -2587,7 +2588,7 @@
         ? '<p class="tal-why"><i>왜 이 부적</i>' + esc(a.why) + '</p>' +
         '<p class="tal-cap">' + esc(a.cap) + '. ' + esc(a.origin) + '</p>' +
         '<div class="tal-acts"><button type="button" class="cta cta-main cta-sm" data-talisman-save>부적 저장</button>' +
-        '<button type="button" class="cta cta-sub cta-sm" data-talisman-share>자랑하기</button></div>' +
+        '<button type="button" class="cta cta-sub cta-sm" data-talisman-share>공유하기</button></div>' +
         '<button type="button" class="cta cta-ghost cta-sm" data-bujeok-go>부적소에서 스무 장 더 보기</button>' +
         '<p class="pw-note">내 사주로 고른 부적입니다. 화면을 길게 눌러 저장해도 됩니다</p>'
         : '<p class="tal-cap">' + esc(a.cap) + '. 여덟 글자와 2027 세운을 보고 스무 장 중에서 골랐습니다.</p>' +
@@ -2619,7 +2620,7 @@
       '<div class="sec-top"><h3>내 사주 카드</h3><span>한 장으로 간직하기</span></div>' +
       '<div class="card-wrap"><img id="card-preview" alt="내 사주 카드 미리보기"></div>' +
       '<div class="share-btns">' +
-      '<button type="button" class="cta cta-main" data-share-native>자랑하기</button>' +
+      '<button type="button" class="cta cta-main" data-share-native>공유하기</button>' +
       '<button type="button" class="cta cta-sub" data-card>카드 이미지 저장</button>' +
       '</div>' +
       '<div class="share-links">' +
@@ -3122,6 +3123,28 @@
     };
   }
 
+  /* v30 — 결과 카드 공유 캐시: 카드 PNG(1080×1920)를 결과 화면이 뜬 뒤 미리 만들어 둔다.
+     navigator.share를 toBlob 같은 비동기 콜백 뒤에서 부르면 iOS Safari가 NotAllowedError를 내기 때문에,
+     '공유하기' 클릭 때는 캐시된 File을 클릭 제스처 안에서 동기로 넘긴다. */
+  var RES_CARD = { key: '', blob: null, file: null };
+  function resultCardKey(c) {
+    var d = cardDataFor(c);
+    return [d.name, d.birth, d.hook, d.punch, d.quote, (d.kws || []).join(','), d.seal].join('|');
+  }
+  function cacheResultCard(c, canvas, cb) {
+    if (!canvas || !canvas.toBlob) { if (cb) cb(null); return; }
+    var key = resultCardKey(c);
+    try {
+      canvas.toBlob(function (blob) {
+        if (blob) {
+          var file = null;
+          try { file = new File([blob], 'sajuseodang-card.png', { type: 'image/png' }); } catch (e) { }
+          RES_CARD = { key: key, blob: blob, file: file };
+        }
+        if (cb) cb(blob);
+      }, 'image/png');
+    } catch (e) { if (cb) cb(null); }
+  }
   function drawCardPreview(silent) {
     var c = CTX; if (!c) return;
     var canvas = $('#card-canvas'), preview = $('#card-preview');
@@ -3131,6 +3154,7 @@
         try {
           drawCard(canvas, cardDataFor(c), img);
           preview.src = canvas.toDataURL('image/png');
+          cacheResultCard(c, canvas);
           if (!silent) toast('카드를 만들었습니다. 길게 눌러 저장하거나 아래 버튼을 누르십시오.');
         } catch (e) { if (!silent) toast('카드를 만들지 못했습니다'); }
       });
@@ -3156,10 +3180,72 @@
     } catch (e) { toast('이 브라우저에서는 저장이 안 됩니다. 이미지를 길게 눌러 저장하십시오.'); }
   }
 
+  /* v30 — 결과 두루마리 '공유하기'. iOS Safari·Android(삼성 인터넷·크롬) 기본 공유 시트를 연다.
+     · 1순위: 미리 만든 카드 PNG 파일 + 링크 — 클릭 제스처 안에서 동기로 navigator.share 호출
+     · 2순위: files를 못 쓰거나 실패(AbortError 제외)하면 { title, text, url } 기본 공유 시트
+     · 3순위: navigator.share가 없는 PC 등에서만 링크 복사 + 카드 이미지 저장 폴백 */
+  function resultCardFileFor(c) {
+    var key = resultCardKey(c);
+    return (RES_CARD.key === key && RES_CARD.file) ? RES_CARD.file : null;
+  }
+  function shareTextWithUrl(c) {
+    var k = C.util.keyTags(c);
+    return '내 사주 키워드 3개 · ' + k.join(' · ') + '\n' + inviteUrl(c);
+  }
+  function resultShareFallback(url) {
+    copyText(url, '공유 링크를 복사했습니다. 카톡에 붙여 넣으십시오');
+    var canvas = $('#card-canvas');
+    if (canvas && canvas.toBlob) {
+      try {
+        canvas.toBlob(function (blob) {
+          if (!blob) return;
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = '사주서당_결과카드.png';
+          document.body.appendChild(a); a.click();
+          setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+        }, 'image/png');
+      } catch (e) { }
+    }
+  }
+  /* 클릭 핸들러 안에서 곧바로(동기로) 불린다 — 앞에 await·setTimeout·toBlob을 두지 않는다 */
+  function shareResultCard(c, onNoShare) {
+    var url = inviteUrl(c);
+    var title = '사주서당 · 내 사주 요약';
+    var text = '내 사주 키워드 3개 · ' + C.util.keyTags(c).join(' · ');
+    var textWithUrl = text + '\n' + url;
+    var isAbort = function (err) { return !!(err && err.name === 'AbortError'); };
+    var fail = function () { if (onNoShare) onNoShare(url); else resultShareFallback(url); };
+    var shareUrlOnly = function () {
+      try {
+        var p = navigator.share({ title: title, text: text, url: url });
+        if (p && p.catch) p.catch(function (err) { if (isAbort(err)) return; fail(); });
+        return true;
+      } catch (e) { return false; }
+    };
+    var file = resultCardFileFor(c);
+    var canFile = false;
+    if (file && navigator.canShare) { try { canFile = navigator.canShare({ files: [file] }); } catch (e) { } }
+    if (canFile) {
+      try {
+        /* Android 일부 브라우저는 files와 함께 넘긴 url을 버리므로 링크를 본문(text)에도 넣는다 */
+        navigator.share({ files: [file], title: title, text: textWithUrl, url: url }).catch(function (err) {
+          if (isAbort(err)) return;        /* 사용자가 공유 시트를 닫음 — 조용히 무시 */
+          if (!shareUrlOnly()) fail();     /* files 실패 → URL·텍스트 공유 시트로 폴백 */
+        });
+        return;
+      } catch (e) { /* 동기 예외 → 아래 URL 공유로 */ }
+    }
+    if (shareUrlOnly()) return;
+    fail();
+  }
   function cardShare() {
     var c = CTX; if (!c) return;
-    drawCardPreview(true);
-    setTimeout(function () { shareNative(c); }, 60);
+    if (!navigator.share) { resultShareFallback(inviteUrl(c)); return; }
+    shareResultCard(c);
+    /* 카드 PNG가 아직 준비 전이면 URL 공유를 띄운 뒤 지금 만들어 둔다(다음 탭부터 파일 공유) */
+    var key = resultCardKey(c);
+    if (!(RES_CARD.key === key && RES_CARD.blob)) drawCardPreview(true);
   }
 
   function copyShare(anchor) {
@@ -3228,26 +3314,28 @@
   /* ---------- 네이티브 공유 (카톡·SNS) — 안 되면 링크 복사 ---------- */
   function shareNative(c) {
     if (!c) return;
+    var fallback = function () { copyText(inviteUrl(c), '공유 창을 쓸 수 없어 링크를 복사했습니다. 카톡에 붙여 넣으십시오'); };
+    if (!navigator.share) { fallback(); return; }
+    /* 미리 만들어 둔 카드 파일이 있으면 클릭 제스처 안에서 바로 공유 시트를 연다 */
+    if (resultCardFileFor(c) || !$('#card-canvas') || !$('#card-canvas').toBlob) { shareResultCard(c, fallback); return; }
+    /* 캐시 전이면 예전처럼 캔버스를 PNG로 만들어 공유(안 되면 링크 복사) */
     var url = inviteUrl(c);
     var k = C.util.keyTags(c);
     var text = '내 사주 키워드 3개 · ' + k.join(' · ');
-    var fallback = function () { copyText(url, '공유 창을 쓸 수 없어 링크를 복사했습니다. 카톡에 붙여 넣으십시오'); };
-    if (!navigator.share) { fallback(); return; }
     var canvas = $('#card-canvas');
-    if (canvas && canvas.toBlob && navigator.canShare) {
-      canvas.toBlob(function (blob) {
-        try {
-          var file = blob ? new File([blob], 'sajuseodang-card.png', { type: 'image/png' }) : null;
-          if (file && navigator.canShare({ files: [file] })) {
-            navigator.share({ files: [file], title: '사주서당 · 내 사주 요약', text: text, url: url }).catch(fallback);
-            return;
-          }
-        } catch (e) { }
-        navigator.share({ title: '사주서당 · 내 사주 요약', text: text, url: url }).catch(fallback);
-      }, 'image/png');
-      return;
-    }
-    navigator.share({ title: '사주서당 · 내 사주 요약', text: text, url: url }).catch(fallback);
+    canvas.toBlob(function (blob) {
+      try {
+        var file = blob ? new File([blob], 'sajuseodang-card.png', { type: 'image/png' }) : null;
+        if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], title: '사주서당 · 내 사주 요약', text: text + '\n' + url, url: url }).catch(function (err) {
+            if (err && err.name === 'AbortError') return;
+            navigator.share({ title: '사주서당 · 내 사주 요약', text: text, url: url }).catch(function (e2) { if (!(e2 && e2.name === 'AbortError')) fallback(); });
+          });
+          return;
+        }
+      } catch (e) { }
+      navigator.share({ title: '사주서당 · 내 사주 요약', text: text, url: url }).catch(function (err) { if (!(err && err.name === 'AbortError')) fallback(); });
+    }, 'image/png');
   }
   function shareInviteCopy(anchor) {
     if (!CTX) return;
