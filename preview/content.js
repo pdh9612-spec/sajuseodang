@@ -1624,7 +1624,8 @@
       var spf = c.pro.sipseong;
       stats = [['관성', spf.gwan + '개'], ['재성', spf.jae + '개'], ['일지', E.BRANCH[c.sj.dayBranch]]];
     }
-    return ch(3, FREE_CHAPTERS[2][0], FREE_CHAPTERS[2][1],
+    return ch(3, FREE_CHAPTERS[2][0],
+      (c.menu === 'love' && !c.hasPartner) ? '사람이 들어오는 방식과 내 쪽 결' : FREE_CHAPTERS[2][1],
       pfList(pfGen(PF[3], branch, c), voiceText(c, 3)) +
       pfStats(stats) +
       pfKey((PFKEY[3][branch] || PFKEY[3].noPartner)(c)) +
@@ -2809,6 +2810,7 @@
 
   function qKind(q) {
     var s = String(q || '');
+    if (/속마음|본심/.test(s)) return 'mind';
     if (/새 ?사람|다른 사람|소개|어떤 사람|누구/.test(s)) return 'new';
     if (/돈|재물|수입|매출|이직|취업|월급|통장|사업/.test(s)) return 'money';
     if (/언제|몇\s?월|몇\s?년|시기|달쯤|때쯤/.test(s)) return 'when';
@@ -2851,6 +2853,7 @@
         contact: '온도는 본인이 더 높습니다. 문제는 그 차이를 말하지 않은 것입니다.',
         new: '지금 이 사람이 답입니다. 새 사람은 그다음 문제입니다.',
         first: '먼저 말하십시오. 다만 다투기 전에. 다툰 뒤에는 같은 말이 비난이 됩니다.',
+        mind: '이 사람은 말을 아끼는 쪽입니다. 마음이 없는 게 아니라, 확인이 될 때 움직입니다.',
         default: '이 사람은 진지합니다. 말을 아끼는 것이지 마음이 없는 것이 아닙니다.'
       },
       newyear: {
@@ -2876,6 +2879,7 @@
         contact: '연락을 기다리는 사람은 없어요. 먼저 다가오는 사람이 있는데, 그 사람을 못 알아보는 게 문제예요.',
         new: '첫 만남에 별로였던 사람이에요. 두 번째에 반해요.',
         first: '먼저 다가가도 돼요. 다만 한 번만요. 두 번부터는 상대가 편해져요.',
+        mind: '그 사람의 속마음은 상대 원국 없이 단정하지 않겠습니다. 다만 이 사주는 좋아하면 티가 먼저 나는 쪽이라, 그 사람도 그 신호는 이미 보았을 것입니다.',
         default: '인연은 ' + g1 + '이에요. 지금은 마음의 자리를 비워 두는 게 먼저예요.'
       };
     }
@@ -3208,7 +3212,13 @@
     match: { no: 5, kicker: '두 사람이 부딪히는 지점', hook: '점수보다 먼저 볼 한 장 — 같은 자리에서 넘어지는 까닭' }
   };
 
-  function snackFor(menu) { return SNACK[menu] || SNACK.reunion; }
+  function snackFor(menu, noPartner) {
+    if (menu === 'love' && noPartner) {
+      /* 솔로(상대 원국 없음)은 05장은 '그 사람'이 아니라 내가 숨기는 본심을 본다 */
+      return { no: 5, kicker: '내가 숨기는 본심', hook: '상대가 없어도 마음을 숨기는 방식은 그대로예요' };
+    }
+    return SNACK[menu] || SNACK.reunion;
+  }
 
   /* ---------------------------------------------------------
      17. 본편 묶음 · 공개 API

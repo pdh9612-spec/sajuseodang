@@ -108,7 +108,7 @@
     return Math.max(0, P[key].price - CONFIG.PRICING.snack.price - (CONFIG.PRICING.intro.price - CONFIG.PRICING.snack.price));
   }
   /* v9 — 990원 스낵 → 입문 → 본편 차감 계산 */
-  function snackOf(c) { return C.snackFor(c.menu); }
+  function snackOf(c) { return C.snackFor(c.menu, !!(c && c.wantsPartner && !c.hasPartner)); }
   /* 스낵으로 연 장 번호 (안 샀으면 0) */
   function snackNo(c) { return isOpen(c, 'snack') ? snackOf(c).no : 0; }
   /* 입문이 여는 장 — 스낵이 이미 05장이면 입문은 06장으로 열린다 */
