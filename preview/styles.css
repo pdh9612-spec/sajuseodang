@@ -2162,14 +2162,8 @@ body{font-size:15px}
    v24 (2026-12-18) — 결과지 카드 한 장 · 990원 유도 복원 ·
    부적 잠금(블러+자물쇠+封) 복원 · 썸네일 9:16 비율
    ============================================================ */
-/* 1) 결과 첫 화면 = '카드 저장'과 완전히 같은 한 장(1080×1920)을 9:16 그대로 */
-.rc-sheet{
-  position:relative;width:min(100%,320px);aspect-ratio:9/16;margin:0 auto;
-  border-radius:3px;overflow:hidden;background:#EFE6D0;
-  box-shadow:0 24px 46px rgba(0,0,0,.62),0 0 0 1px rgba(244,227,190,.18);
-}
-.rc-sheet img{display:block;width:100%;height:100%;object-fit:contain;background:#EFE6D0;opacity:0;transition:opacity .25s}
-.rc-sheet img.is-ready{opacity:1}
+/* 1) 결과 첫 화면 카드 — v25.2에서 v23 HTML 카드(.rc-paper)로 복원. 아래 v25.2 블록 참고 */
+.rc-sheet{display:none}
 .rc-under{text-align:center;margin:0 0 24px}
 
 /* 2) 카드 바로 아래 990원 '한 장 더 보기' — 첫 화면의 메인 진입 CTA */
@@ -2292,3 +2286,72 @@ body{font-size:15px}
 @media (prefers-reduced-motion:reduce){
   .rv{opacity:1 !important;transform:none !important;transition:none !important}
 }
+
+/* ============================================================
+   v25.2 (2026-12-18) — 결과 카드 v23 HTML 복원 · 홈 부채꼴 카드 전환 인터랙션
+   (전환 값은 muse.ai Muse와 상의: 간격 3.2s · 전환 620ms · 회전축 50% 115%)
+   ============================================================ */
+
+/* 1) 결과 첫 화면 카드 — v23의 한지·四柱書堂 인장·초상·판정·팩폭·키워드·이름·낙관(.rc-paper) 그대로.
+      폭 320px·9:16 한 장으로 통째로 보이고, 그림(.rc-art)이 남는 높이를 채운다 */
+.rc-paper{
+  width:min(100%,320px);margin:0 auto;aspect-ratio:9/16;
+  display:flex;flex-direction:column;
+}
+.rc-paper > *{flex:0 0 auto}
+.rc-paper .rc-art{flex:1 1 0;min-height:120px;aspect-ratio:auto}
+.rc-paper .rc-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+/* 2) 홈 부채꼴 카드 — 종이가 부채처럼 젖혀지며 넘어가는 전환
+   · 620ms cubic-bezier(.22,1,.36,1) — 빠르게 출발해 길게 가라앉는다(오버슈트 없음)
+   · 회전축을 카드 아래(부채의 꼭짓점)로: transform-origin 50% 115%
+   · 슬롯별 40ms 시차 — 새 가운데 카드가 먼저, 밀려나는 카드가 뒤따른다
+   · 쉬는 자리는 v25와 같도록 tx/ty를 회전축 이동만큼 보정했다 */
+.fan-card{
+  transform-origin:50% 115%;
+  transition:transform .62s cubic-bezier(.22,1,.36,1) var(--td,0ms);
+}
+.fan-card[data-slot="0"]{--tx:-14.6cqw;--ty:8.6cqw;--rot:-13deg;--sc:.92;--z:3;--d:105;--gf:.42;--rf:.55;--td:120ms}
+.fan-card[data-slot="1"]{--tx:-5.1cqw;--ty:.6cqw;--rot:-4deg;--sc:.97;--z:4;--d:35;--gf:.78;--rf:.8;--td:80ms}
+.fan-card[data-slot="2"]{--tx:5.1cqw;--ty:-4.4cqw;--rot:4deg;--sc:1.04;--z:5;--d:0;--gf:1;--rf:1;--td:0ms}
+.fan-card[data-slot="3"]{--tx:14.6cqw;--ty:7.6cqw;--rot:13deg;--sc:.92;--z:2;--d:70;--gf:.42;--rf:.55;--td:40ms}
+.fan.is-snap .fan-card{transition-duration:.38s}
+.fan-in{transition:transform .18s ease,box-shadow .62s cubic-bezier(.22,1,.36,1),filter .62s cubic-bezier(.22,1,.36,1)}
+.fan-card:not(.is-active) .fan-in{filter:brightness(.82)}
+.fan-card.is-active .fan-in{filter:brightness(1)}
+/* 가운데에 올라온 카드는 살짝 들렸다가(translateY -6px · scale 1.02) 제자리로 내려앉는다 */
+@keyframes fanLift{
+  0%{transform:translateY(0) scale(1)}
+  32%{transform:translateY(-6px) scale(1.02)}
+  100%{transform:translateY(0) scale(1)}
+}
+.fan-card.is-active .fan-in{animation:fanLift .62s cubic-bezier(.22,1,.36,1)}
+
+/* 활성 탭 표시 — 탭마다 따로 켜고 끄던 막대에서, 옆 탭으로 미끄러지는 금색 막대 하나로 */
+.fan-tabs{position:relative}
+.fan-tab.is-on::before{display:none}
+.fan-tab-ind{
+  position:absolute;top:0;left:0;width:18px;height:2px;border-radius:2px;
+  background:linear-gradient(90deg,var(--gold-deep),var(--gold-hi));
+  transform:translateX(0);pointer-events:none;will-change:transform;
+  transition:transform .42s cubic-bezier(.22,1,.36,1);
+}
+
+/* CTA 문구·링크 문구 교체 — 뚝 바뀌지 않고 140ms 페이드아웃 → 200ms 페이드인 */
+.fan-lbl{display:inline-block;transition:opacity .2s ease,transform .2s ease}
+.fan-lbl.is-out{opacity:0;transform:translateY(4px);transition:opacity .14s ease,transform .14s ease}
+
+/* 저전력 모드(prefers-reduced-motion)에서도 이 카드 넘김만은 움직임을 남긴다(사용자 요청).
+   회전·들림·시차 없이 짧고 단순한 260ms 이동으로 약하게 */
+@media (prefers-reduced-motion:reduce){
+  .fan-card{animation:none !important;transition:transform .26s cubic-bezier(.22,1,.36,1) !important;transition-delay:0ms !important}
+  .fan.is-dragging .fan-card{transition:none !important}
+  .fan.is-snap .fan-card{transition-duration:.26s !important}
+  .fan-card.is-active .fan-in{animation:none !important}
+  .fan-in,.fan-tab{transition:none !important}
+  .fan-lbl{transition:none !important}
+  .fan-tab-ind{transition:transform .26s linear !important}
+}
+
+/* v25.2 — 자동 넘김 설명 문구(.fan-ask) 삭제에 맞춰 탭과 CTA 사이 여백만 살짝 */
+.fan-cta{margin:20px 20px 0}

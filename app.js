@@ -482,6 +482,7 @@
   }
 
   function fanHtml() {
+    var act0 = FAN_KEYS[FAN_ACTIVE] || 'wealth';
     var tabs = FAN_KEYS.map(function (k, i) {
       var ex = C.expertFor(k);
       return '<button type="button" role="tab" class="fan-tab' + (i === FAN_ACTIVE ? ' is-on' : '') + '" data-fan-pick="' + k + '"' +
@@ -491,12 +492,11 @@
     return '<section class="fan-wrap" aria-label="네 선생">' +
       homeHookHtml() +
       '<div class="fan" id="home-fan">' + FAN_KEYS.map(function (k, i) { return fanCard(k, i); }).join('') + '</div>' +
-      '<div class="fan-tabs" role="tablist" aria-label="선생 선택">' + tabs + '</div>' +
-      '<p class="fan-ask">좌우로 넘기거나 잠시 기다리면 선생이 한 분씩 바뀝니다</p>' +
-      '<div class="fan-cta"><button type="button" class="cta cta-main" data-start="wealth" id="fan-start">' +
-      FAN_BTN.wealth + '</button>' +
+      '<div class="fan-tabs" role="tablist" aria-label="선생 선택"><span class="fan-tab-ind" aria-hidden="true"></span>' + tabs + '</div>' +
+      '<div class="fan-cta"><button type="button" class="cta cta-main" data-start="' + act0 + '" id="fan-start">' +
+      '<span class="fan-lbl">' + (FAN_BTN[act0] || '상담 시작하기') + '</span></button>' +
       '<p class="fan-cta-note">생년월일만 넣으면 바로 열립니다 · 첫 네 장 무료, 다음 한 장 990원</p>' +
-      '<button type="button" class="fan-more" data-lp="wealth" id="fan-more">' + C.PRODUCTS.wealth.name + ' 구성·가격 안내</button></div>' +
+      '<button type="button" class="fan-more" data-lp="' + act0 + '" id="fan-more"><span class="fan-lbl">' + C.PRODUCTS[act0].name + ' 구성·가격 안내</span></button></div>' +
       '</section>';
   }
 
@@ -524,21 +524,41 @@
         c.classList.toggle('is-active', slot === 2);
         if (slot === 2) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current');
       });
-      if (tabsEl) $$('.fan-tab', tabsEl).forEach(function (t) {
-        var on = idxOf(t.getAttribute('data-fan-pick')) === FAN_ACTIVE;
-        t.classList.toggle('is-on', on);
-        t.setAttribute('aria-selected', on ? 'true' : 'false');
-      });
+      if (tabsEl) {
+        var onTab = null;
+        $$('.fan-tab', tabsEl).forEach(function (t) {
+          var on = idxOf(t.getAttribute('data-fan-pick')) === FAN_ACTIVE;
+          t.classList.toggle('is-on', on);
+          t.setAttribute('aria-selected', on ? 'true' : 'false');
+          if (on) onTab = t;
+        });
+        /* v25.2 — 활성 탭 금색 막대가 옆 탭으로 미끄러지듯 이동 (Muse: 420ms, 같은 이징) */
+        var ind = tabsEl.querySelector('.fan-tab-ind');
+        if (ind && onTab) {
+          var ix = onTab.offsetLeft + (onTab.offsetWidth - ind.offsetWidth) / 2;
+          ind.style.transform = 'translateX(' + ix + 'px)';
+        }
+      }
       if (startBtn) {
         var key0 = FAN_KEYS[FAN_ACTIVE];
         startBtn.setAttribute('data-start', key0);
-        startBtn.textContent = FAN_BTN[key0] || '상담 시작하기';
+        swapLabel(startBtn, FAN_BTN[key0] || '상담 시작하기');
         var moreBtn = wrap.querySelector('#fan-more');
         if (moreBtn) {
           moreBtn.setAttribute('data-lp', key0);
-          moreBtn.textContent = C.PRODUCTS[key0].name + ' 구성·가격 안내';
+          swapLabel(moreBtn, C.PRODUCTS[key0].name + ' 구성·가격 안내');
         }
       }
+    }
+    /* v25.2 — CTA 문구가 뚝 바뀌지 않게: 옛 문구 140ms 페이드아웃 → 새 문구 200ms 페이드인 */
+    function swapLabel(el, text) {
+      if (!el) return;
+      var span = el.querySelector('.fan-lbl');
+      if (!span) { el.textContent = text; return; }
+      if (span.textContent === text) return;
+      clearTimeout(span._sw);
+      span.classList.add('is-out');
+      span._sw = setTimeout(function () { span.textContent = text; span.classList.remove('is-out'); }, 140);
     }
     function setActive(key) {
       var i = idxOf(key);
@@ -547,28 +567,39 @@
       sync();
     }
 
-    /* v25 — 4~5초마다 다음 선생 카드로 자동 스와이프. 손대면 잠시 멈췄다가 다시 돌고,
-       홈을 떠나면 타이머를 끈다.
-       v25.1 — prefers-reduced-motion(아이폰 저전력 모드에서 Safari가 true로 보고)에서도
-       자동 스와이프는 항상 돈다. reduce일 때는 CSS가 전환 애니메이션만 끄고 카드는 즉시 바뀐다. */
+    /* v25 — 다음 선생 카드로 자동 스와이프. 손대면 잠시 멈췄다가 다시 돌고, 홈을 떠나면 타이머를 끈다.
+       v25.1 — prefers-reduced-motion(아이폰 저전력 모드에서 Safari가 true로 보고)에서도 자동 스와이프는 항상 돈다.
+       v25.2 — Muse 상의(12-18 19:32): 간격 4.5s→3.2s, 첫 넘김 0.9s 뒤 바로, 손댄 뒤 정지 6s 뒤에 바로 다음 카드로.
+       부채꼴이 화면 밖으로 나가면(스크롤·다른 화면) 넘기지 않고 기다린다. */
     if (FAN_AUTO) { clearInterval(FAN_AUTO); FAN_AUTO = null; }
     if (FAN_AUTO_RESUME) { clearTimeout(FAN_AUTO_RESUME); FAN_AUTO_RESUME = null; }
-    var AUTO_MS = 4500, AUTO_PAUSE_MS = 9000;
+    var AUTO_MS = 3200, AUTO_FIRST_MS = 900, AUTO_PAUSE_MS = 6000;
+    var fanVisible = true;
+    if ('IntersectionObserver' in window) {
+      try {
+        new IntersectionObserver(function (es) {
+          es.forEach(function (en) { fanVisible = en.isIntersecting; });
+        }, { threshold: 0.05 }).observe(fan);
+      } catch (err) { }
+    }
     function stopAuto() { if (FAN_AUTO) { clearInterval(FAN_AUTO); FAN_AUTO = null; } }
+    function stepAuto() {
+      if (!document.body.contains(fan)) { stopAuto(); return; }
+      if (document.hidden) return;
+      if (!fanVisible) return;
+      var vw = fan.closest('.view');
+      if (vw && !vw.classList.contains('is-active')) return;
+      if (fan.classList.contains('is-dragging') || fan.classList.contains('is-press')) return;
+      FAN_ACTIVE = (FAN_ACTIVE + 1) % FAN_KEYS.length;
+      sync();
+    }
     function startAuto(delay) {
       if (FAN_AUTO_RESUME) clearTimeout(FAN_AUTO_RESUME);
       FAN_AUTO_RESUME = setTimeout(function () {
         stopAuto();
-        FAN_AUTO = setInterval(function () {
-          if (!document.body.contains(fan)) { stopAuto(); return; }
-          if (document.hidden) return;
-          var vw = fan.closest('.view');
-          if (vw && !vw.classList.contains('is-active')) return;
-          if (fan.classList.contains('is-dragging') || fan.classList.contains('is-press')) return;
-          FAN_ACTIVE = (FAN_ACTIVE + 1) % FAN_KEYS.length;
-          sync();
-        }, AUTO_MS);
-      }, delay == null ? 1200 : delay);
+        stepAuto();
+        FAN_AUTO = setInterval(stepAuto, AUTO_MS);
+      }, delay == null ? AUTO_FIRST_MS : delay);
     }
     function pauseAuto() { stopAuto(); startAuto(AUTO_PAUSE_MS); }
 
@@ -619,6 +650,9 @@
       clearDrag();
       if (d.axis === 'x' && d.moved) {
         suppressAt = performance.now();
+        /* v25.2 — 손을 놓으면 짧은 이징(380ms)으로 가까운 슬롯에 스냅 */
+        fan.classList.add('is-snap');
+        setTimeout(function () { fan.classList.remove('is-snap'); }, 460);
         var step = 0;
         if (Math.abs(dx) >= STEP_PX) step = dx < 0 ? 1 : -1;
         else if (Math.abs(v) > 0.45) step = v < 0 ? 1 : -1;
@@ -659,7 +693,9 @@
       pauseAuto();
       setActive(t.getAttribute('data-fan-pick'));
     });
-    startAuto(1400);
+    /* v25.2 — 첫 렌더에서도 활성 탭 막대 위치를 잡아 둔다 */
+    sync();
+    startAuto(AUTO_FIRST_MS);
   }
   /* 결과지 상단 프로필 — 이 리포트를 쓴 선생 */
   function expertHero(c) {
@@ -1738,13 +1774,16 @@
   }
 
   function resultCard(c) {
-    var cl = C.util.cardLine(c);
+    var ex = c.tone, cl = C.util.cardLine(c);
+    var kw = C.util.keyTags(c);
+    var art = ex.hero || c.prod.motif;
+    var hourTxt = c.sj.pillars[3].s === null ? '' : hourLabel(STATE.hour).split(' ')[0];
     var f = cl.fun;
     var sn = snackOf(c);
     var nothingPaid = !isOpen(c, 'full') && !isOpen(c, 'intro') && !isOpen(c, 'snack') && !extraNosOf(c).length;
-    /* v24 — 결과 첫 화면 카드는 '카드 저장'과 같은 한 장(1080×1920)을 9:16 비율 그대로 통째로 보여 준다.
-       그림은 drawCardPreview가 #res-card-preview에도 채운다. 점수·버튼·990원 유도는 카드 아래에 둔다.
-       v25 — 첫 결제(990원)가 카드 아래 메인. 990원을 낸 뒤에도 '한 장 더 990원'이 메인으로 이어진다 */
+    /* v25.2 — 결과 첫 화면 카드를 v23 HTML 카드(.rc-paper)로 되돌린다(한지·四柱書堂 인장·초상·판정·팩폭·키워드·이름·낙관).
+       폭 320px·9:16 한 장으로 통째로 보이고, 그림이 남는 높이를 채운다. 점수·990원 유도·버튼은 v24·v25 그대로 카드 아래에 둔다.
+       첫 결제(990원)가 카드 아래 메인. 990원을 낸 뒤에도 '한 장 더 990원'이 메인으로 이어진다 */
     var cta = '';
     if (nothingPaid) {
       var full0 = P[c.menu].price;
@@ -1758,7 +1797,19 @@
         '<p class="rc-next-note">' + pad2(nx) + '장 「' + esc(ncc ? ncc.title : '') + '」가 열립니다 · 지금 전체 ' + won(fullPriceOf(c)) + '에서 ' + won(CONFIG.PRICING.snack.price) + ' 차감</p></div>';
     }
     return '<section class="res-card" id="res-card" aria-label="내 사주 카드">' +
-      '<div class="rc-sheet"><img id="res-card-preview" alt="내 사주 카드"></div>' +
+      '<div class="rc-paper">' +
+      '<div class="rc-head"><span class="rc-brand">四柱書堂</span>' +
+      '<span class="rc-prod"><span>' + esc(FAN_TAG[c.menu] || c.prod.name) + '</span><u>' + esc(ex.name) + '</u></span></div>' +
+      '<div class="rc-art"><img src="' + art + '" alt="" style="object-position:' + (ex.heroPos || '50% 6%') + '"></div>' +
+      '<h1 class="rc-h">' + esc(cl.title) + '</h1>' +
+      '<p class="rc-punch">' + esc(cl.punch) + '</p>' +
+      '<p class="rc-kw">' + kw.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('<i>/</i>') + '</p>' +
+      '<div class="rc-foot">' +
+      '<span class="rc-who"><b>' + esc(c.name) + '</b>' +
+      '<em>' + dateStr(c.sj.solar.y, c.sj.solar.m, c.sj.solar.d) + ' ' + (STATE.cal === 'solar' ? '양력' : '음력') +
+      (hourTxt ? ' ' + esc(hourTxt) : '') + ' · ' + (c.gender === 'm' ? '남' : '여') + '</em></span>' +
+      '<span class="rc-seal">' + esc(ex.seal || '書') + '</span>' +
+      '</div></div></section>' +
       '<div class="rc-under">' + cta +
       '<p class="rc-funline"><span>' + esc(f.label) + '</span><b>' + f.value + '<i>/100</i></b><em>' + esc(f.cap) + '</em></p>' +
       '<div class="rc-links">' +
@@ -1767,7 +1818,7 @@
       '<button type="button" class="rc-link" data-card>카드 저장</button>' +
       '</div>' +
       '<button type="button" class="rc-free" data-rc-free>아래로 읽어 보세요 ↓</button>' +
-      '</div></section>';
+      '</div>';
   }
 
   /* ---------- 05장부터: 입문 · 차감 업셀 ---------- */
@@ -2558,11 +2609,7 @@
       cardImage(c, function (img) {
         try {
           drawCard(canvas, cardDataFor(c), img);
-          var cardUrl = canvas.toDataURL('image/png');
-          preview.src = cardUrl;
-          /* v24 — 결과 첫 화면 카드도 같은 한 장을 그대로 쓴다 */
-          var resImg = $('#res-card-preview');
-          if (resImg) { resImg.src = cardUrl; resImg.classList.add('is-ready'); }
+          preview.src = canvas.toDataURL('image/png');
           if (!silent) toast('카드를 만들었습니다. 길게 눌러 저장하거나 아래 버튼을 누르십시오.');
         } catch (e) { if (!silent) toast('카드를 만들지 못했습니다'); }
       });
