@@ -1537,7 +1537,7 @@ a{color:#DCC9A4;text-decoration:none}
 }
 .tal-img{display:block;width:100%;height:auto;aspect-ratio:9/16;object-fit:cover}
 .tal-veil{position:absolute;inset:0;z-index:2;background:linear-gradient(180deg,rgba(10,8,12,.10),rgba(10,8,12,.24))}
-.tal-wrap.is-locked .tal-img{filter:blur(8px) saturate(.86) brightness(.82);transform:scale(1.1)}
+.tal-wrap.is-locked .tal-img{filter:blur(6px) saturate(.9) brightness(.84);transform:scale(1.1)}
 .tal-why{
   margin:10px 0 0;padding:9px 11px;border-radius:8px;text-align:left;
   background:rgba(178,26,26,.13);border:1px solid rgba(178,26,26,.3);
@@ -1716,9 +1716,8 @@ a{color:#DCC9A4;text-decoration:none}
 .lock-tag .lt-ico{width:16px;height:16px;color:#E7CD99;opacity:.94}
 .lock-tag b{font-family:var(--serif);font-size:12.5px;font-weight:700;letter-spacing:.02em;color:#F3E3C1}
 .lock-tag em{font-style:normal;font-size:10.5px;line-height:1.3;color:#C9BA9F;letter-spacing:-.01em;white-space:nowrap}
-.lock-tag.is-mini{padding:5px 7px;gap:2px;border-radius:7px;background:rgba(16,12,18,.42)}
-.lock-tag.is-mini .lt-ico{width:11px;height:11px}
-.lock-tag.is-mini b{font-size:9.5px;font-weight:600}
+.lock-tag.is-mini{padding:6px;gap:0;border-radius:50%;background:rgba(16,12,18,.46)}
+.lock-tag.is-mini .lt-ico{width:13px;height:13px}
 /* 큰 그림에서는 그림 크기에 맞춰 함께 커지게 */
 .bj-art-big .lock-tag,.tal-frame .lock-tag{padding:4cqw 4.6cqw;gap:1.4cqw;border-radius:2.6cqw}
 .bj-art-big .lock-tag .lt-ico,.tal-frame .lock-tag .lt-ico{width:5.4cqw;height:5.4cqw}
@@ -1730,7 +1729,7 @@ a{color:#DCC9A4;text-decoration:none}
   font-size:9px;letter-spacing:.06em;color:#F3DCA4;
 }
 .bj-card:not(.is-open) .bj-img{filter:blur(6px) saturate(.86) brightness(.84);transform:scale(1.1)}
-.bj-art-big:not(.is-open) .bj-img{filter:blur(8px) saturate(.86) brightness(.82);transform:scale(1.1)}
+.bj-art-big:not(.is-open) .bj-img{filter:blur(6px) saturate(.9) brightness(.84);transform:scale(1.1)}
 
 /* 목록 */
 .bj-hero{padding:6px 20px 0;text-align:center}

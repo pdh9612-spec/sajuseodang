@@ -1854,9 +1854,10 @@
     'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<rect x="4.6" y="10.4" width="14.8" height="10.2" rx="2.6"/>' +
     '<path d="M8.2 10.4V7.7a3.8 3.8 0 0 1 7.6 0v2.7"/></svg>';
-  /* mini — 부적소 목록 카드용 짧은 표시 / 그 외 — 상세·결과지용 '잠금됨' 안내 */
+  /* mini — 부적소 목록 카드용 작은 자물쇠만(카드 모서리에 '잠금' 라벨이 따로 있음)
+     그 외 — 상세·결과지용 '잠금됨' 안내 */
   function lockBadgeHtml(price, mini) {
-    if (mini) return '<span class="lock-tag is-mini">' + LOCK_ICON + '<b>잠금</b></span>';
+    if (mini) return '<span class="lock-tag is-mini">' + LOCK_ICON + '</span>';
     return '<span class="lock-tag">' + LOCK_ICON + '<b>잠금됨</b>' +
       '<em>' + won(price) + ' 결제 시 열림</em></span>';
   }
