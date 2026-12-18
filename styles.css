@@ -2714,3 +2714,9 @@ body{font-size:15px}
 .scn-item p b{color:#F1DFBC}
 .scn-fix{padding-top:6px;border-top:1px dashed rgba(216,178,106,.16)}
 .scn-fix b{color:#E7C98B}
+
+/* v29.1 (Muse 코드 검토 반영) — 세 장 이후 개별 펼치기 닫힘 · 저장 비교 줄만큼 여백 확보 */
+.v29-sealed.is-cap .seal-card{filter:brightness(.8)}
+.v29-sealed.is-cap .seal-card .sc-stamp{opacity:.55}
+.v29-sealed.is-cap .sc-axis::before,.v29-sealed.is-cap .sc-axis::after{opacity:.55}
+.v29-sealed.has-save{padding-bottom:212px}

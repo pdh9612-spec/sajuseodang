@@ -5646,6 +5646,16 @@
         default: return '전체를 열었습니다.';
       }
     },
+    capNote: function (c) {
+      switch (c.menu) {
+        case 'wealth': return '세 장을 펼쳤으니, 남은 장은 한 번에 펼치는 것만 남았네. 한 장씩 더 하면 오히려 손해일세.';
+        case 'love': return '세 장을 펼쳤으니, 남은 건 한 번에 펼치는 쪽만 남겼어요. 그게 더 싸요.';
+        case 'relation': return '세 장을 펼치셨으니, 남은 장은 한 번에 펼치시는 쪽만 남겨 두었어요. 그편이 이득이에요.';
+        case 'match': return '세 장 펼쳤으니 남은 건 한 번에만 펼칠 수 있어. 그게 더 싸.';
+        case 'newyear': return '세 장을 펼치셨으니, 남은 장은 한 번에 펼치는 쪽만 남겼어요. 그편이 남아요.';
+        default: return '세 장을 펼친 뒤에는 남은 장을 한 번에 펼칩니다.';
+      }
+    },
     barNote: function (c) {
       switch (c.menu) {
         case 'wealth': return '한 장 990원 · 펼치면 바로 열리네 · 낸 만큼 전액 빼 주네';
@@ -5657,8 +5667,11 @@
       }
     },
     saveNote: function (c, credit, left) {
-      var paid = Math.max(0, c.nCh - 4);
-      var all = paid * 990, save = all - left;
+      /* MuSe 검토 반영 — 비교 대상은 '남은 장을 한 장씩 다 펼쳤을 때'의 값(남은 장 수 × 990)이다 */
+      var paid = Math.max(0, (c.nCh || 12) - 4);
+      var sn = (c.open && c.open.single) ? c.open.single.length : 0;
+      var rem = Math.max(0, paid - sn);
+      var all = rem * 990, save = all - left;
       if (save <= 0) return '';
       var comma = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
       switch (c.menu) {

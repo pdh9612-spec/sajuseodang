@@ -2158,12 +2158,12 @@
     var nos = singleNosOf(c).slice().sort(function (a, b) { return a - b; });
     if (!nos.length) return '';
     return '<div class="sec" id="opened-zone"><div class="sec-top"><h3>펼쳐진 장</h3><span>' +
-      nos.map(function (n) { return pad2(n); }).join(' · ') + '</span></div>' +
+      nos.map(function (n) { return pad2(n); }).join(' ') + '</span></div>' +
       nos.map(function (k) { return chapterCard(c, k, won(CONFIG.PRICING.snack.price) + ' 해금'); }).join('') + '</div>';
   }
-  function sealCardHtml(c, no, sel) {
+  function sealCardHtml(c, no, sel, cap) {
     var cc = c.chapters[no - 1]; if (!cc) return '';
-    return '<button type="button" class="seal-card' + (sel ? ' is-sel' : '') + '" data-seal-pick="' + no + '" aria-pressed="' + (sel ? 'true' : 'false') + '">' +
+    return '<button type="button" class="seal-card' + (sel ? ' is-sel' : '') + '" data-seal-pick="' + no + '" aria-pressed="' + (sel ? 'true' : 'false') + '"' + (cap ? ' disabled' : '') + '>' +
       '<span class="sc-axis" aria-hidden="true"><i></i><i></i></span>' +
       '<span class="sc-paper">' +
         '<span class="sc-head"><em class="sc-no">' + pad2(no) + '장</em><b class="sc-t">' + esc(cc.title) + '</b></span>' +
@@ -2171,39 +2171,41 @@
         '<span class="sc-stamp" aria-hidden="true">' + (sel ? '선' : '封') + '</span>' +
       '</span></button>';
   }
+  /* 세 장을 한 장씩 펼치면 그 뒤로는 '남은 전부'만 — 끝까지 한 장씩 열면 7,920원으로 전체(4,990원)보다 비싸진다(Muse 검토) */
+  function singleCapReached(c) { return singleNosOf(c).length >= 3; }
   function sealedZone(c) {
     var locked = lockedNos(c);
     if (!locked.length) return '';
     var opened = singleNosOf(c).length;
-    var sel = locked.indexOf(SEL_NO) >= 0 ? SEL_NO : 0;
-    var credit = creditOf(c), left = fullPriceOf(c), n = locked.length;
-    var singlePr = CONFIG.PRICING.snack.price;
-    var singleLabel = sel ? '선택한 ' + pad2(sel) + '장 · ' + won(singlePr) + '에 펼치기' : '장을 하나 고르세요 · ' + won(singlePr) + '에 펼치기';
-    var allLabel = '남은 ' + n + '장 전부 · ' + won(left) + '에 펼치기' + (credit > 0 ? ' (' + won(credit) + ' 차감됨)' : '');
+    var cap = singleCapReached(c);
+    var sel = !cap && locked.indexOf(SEL_NO) >= 0 ? SEL_NO : 0;
+    var credit = creditOf(c);
     var ui = C.v29 || {};
     var head = opened ? (ui.sealedMore ? ui.sealedMore(c) : '') : (ui.sealedHead ? ui.sealedHead(c) : '');
-    return '<div class="sec v29-sealed" id="sealed-zone">' +
+    return '<div class="sec v29-sealed' + (cap ? ' is-cap' : '') + (credit >= CONFIG.PRICING.snack.price * 2 && !cap ? ' has-save' : '') + '" id="sealed-zone">' +
       '<div class="v29-sealed-head"><span class="vs-seal" aria-hidden="true">封</span><p>' + head + '</p></div>' +
-      '<div class="seal-list" id="seal-list">' + locked.map(function (k) { return sealCardHtml(c, k, sel === k); }).join('') + '</div>' +
-      '<p class="seal-more-note">한 장을 누르면 인주로 표시됩니다. 다시 누르면 풀려요.</p>' +
+      '<div class="seal-list" id="seal-list">' + locked.map(function (k) { return sealCardHtml(c, k, sel === k, cap); }).join('') + '</div>' +
+      '<p class="seal-more-note">' + (cap ? '남은 장은 아래 한 번에 펼치기로 열 수 있습니다.' : '한 장을 누르면 인주로 표시됩니다. 다시 누르면 풀려요.') + '</p>' +
       '</div>';
   }
   /* v29 — 하단 바(#seal-bar)는 .view 밖(body)에 있다. 봉인 구역이 그려질 때 여기만 다시 채운다 */
   function sealBarHtml(c) {
     var locked = lockedNos(c);
     if (!locked.length) return '';
-    var sel = locked.indexOf(SEL_NO) >= 0 ? SEL_NO : 0;
+    var cap = singleCapReached(c);
+    var sel = !cap && locked.indexOf(SEL_NO) >= 0 ? SEL_NO : 0;
     var credit = creditOf(c), left = fullPriceOf(c), n = locked.length;
     var singlePr = CONFIG.PRICING.snack.price;
     var singleLabel = sel ? '선택한 ' + pad2(sel) + '장 · ' + won(singlePr) + '에 펼치기' : '장을 하나 고르세요 · ' + won(singlePr) + '에 펼치기';
     var allLabel = '남은 ' + n + '장 전부 · ' + won(left) + '에 펼치기' + (credit > 0 ? ' (' + won(credit) + ' 차감됨)' : '');
     var ui = C.v29 || {};
-    return '<p class="sb-note">' + (ui.barNote ? ui.barNote(c) : '한 장 990원 · 펼치면 바로 열려요 · 낸 만큼 전액 차감') + '</p>' +
+    var note = cap ? (ui.capNote ? ui.capNote(c) : '남은 장은 한 번에 펼칩니다.') : (ui.barNote ? ui.barNote(c) : '한 장 990원 · 펼치면 바로 열려요 · 낸 만큼 전액 차감');
+    return '<p class="sb-note">' + note + '</p>' +
       '<div class="sb-btns">' +
-        '<button type="button" class="seal-btn sb-one' + (sel ? '' : ' is-off') + '" data-seal-buy' + (sel ? '' : ' disabled') + '>' + singleLabel + '</button>' +
+        (cap ? '' : '<button type="button" class="seal-btn sb-one' + (sel ? '' : ' is-off') + '" data-seal-buy' + (sel ? '' : ' disabled') + '>' + singleLabel + '</button>') +
         '<button type="button" class="seal-btn sb-all" data-seal-all>' + allLabel + '</button>' +
       '</div>' +
-      (credit >= singlePr * 2 && ui.saveNote ? '<p class="sb-save">' + ui.saveNote(c, credit, left) + '</p>' : '');
+      (credit >= singlePr * 2 && !cap && ui.saveNote ? '<p class="sb-save">' + ui.saveNote(c, credit, left) + '</p>' : '');
   }
   function syncSealBar() {
     var c = CTX, bar = $('#seal-bar'); if (!bar) return;
@@ -2263,12 +2265,14 @@
     var c = CTX; if (!c || !no) return;
     if (isOpen(c, 'full')) { scrollPaid(); return; }
     if (singleNosOf(c).indexOf(no) >= 0) { scrollToCh(no); return; }
+    if (singleCapReached(c)) { unlockAll(); return; }
     c.open.single = singleNosOf(c).concat([no]).sort(function (a, b) { return a - b; });
     SEL_NO = 0; JUST_OPENED = no;
     if (lockedNos(c).length === 0) c.open.full = true;
     if (c.open.full) {
+      /* 마지막 한 장으로 전체가 될 때는 full 화면에 opened-zone이 없다 — 방금 연 장 카드로 스크롤(Muse 검토) */
       renderResult();
-      var oz0 = $('#opened-zone'); if (oz0) oz0.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      scrollToCh(no);
       toast(C.v29.toastAll(c));
       askAI(c);
       return;
@@ -4182,6 +4186,7 @@
       if (t.hasAttribute('data-card-share')) { cardShare(); return; }
       /* v29 — 봉인 두루마리: 단일 선택 · 고른 한 장 990원 펼치기 · 남은 전부 펼치기 */
       if (t.hasAttribute('data-seal-pick')) {
+        if (CTX && singleCapReached(CTX)) return;
         var pick = +t.getAttribute('data-seal-pick') || 0;
         SEL_NO = (SEL_NO === pick) ? 0 : pick;
         rerenderSealed();
