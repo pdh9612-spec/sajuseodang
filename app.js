@@ -548,13 +548,14 @@
     }
 
     /* v25 — 4~5초마다 다음 선생 카드로 자동 스와이프. 손대면 잠시 멈췄다가 다시 돌고,
-       prefers-reduced-motion이면 자동으로 넘기지 않는다. 홈을 떠나면 타이머를 끈다. */
+       홈을 떠나면 타이머를 끈다.
+       v25.1 — prefers-reduced-motion(아이폰 저전력 모드에서 Safari가 true로 보고)에서도
+       자동 스와이프는 항상 돈다. reduce일 때는 CSS가 전환 애니메이션만 끄고 카드는 즉시 바뀐다. */
     if (FAN_AUTO) { clearInterval(FAN_AUTO); FAN_AUTO = null; }
     if (FAN_AUTO_RESUME) { clearTimeout(FAN_AUTO_RESUME); FAN_AUTO_RESUME = null; }
     var AUTO_MS = 4500, AUTO_PAUSE_MS = 9000;
     function stopAuto() { if (FAN_AUTO) { clearInterval(FAN_AUTO); FAN_AUTO = null; } }
     function startAuto(delay) {
-      if (reduce) return;
       if (FAN_AUTO_RESUME) clearTimeout(FAN_AUTO_RESUME);
       FAN_AUTO_RESUME = setTimeout(function () {
         stopAuto();
@@ -569,7 +570,7 @@
         }, AUTO_MS);
       }, delay == null ? 1200 : delay);
     }
-    function pauseAuto() { stopAuto(); if (!reduce) startAuto(AUTO_PAUSE_MS); }
+    function pauseAuto() { stopAuto(); startAuto(AUTO_PAUSE_MS); }
 
     var drag = null, suppressAt = 0, STEP_PX = 40, lastDown = null;
     function applyDrag(dx) {
