@@ -706,6 +706,7 @@
       '<a href="' + esc(CONFIG.LEGAL.privacy) + '">개인정보처리방침</a>' +
       '<a href="' + esc(CONFIG.LEGAL.refund) + '">환불정책</a>' +
       '<a href="#/wealth">상품 안내</a>' +
+      '<span class="foot-break" aria-hidden="true"></span>' +
       '<a href="https://www.ftc.go.kr/www/selectBizCommList.do?key=254" target="_blank" rel="noopener">사업자정보확인</a>' +
       '<a href="https://okbfex.kbstar.com/quics?page=C021590&amp;cc=b034066:b035526&amp;mHValue=44143862fe46d87aa8d60a05b320f01d" target="_blank" rel="noopener" title="KB국민은행 에스크로 구매안전서비스 확인">구매안전서비스</a></nav>' +
       '<p class="foot-copy">오락 목적의 콘텐츠 · © 2026 사주서당</p></footer>';
