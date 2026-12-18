@@ -712,8 +712,8 @@
       field: '사람이 사랑 앞에서 어떻게 흔들리는지, 그 눈빛까지 읽는 분',
       tag: '나른하게, 한 발 앞에서',
       quote: '숨기려고 애쓸수록 더 보여요. 그게 당신 무기예요.',
-      portrait: 'assets/dohwa-char.webp', pos: '52% 14%',
-      hero: 'assets/dohwa-char.webp', heroPos: '50% 6%',
+      portrait: 'assets/dohwa-char.webp?v=262', pos: '52% 14%',
+      hero: 'assets/dohwa-char.webp?v=262', heroPos: '50% 45%',
       portraitCap: '도화 낭자 · 사람 마음을 손금처럼 읽는 이',
       hello: ['어서 와요. 그 사람 얘기하러 온 얼굴이잖아요.', '거짓말은 안 해요. 대신… 들을 준비가 됐다면, 아주 솔직하게 말해 줄게.'],
       first: function (c) {
@@ -1096,7 +1096,7 @@
       situ: { key: 'now', label: '지금 상태는 어떠십니까', opts: ['솔로', '썸·만나는 중', '정리 중'] }
     },
     love: {
-      key: 'love', name: '연애운', motif: 'assets/dohwa-char.webp',
+      key: 'love', name: '연애운', motif: 'assets/dohwa-char.webp?v=262',
       h1: '이 사람, 내 거로 만들 수 있을까?',
       lpSub: '두 사람 오행과 말하지 않은 본심, 관계가 뒤집히는 그 순간까지 읽습니다.',
       hook: '끝까지 갈 사람인지, 그냥 오래 붙어 있는 사람인지 — 마음은 원국에 다 적혀 있습니다.',
