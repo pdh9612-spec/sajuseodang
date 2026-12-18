@@ -6,6 +6,41 @@
 
 ---
 
+## v26.1 (2026-12-18) — 홈 5장 카드 3D 스와이프 인터랙션 개편
+
+### 1. 조사 — GitHub의 카드 스와이프 템플릿·라이브러리
+| 후보 | 무엇을 주는가 | 판단 |
+|---|---|---|
+| [Swiper](https://github.com/nolimits4web/swiper) `effect: 'coverflow'` / `'cards'` | `rotate·stretch·depth·scale·modifier·slideShadows`로 3D 원근·기울기·깊이를 주고, 손가락 드래그·`loop`·`autoplay`(3초대)·`slideChange` 이벤트를 제공. [coverflow 소스](https://github.com/nolimits4web/swiper/blob/master/src/modules/effect-coverflow/effect-coverflow.mjs)는 슬라이드 중심에서의 거리 `centerOffset` 하나로 `translateZ = -depth·|offset|`, `rotateY = rotate·offset`, `scale = 1-(1-scale)·|offset|`, zIndex·slideShadow를 계산한다. | 공식(자세를 거리 하나의 함수로)은 그대로 채택. 다만 coverflow는 3장 위주로 보이고 5장을 좌우 2장씩 겹친 부채꼴로 두기 어렵고, CDN 번들(~140KB)·마크업 재구성·탭/CTA 양방향 동기화를 새로 얹어야 한다. |
+| [viberdy-dev/ui `CardCarousel3D`](https://github.com/viberdy-dev/ui/blob/main/components/card-carousel-3d.tsx) | 연속 위치 `pos` 하나만 두고 카드 자세를 `pos`와의 부호 있는 거리의 순수 함수로 계산. 드래그는 `pos`를 1:1로 움직이고, 놓으면 속도를 반영해 가까운 카드로 스냅. 옆 카드 탭·화살표·키보드도 같은 스프링 목표로 수렴. | 구조를 채택 — 5장 부채꼴 지오메트리·시차·탭/CTA 동기화를 정확히 통제하려면 이 방식이 맞다. |
+| [reactivepixels/riffle](https://github.com/reactivepixels/riffle) · Swiper `cards` 효과 | 카드 스택이 드래그로 한 장씩 돌아가는 덱. | 「가운데 1장+좌우 2장이 모두 보이는 대칭」 조건과 달라 참고만. |
+
+**결론**: 외부 라이브러리/CDN을 넣지 않고, 위 coverflow 공식 + 연속 위치 `pos` 방식을 `app.js`·`styles.css` 안에 직접 구현(의존성 0, 네트워크 요청 0). 정적 단일 페이지에 외부 스크립트가 늘지 않아 오프라인·저전력에서도 동작이 같고, 기존 5개 탭·금색 막대·CTA 버튼과의 양방향 동기화를 한 곳(`sync()`)에서 유지한다.
+
+### 2. 구현 — 3D 카드 덱 (`FAN_POSE` · `fanPose(d)` · `initFan()`)
+- **원근**: `.fan { perspective: 780px; perspective-origin: 50% 45% }`. `.fan-card`는 `translateX(-50%) translate3d(x, y, z) rotateY(·) rotateZ(·) scale(·)` — 카드마다 `z-index`도 `|d|`로 JS가 계산(5000 가운데 → 4900 안쪽 → 4800 바깥). `preserve-3d`의 깊이 정렬에 기대지 않아 모바일 Safari에서도 순서가 같다.
+- **자세 표** (|d| = 0 가운데 / 1 안쪽 / 2 바깥쪽, cqw·deg):
+  - 0: x 0 · y -5.2 · z 0 · rotateY 0° · rotateZ 0° · scale 1.05
+  - 1: x ±11.2 · y 5.0 · z -9 · rotateY ±16° · rotateZ ±6.5° · scale 0.995
+  - 2: x ±22.8 · y 10.8 · z -20 · rotateY ±26° · rotateZ ±13° · scale 0.97
+  - 390px 실측: 가운데 188×264(101~289), 안쪽 중심 ±36px, 바깥 ±69.5px(32~358) — 5장 모두 보이며 좌우 대칭, 가로 넘침 0.
+- **넘어가는 모션**: 위치 `pos`가 `+1`(다음 카드)로 가면 맨 앞 카드가 옆으로 미끄러지며 `rotateY`로 돌아 뒤(z)로 빠지고, 오른쪽 안쪽 카드가 depth에서 앞으로 나오며 앞면을 향해(`rotateY` 16°→0°) 선다. 620ms `cubic-bezier(.22,1,.36,1)`(v25.2 그대로), 목표 슬롯이 가운데에 가까울수록 먼저 출발하는 0·55·110ms 시차. 두 장을 건너뛰는 탭 이동은 `620 + 150·(거리-1)`ms.
+- **뒤로 넘어가는 카드**: `|d|>2.24`에서 투명도 0으로 감춰, 상자 양끝을 넘어가는 순간(왼쪽 바깥 → 오른쪽 바깥)이 보이지 않는다. 뒤 카드일수록 검은 덮개(`.fan-shade`)가 진해지고(최대 0.34), 카드 이름표(`.fan-cap`)는 가운데 카드에서만 서서히 나타난다(`display:none` 대신 opacity).
+- **손가락 드래그**: 카드 폭의 약 0.8배(`0.36 × fanWidth`, 390에서 140px)를 끌면 한 장, 0.34(≈48px) 넘게 끌거나 속도 0.4px/ms 이상으로 튕기면 넘어가고, 아니면 제자리로 스냅(440ms). 한 장 이상은 고무줄 저항(최대 1.22장). 드래그 중에는 `pos`가 손끝을 따라 1:1로 연속 회전하고, 반 넘어가는 지점에서 탭·금색 막대·CTA 문구가 함께 바뀐다.
+- **탭·옆 카드**: 옆 카드(가려진 얇은 부분 포함)를 탭하면 가장 짧은 방향으로 불러오고, 가운데 카드를 탭하면 기존처럼 `startFunnel(key)`(150ms 누름 들림, 저전력 모드에서는 즉시). 위로 쓸어 스크롤했을 때는 탭으로 치지 않는다.
+- **자동 넘김**: 첫 넘김 0.9s 뒤, 이후 3.2s마다. 터치·드래그·탭·탭 클릭 후 **6s 정지** 뒤 바로 다음 카드로 재개(실측 6019ms). 홈을 떠나거나 화면 밖으로 나가면 쉰다.
+- **저전력 모드(`prefers-reduced-motion: reduce`)**: rAF 보간을 쓰므로 CSS 미디어쿼리와 무관하게 항상 움직인다. 시차 없이 300ms(스냅 240ms)로 짧게 — 실측 `cx 271→222→201→196→195`, 자동 넘김도 계속 돈다.
+
+### 3. 검증 (로컬 390×844 · 360×640, Playwright)
+- 가상 시계로 전환을 프레임 단위 재생: 탭 클릭 `relation→newyear` 중앙 x `252→230→209→195`, 카드별 `translate3d·rotateY·rotateZ` 보간 확인. 두 장 건너뛰기(0→3)에서도 뒤로 넘어가는 카드의 투명 페이드 확인.
+- 드래그: 천천히 60px 왼쪽 → 다음 카드(love), 30px → 제자리, 빠른 플릭 30~48px → 다음 카드, 200px 끌기 → 한 장만, 오른쪽 100px → 이전 카드(newyear). 놓은 뒤 6019ms 만에 자동 재개.
+- 옆 카드(궁합 sliver) 탭 → 애기 동자 앞으로 + 탭·막대(`translateX(256px)`)·CTA(`애기 동자에게 묻기`)·안내(`궁합 구성·가격 안내`) 동시 갱신. 가운데 카드 탭 → 상담 화면(`1 / 9 궁합 애기 동자`).
+- 첫 방문 딜 애니메이션(`fanDeal`)·저전력 모드·360px 모두 정상. 콘솔 에러 0 · 페이지 에러 0 · 실패 요청 0 · `scrollWidth == innerWidth`(390/360).
+- `assets/*.webp` 변경 없음.
+- 캐시: styles v=31 · app v=37 (content v=24 그대로). `preview/` 동일.
+
+---
+
 ## v26 (2026-12-18) — 5번째 선생 「월하 각시」(인간관계·구설운) · 도화 낭자 톤 스왑 · 홈 5장 대칭 부채꼴
 
 ### 1. 새 종목 · 새 선생 — 인간관계·구설운 「월하 각시」 (`relation`)

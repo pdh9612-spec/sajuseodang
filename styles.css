@@ -2382,3 +2382,36 @@ body{font-size:15px}
   .fan-tab i{font-size:9.5px}
   .fan-tab b{font-size:11px}
 }
+
+/* ============================================================
+   v26.1 (2026-12-18) — 홈 5장 카드 3D 덱 (perspective + depth)
+   · .fan에 perspective, 카드 자세(translate3d·rotateY·rotateZ·scale)는
+     app.js의 fanPose(d)가 매 프레임 직접 쓴다 (연속 위치 pos의 순수 함수).
+   · 스택 순서도 JS가 |d|로 계산해 z-index로 고정하므로 preserve-3d 정렬에
+     기대지 않는다(모바일 Safari에서도 동일).
+   ============================================================ */
+.fan{
+  perspective: 780px;
+  perspective-origin: 50% 45%;
+}
+.fan .fan-card{
+  transform-origin: 50% 50%;
+  transition: none !important;
+  will-change: transform, opacity;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+/* 카드가 가운데로 올라올 때의 들림은 3D 궤적(z·rotateY)이 맡는다 — 기존 fanLift 끔 */
+.fan .fan-card.is-active .fan-in{animation: none; filter: none}
+.fan .fan-card .fan-in{filter: none}
+/* 깊이 어둡게 — 뒤로 갈수록 진해지는 검은 덮개(JS가 opacity를 |d|로 쓴다) */
+.fan-shade{
+  position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:#07050A;opacity:0;
+}
+/* 이름표(.fan-cap) — 뒤 카드에서는 숨기지 않고 투명하게 두었다가 가운데로 오면 서서히 */
+.fan .fan-card .fan-cap{display:flex;opacity:0;transition:opacity .24s ease}
+.fan .fan-card.is-active .fan-cap{opacity:1;transition:opacity .42s cubic-bezier(.22,1,.36,1) .15s}
+/* 이름표 정렬은 활성 카드일 때 항상 가운데 — 넘어가는 순간 좌우 정렬로 튀지 않게 */
+.fan .fan-card .fan-cap,
+.fan .fan-card.is-active .fan-cap{align-items:center;text-align:center}

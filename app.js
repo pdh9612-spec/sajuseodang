@@ -480,6 +480,7 @@
       '<span class="fan-in">' +
       '<img class="fan-art" src="' + ex.hero + '" alt="" ' + (on ? 'fetchpriority="high"' : 'loading="lazy"') +
       ' style="object-position:' + (ex.heroPos || '50% 6%') + '">' +
+      '<span class="fan-shade" aria-hidden="true"></span>' +
       '<span class="fan-cap"><i>' + esc(FAN_TAG[key] || C.PRODUCTS[key].name) + '</i><b>' + esc(ex.name) + '</b></span>' +
       '</span></button>';
   }
@@ -503,8 +504,55 @@
       '</section>';
   }
 
-  /* 부채 펼침 · 손가락을 1:1로 따라 기울고, 놓으면 가까운 카드로 스냅
-     옆 카드를 탭하면 그 카드가 앞(가운데)으로 오고, 앞 카드를 다시 탭하면 그 선생의 상담으로 */
+  /* ============================================================
+     v26.1 (2026-12-18) — 홈 5장 카드를 3D 카드 덱으로
+     GitHub 조사(Swiper coverflow / viberdy CardCarousel3D / riffle)에서 고른 방식:
+     ① 연속 위치 pos 하나만 두고, 카드 자세는 부호 있는 거리 d의 순수 함수 (coverflow 공식)
+     ② CSS perspective + translate3d/rotateY/rotateZ — 뒤 카드는 실제로 뒤(z<0)에서
+        기울어져 기다리고, 가운데로 오는 카드가 앞으로 나오며 앞면을 향해 회전
+     ③ 손가락 1:1 드래그(고무줄 저항) + 속도 플릭 + 가까운 카드로 스냅 (rAF 직접 보간이라
+        iOS 저전력 모드 prefers-reduced-motion에서도 짧게(300ms·시차 없음) 항상 움직인다)
+     ④ 탭·금색 막대·CTA 문구·자동 넘김(3.2s·터치 후 6s 정지)과 양방향 동기화
+     ============================================================ */
+  var FAN_POSE = [
+    /* |d| = 0(가운데) / 1(안쪽) / 2(바깥쪽) — x·y·z는 cqw, 회전은 deg */
+    { x: 0,    y: -5.2, z: 0,   ry: 0,  rz: 0,   sc: 1.050 },
+    { x: 11.2, y: 5.0,  z: -9,  ry: 16, rz: 6.5, sc: 0.995 },
+    { x: 22.8, y: 10.8, z: -20, ry: 26, rz: 13,  sc: 0.970 }
+  ];
+  function fanWrapD(v) { return ((v + 2.5) % 5 + 5) % 5 - 2.5; }
+  function fanPose(d) {
+    var a = Math.abs(d); if (a > 2) a = 2;
+    var s = d < 0 ? -1 : 1;
+    var i0 = a < 1 ? 0 : 1, t = a < 1 ? a : a - 1;
+    var p0 = FAN_POSE[i0], p1 = FAN_POSE[i0 + 1];
+    function L(k) { return p0[k] + (p1[k] - p0[k]) * t; }
+    return {
+      x: s * L('x'), y: L('y'), z: L('z'),
+      ry: s * L('ry'), rz: s * L('rz'), sc: L('sc')
+    };
+  }
+  /* cubic-bezier(.22, 1, .36, 1) — v25.2 Muse 튜닝 이징 그대로 */
+  var fanEase = (function () {
+    var x1 = .22, y1 = 1, x2 = .36, y2 = 1;
+    var cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+    var cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+    function sx(t) { return ((ax * t + bx) * t + cx) * t; }
+    function sy(t) { return ((ay * t + by) * t + cy) * t; }
+    function dsx(t) { return (3 * ax * t + 2 * bx) * t + cx; }
+    return function (x) {
+      if (x <= 0) return 0; if (x >= 1) return 1;
+      var t = x;
+      for (var i = 0; i < 5; i++) {
+        var e = sx(t) - x; if (Math.abs(e) < 1e-4) break;
+        var dd = dsx(t); if (Math.abs(dd) < 1e-6) break;
+        t -= e / dd;
+      }
+      return sy(t);
+    };
+  })();
+
+  /* 부채 펼침(3D) · 손가락 1:1 드래그 + 플릭 스냅 · 옆 카드 탭 → 앞으로 · 앞 카드 탭 → 상담 시작 */
   function initFan() {
     var fan = $('#home-fan');
     if (!fan) return;
@@ -518,7 +566,37 @@
     if (reduce || seen) fan.classList.add('is-dealt');
     else setTimeout(function () { fan.classList.add('is-dealt'); }, 700);
 
+    var N = FAN_KEYS.length;
+    var pos = FAN_ACTIVE;          /* 연속 위치 — 정수면 한 장이 정확히 앞 */
+    var raf = 0, anim = null;
+
     function idxOf(key) { return FAN_KEYS.indexOf(key); }
+    function paint(posOrFn, dir) {
+      var fn = typeof posOrFn === 'function' ? posOrFn : null;
+      for (var i = 0; i < N; i++) {
+        var c = cards[i];
+        var p = fn ? fn(i) : posOrFn;
+        var d = fanWrapD(i - p), a = Math.abs(d);
+        var ps = fanPose(d);
+        c.style.transform = 'translateX(-50%) translate3d(' + ps.x.toFixed(2) + 'cqw,' + ps.y.toFixed(2) + 'cqw,' + ps.z.toFixed(2) + 'cqw)' +
+          ' rotateY(' + ps.ry.toFixed(2) + 'deg) rotateZ(' + ps.rz.toFixed(2) + 'deg) scale(' + ps.sc.toFixed(4) + ')';
+        /* 뒤로 넘어가는 카드(|d|>2.24)는 감춰서 5장 상자 양끝을 넘어가는 순간을 보이지 않게 */
+        var op = a > 2.24 ? Math.max(0, (2.44 - a) / 0.2) : 1;
+        c.style.opacity = op < 0.999 ? op.toFixed(3) : '';
+        /* 앞으로 오는 쪽에 아주 작은 우선순위를 줘서 가운데서 겹치는 순간을 자연스럽게 */
+        var tie = (dir && d !== 0 && (d > 0) === (dir > 0)) ? 0.02 : 0;
+        c.style.zIndex = String(Math.round((50 - a + tie) * 100));
+        var sh = c._shade || (c._shade = c.querySelector('.fan-shade'));
+        if (sh) sh.style.opacity = Math.min(.7, a * 0.17).toFixed(3);
+      }
+    }
+    function norm(n) { return ((n % N) + N) % N; }
+    function setCur(n) {
+      n = norm(n);
+      if (n === FAN_ACTIVE) return;
+      FAN_ACTIVE = n;
+      sync();
+    }
     function sync() {
       cards.forEach(function (c) {
         var slot = fanSlot(idxOf(c.getAttribute('data-lp')), FAN_ACTIVE);
@@ -563,12 +641,6 @@
       span.classList.add('is-out');
       span._sw = setTimeout(function () { span.textContent = text; span.classList.remove('is-out'); }, 140);
     }
-    function setActive(key) {
-      var i = idxOf(key);
-      if (i < 0 || i === FAN_ACTIVE) return;
-      FAN_ACTIVE = i;
-      sync();
-    }
 
     /* v25 — 다음 선생 카드로 자동 스와이프. 손대면 잠시 멈췄다가 다시 돌고, 홈을 떠나면 타이머를 끈다.
        v25.1 — prefers-reduced-motion(아이폰 저전력 모드에서 Safari가 true로 보고)에서도 자동 스와이프는 항상 돈다.
@@ -586,16 +658,6 @@
       } catch (err) { }
     }
     function stopAuto() { if (FAN_AUTO) { clearInterval(FAN_AUTO); FAN_AUTO = null; } }
-    function stepAuto() {
-      if (!document.body.contains(fan)) { stopAuto(); return; }
-      if (document.hidden) return;
-      if (!fanVisible) return;
-      var vw = fan.closest('.view');
-      if (vw && !vw.classList.contains('is-active')) return;
-      if (fan.classList.contains('is-dragging') || fan.classList.contains('is-press')) return;
-      FAN_ACTIVE = (FAN_ACTIVE + 1) % FAN_KEYS.length;
-      sync();
-    }
     function startAuto(delay) {
       if (FAN_AUTO_RESUME) clearTimeout(FAN_AUTO_RESUME);
       FAN_AUTO_RESUME = setTimeout(function () {
@@ -605,21 +667,88 @@
       }, delay == null ? AUTO_FIRST_MS : delay);
     }
     function pauseAuto() { stopAuto(); startAuto(AUTO_PAUSE_MS); }
+    function stepAuto() {
+      if (!document.body.contains(fan)) { stopAuto(); return; }
+      if (document.hidden) return;
+      if (!fanVisible) return;
+      var vw = fan.closest('.view');
+      if (vw && !vw.classList.contains('is-active')) return;
+      if (fan.classList.contains('is-dragging') || fan.classList.contains('is-press')) return;
+      if (anim || drag) return;
+      if (Math.abs(pos - Math.round(pos)) > 0.001) return;
+      setCur(FAN_ACTIVE + 1);
+      animateTo(pos + 1, {});
+    }
 
-    var drag = null, suppressAt = 0, STEP_PX = 40, lastDown = null;
-    function applyDrag(dx) {
-      var tilt = Math.max(-6, Math.min(6, dx * 0.045));
-      fan.style.setProperty('--gx', dx + 'px');
-      fan.style.setProperty('--gr', tilt.toFixed(2) + 'deg');
+    function stopAnim() {
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      anim = null;
     }
-    function clearDrag() {
-      fan.style.removeProperty('--gx');
-      fan.style.removeProperty('--gr');
+    /* pos를 target까지 rAF로 보간. 카드별로 '목표 슬롯이 가운데에 가까울수록 먼저 출발'하는
+       0·55·110ms 시차(v25.2와 같은 결)를 준다. reduce에서는 시차 없이 300ms. */
+    function animateTo(target, opts) {
+      opts = opts || {};
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      var from = pos, dist = Math.abs(target - from);
+      if (dist < 0.0008) {
+        pos = target; anim = null;
+        paint(pos, 0);
+        finishAnim(target);
+        return;
+      }
+      var dur = opts.dur != null ? opts.dur : Math.min(980, 620 + Math.max(0, dist - 1) * 150);
+      if (reduce) dur = opts.rdur != null ? opts.rdur : 300;
+      var delays = [0, 0, 0, 0, 0];
+      if (!reduce && dist <= 1.01) {
+        for (var i = 0; i < N; i++) delays[i] = Math.min(2, Math.abs(fanWrapD(i - target))) * 55;
+      }
+      anim = { from: from, to: target, t0: performance.now(), dur: dur, dir: target > from ? 1 : -1, delays: delays };
+      var a = anim;
+      function frame(now) {
+        if (!document.body.contains(fan)) { raf = 0; anim = null; return; }
+        var el = now - a.t0, done = true, lead = a.from;
+        for (var i = 0; i < N; i++) { if (el - a.delays[i] < a.dur) { done = false; break; } }
+        var tl = el / a.dur; if (tl > 1) tl = 1; if (tl < 0) tl = 0;
+        lead = a.from + (a.to - a.from) * fanEase(tl);
+        pos = lead;
+        paint(function (i) {
+          var t = (el - a.delays[i]) / a.dur;
+          if (t < 0) t = 0; else if (t > 1) t = 1;
+          return a.from + (a.to - a.from) * fanEase(t);
+        }, a.dir);
+        if (!done) { raf = requestAnimationFrame(frame); }
+        else {
+          raf = 0; anim = null; pos = a.to;
+          finishAnim(a.to);
+        }
+      }
+      raf = requestAnimationFrame(frame);
     }
+    function finishAnim(target) {
+      var n = norm(target);
+      if (n !== FAN_ACTIVE) { FAN_ACTIVE = n; sync(); }
+      pos = n;
+      paint(pos, 0);
+    }
+    /* 탭·옆 카드에서 고른 카드로 — 지금 위치에서 가장 짧은 방향으로 부채를 돌린다 */
+    function goTo(i) {
+      if (raf) stopAnim();
+      i = norm(i);
+      var base = Math.round(pos);
+      var d = norm(i - norm(base));
+      if (d > N / 2) d -= N;          /* 0~2는 그 방향, 3~4는 반대로 돌린다 */
+      setCur(i);
+      animateTo(base + d, {});
+    }
+
+    var drag = null, suppressAt = 0, lastDown = null, downActive = FAN_ACTIVE;
+    function fanW() { return fan.clientWidth || 390; }
     fan.addEventListener('pointerdown', function (e) {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       pauseAuto();
-      drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, axis: null, moved: false, t: performance.now(), samples: [] };
+      if (anim) stopAnim();
+      downActive = FAN_ACTIVE;   /* 누른 순간의 앞 카드 — 애니메이션 중 탭이 상담으로 튀지 않게 */
+      drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, axis: null, moved: false, t: performance.now(), samples: [], base: pos };
       lastDown = { x: e.clientX, y: e.clientY, t: performance.now() };
     });
     fan.addEventListener('pointermove', function (e) {
@@ -630,6 +759,7 @@
           drag.axis = 'x';
           try { fan.setPointerCapture(e.pointerId); } catch (err) { }
           fan.classList.add('is-dragging');
+          drag.base = pos;
         } else if (Math.abs(dy) > 8) { drag.axis = 'y'; return; }
         else return;
       }
@@ -639,7 +769,15 @@
       drag.x = e.clientX;
       drag.samples.push({ x: e.clientX, t: performance.now() });
       if (drag.samples.length > 6) drag.samples.shift();
-      applyDrag(dx);
+      var raw = -dx / (fanW() * 0.36);     /* 왼쪽으로 밀면 다음 카드(pos +) — 카드 폭의 약 0.8배를 끌면 한 장 */
+      if (Math.abs(raw) > 1) {              /* 한 장 넘어는 고무줄 저항 */
+        var sg = raw < 0 ? -1 : 1, over = Math.abs(raw) - 1;
+        raw = sg * (1 + 0.22 * (1 - Math.exp(-over * 2)));
+      }
+      pos = drag.base + raw;
+      var near = norm(Math.round(pos));
+      if (near !== FAN_ACTIVE) setCur(near);
+      paint(pos, 0);
     });
     function endDrag(e) {
       if (!drag || (e && e.pointerId !== drag.id)) return;
@@ -650,16 +788,28 @@
         v = (b.x - a.x) / Math.max(1, b.t - a.t);
       }
       fan.classList.remove('is-dragging');
-      clearDrag();
       if (d.axis === 'x' && d.moved) {
         suppressAt = performance.now();
-        /* v25.2 — 손을 놓으면 짧은 이징(380ms)으로 가까운 슬롯에 스냅 */
-        fan.classList.add('is-snap');
-        setTimeout(function () { fan.classList.remove('is-snap'); }, 460);
-        var step = 0;
-        if (Math.abs(dx) >= STEP_PX) step = dx < 0 ? 1 : -1;
-        else if (Math.abs(v) > 0.45) step = v < 0 ? 1 : -1;
-        if (step) { FAN_ACTIVE = (FAN_ACTIVE + step + FAN_KEYS.length) % FAN_KEYS.length; sync(); }
+        pauseAuto();
+        var baseInt = Math.round(d.base);
+        var delta = pos - d.base;
+        var dir = 0;
+        if (Math.abs(v) > 0.4) dir = v < 0 ? 1 : -1;    /* 왼쪽 플릭 = 다음 카드 */
+        if (dir && delta * dir < -0.25) dir = 0;        /* 도중에 반대로 끌었으면 손 위치를 따른다 */
+        var target;
+        if (dir) target = baseInt + dir;
+        else if (Math.abs(delta) >= 0.34) target = baseInt + (delta > 0 ? 1 : -1);
+        else target = baseInt;
+        target = Math.max(baseInt - 1, Math.min(baseInt + 1, target));
+        setCur(target);
+        animateTo(target, { dur: 440, rdur: 240 });
+      } else {
+        pauseAuto();
+        if (d.axis === 'y') suppressAt = performance.now();   /* 세로로 쓸어 스크롤한 뒤엔 탭으로 치지 않는다 */
+        /* 애니메이션 도중에 잡았거나 세로 스크롤이었으면 멈춘 자리에서 가까운 카드로 */
+        var near = Math.round(pos);
+        if (Math.abs(pos - near) > 0.001) { setCur(near); animateTo(near, { dur: 300, rdur: 180 }); }
+        else if (norm(near) !== FAN_ACTIVE) setCur(near);
       }
     }
     fan.addEventListener('pointerup', endDrag);
@@ -678,7 +828,8 @@
       if (!c) return;
       e.preventDefault(); e.stopPropagation();
       var key = c.getAttribute('data-lp');
-      if (+c.getAttribute('data-slot') !== 2) { setActive(key); return; }
+      var ref = (e.detail && lastDown && performance.now() - lastDown.t < 900) ? downActive : FAN_ACTIVE;
+      if (idxOf(key) !== ref) { goTo(idxOf(key)); return; }
       function go() {
         c.classList.remove('is-press');
         STATE.lpKey = key;
@@ -694,10 +845,11 @@
       if (!t) return;
       e.preventDefault(); e.stopPropagation();
       pauseAuto();
-      setActive(t.getAttribute('data-fan-pick'));
+      goTo(idxOf(t.getAttribute('data-fan-pick')));
     });
-    /* v25.2 — 첫 렌더에서도 활성 탭 막대 위치를 잡아 둔다 */
+    /* 첫 렌더 — 카드 자세를 잡고 활성 탭 막대 위치를 계산한 뒤 자동 넘김 시작 */
     sync();
+    paint(pos, 0);
     startAuto(AUTO_FIRST_MS);
   }
   /* 결과지 상단 프로필 — 이 리포트를 쓴 선생 */
