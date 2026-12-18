@@ -1616,28 +1616,21 @@
   }
 
   function resultCard(c) {
-    var ex = c.tone, cl = C.util.cardLine(c);
-    var kw = C.util.keyTags(c);
-    var art = ex.hero || c.prod.motif;
-    var hourTxt = c.sj.pillars[3].s === null ? '' : hourLabel(STATE.hour).split(' ')[0];
+    var cl = C.util.cardLine(c);
     var f = cl.fun;
-    /* v23 — 한 장의 실물 사주 카드. 한지 바탕·먹 글씨·인주 낙관.
-       버튼·가격·진행 막대는 카드 밖으로 뺀다 */
+    var sn = snackOf(c);
+    var canSnack = !isOpen(c, 'full') && !isOpen(c, 'intro') && !isOpen(c, 'snack');
+    /* v24 — 결과 첫 화면 카드는 '카드 저장'과 같은 한 장(1080×1920)을 9:16 비율 그대로 통째로 보여 준다.
+       그림은 drawCardPreview가 #res-card-preview에도 채운다. 점수·버튼·990원 유도는 카드 아래에 둔다.
+       v24 — 990원 '한 장 더 보기'를 카드 바로 아래에 두어 첫 화면의 메인 진입 CTA로 되살린다 */
     return '<section class="res-card" id="res-card" aria-label="내 사주 카드">' +
-      '<div class="rc-paper">' +
-      '<div class="rc-head"><span class="rc-brand">四柱書堂</span>' +
-      '<span class="rc-prod"><span>' + esc(FAN_TAG[c.menu] || c.prod.name) + '</span><u>' + esc(ex.name) + '</u></span></div>' +
-      '<div class="rc-art"><img src="' + art + '" alt="" style="object-position:' + (ex.heroPos || '50% 6%') + '"></div>' +
-      '<h1 class="rc-h">' + esc(cl.title) + '</h1>' +
-      '<p class="rc-punch">' + esc(cl.punch) + '</p>' +
-      '<p class="rc-kw">' + kw.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('<i>/</i>') + '</p>' +
-      '<div class="rc-foot">' +
-      '<span class="rc-who"><b>' + esc(c.name) + '</b>' +
-      '<em>' + dateStr(c.sj.solar.y, c.sj.solar.m, c.sj.solar.d) + ' ' + (STATE.cal === 'solar' ? '양력' : '음력') +
-      (hourTxt ? ' ' + esc(hourTxt) : '') + ' · ' + (c.gender === 'm' ? '남' : '여') + '</em></span>' +
-      '<span class="rc-seal">' + esc(ex.seal || '書') + '</span>' +
-      '</div></div></section>' +
+      '<div class="rc-sheet"><img id="res-card-preview" alt="내 사주 카드"></div>' +
       '<div class="rc-under">' +
+      (canSnack
+        ? '<div class="rc-next" id="rc-next-990">' +
+        '<button type="button" class="cta cta-main rc-next-btn" data-snack><b>' + won(CONFIG.PRICING.snack.price) + '</b> 내고 한 장 더 보기</button>' +
+        '<p class="rc-next-note">' + pad2(sn.no) + '장 「' + esc(sn.kicker) + '」가 열립니다 · 낸 돈은 전체에서 차감</p></div>'
+        : '') +
       '<p class="rc-funline"><span>' + esc(f.label) + '</span><b>' + f.value + '<i>/100</i></b><em>' + esc(f.cap) + '</em></p>' +
       '<div class="rc-links">' +
       '<button type="button" class="rc-link" data-card-share>자랑하기</button>' +
@@ -1645,7 +1638,7 @@
       '<button type="button" class="rc-link" data-card>카드 저장</button>' +
       '</div>' +
       '<button type="button" class="rc-free" data-rc-free>아래로 읽어 보세요 ↓</button>' +
-      '</div>';
+      '</div></section>';
   }
 
   /* ---------- 05장부터: 입문 · 차감 업셀 ---------- */
@@ -1759,12 +1752,18 @@
     var paid = creditOf(c);
     var h = '<div class="sec unlock-sec" id="unlock-zone">' +
       '<div class="unlock-card">' +
-      '<p class="unlock-k">여기서부터는 990원</p>' +
+      '<p class="unlock-k">' + (snack ? '남은 장은 한 번에' : '여기서부터는 990원') + '</p>' +
       '<p class="unlock-lead">' + (paid > 0 ? won(paid) + ' 낸 만큼은 전부 빼 드립니다.' : '한 장 ' + won(CONFIG.PRICING.snack.price) + '으로 더 보거나, 남은 ' + rest + '장을 한 번에. 먼저 낸 돈은 전액 빼 드립니다.') + '</p>' +
       '<div class="unlock-rows">';
-    h += '<button type="button" class="unlock-row is-main" data-unlock>' +
+    /* v24 — 아직 아무것도 안 산 상태에서는 990원 한 장이 맨 먼저(메인)다. 990 → 전체 → 직답 순 */
+    if (!snack && !intro) {
+      var sn = snackOf(c);
+      h += '<button type="button" class="unlock-row is-main" data-snack>' +
+        '<span class="ur-k">한 장</span><span class="ur-t">' + pad2(sn.no) + '장 「' + esc(sn.kicker) + '」 먼저 보기</span><b>' + won(CONFIG.PRICING.snack.price) + '</b></button>';
+    }
+    h += '<button type="button" class="unlock-row' + ((snack || intro) ? ' is-main' : '') + '" data-unlock>' +
       '<span class="ur-k">전체</span><span class="ur-t">남은 ' + rest + '장 전부</span><b>' + won(fullPriceOf(c)) + '</b></button>';
-    /* v19 — 한 장·직답은 본문 중간(02·04장 끝)에서 이미 한 번 제안한다. 여기서는 전체와 직답만 남긴다 */
+    /* v19 — 한 장·직답은 본문 중간(02·04장 끝)과 첫 화면 카드 아래에서 이미 제안한다. 여기서는 990 · 전체 · 직답 */
     if (!intro) {
       h += '<button type="button" class="unlock-row" data-intro>' +
         '<span class="ur-k">직답</span><span class="ur-t">' + pad2(introNo(c)) + '장 한 장 + 내 질문 1줄 직답</span><b>' + won(introPriceOf(c)) + '</b></button>';
@@ -2028,14 +2027,15 @@
       '<em>' + won(price) + ' 결제 시 열림</em></span>';
   }
 
-  /* 미리 그린 부적 이미지 — 잠금이면 흐림 + 작은 자물쇠 표시 */
+  /* 미리 그린 부적 이미지 — 잠금이면 블러 + 가운데 잠금 안내 + 封 도장 */
   function talImg(a, on) {
-    /* v23 — 9:16 원본을 자르거나 흐리지 않는다. 잠김은 모서리 인주 도장 封 하나 */
+    /* v24 — 9:16 원본 그대로(확대 없이). 잠김은 블러 + 자물쇠 안내 + 封 도장, 열리면 선명하게 */
     return '<div class="tal-frame' + (on ? ' is-open' : ' is-locked') + '">' +
       '<img class="tal-img bj-img" src="' + esc(a.img) + '" alt="' + esc(a.ko + ' 붓글씨 부적') + '" loading="lazy" decoding="async">' +
       '<span class="bj-ph" aria-hidden="true"><span class="bj-ph-han">' + esc(a.main || '') + '</span>' +
       '<span class="bj-ph-nm">' + esc(a.ko) + '</span><span class="bj-ph-now">그리는 중</span></span>' +
-      (on ? '<span class="bj-open-mark">열림</span>' : '<span class="bj-seal" aria-label="잠김">封</span>') +
+      (on ? '<span class="bj-open-mark">열림</span>'
+        : lockBadgeHtml(CONFIG.PRICING.talisman.price) + '<span class="bj-seal" aria-label="잠김">封</span>') +
       '</div>';
   }
 
@@ -2403,7 +2403,11 @@
       cardImage(c, function (img) {
         try {
           drawCard(canvas, cardDataFor(c), img);
-          preview.src = canvas.toDataURL('image/png');
+          var cardUrl = canvas.toDataURL('image/png');
+          preview.src = cardUrl;
+          /* v24 — 결과 첫 화면 카드도 같은 한 장을 그대로 쓴다 */
+          var resImg = $('#res-card-preview');
+          if (resImg) { resImg.src = cardUrl; resImg.classList.add('is-ready'); }
           if (!silent) toast('카드를 만들었습니다. 길게 눌러 저장하거나 아래 버튼을 누르십시오.');
         } catch (e) { if (!silent) toast('카드를 만들지 못했습니다'); }
       });
@@ -2648,11 +2652,13 @@
   /* 부적 그림 — 이미지가 아직 없으면 한지 바탕에 이름을 세로로 쓴 대체 그림을 보여 준다 */
   function bjArt(t, on, opt) {
     var mini = opt === 'mini';
-    /* v23 — 9:16 원본을 가리거나 흐리지 않는다. 잠김은 모서리 인주 도장 封 하나 */
+    /* v24 — 잠김이면 블러 + 잠금 표시(목록 카드는 작은 자물쇠, 상세는 안내) + 封 도장.
+       열리면 도장·자물쇠가 사라지고 선명하게 보인다 */
     return '<img class="tal-img bj-img" src="' + esc(t.img) + '" alt="' + esc(t.ko + ' 부적') + '" loading="lazy" decoding="async">' +
       '<span class="bj-ph" aria-hidden="true"><span class="bj-ph-han">' + esc(t.hanja) + '</span>' +
       '<span class="bj-ph-nm">' + esc(t.ko) + '</span><span class="bj-ph-now">그리는 중</span></span>' +
-      (on ? (mini ? '' : '<span class="bj-open-mark">열림</span>') : '<span class="bj-seal" aria-label="잠김">封</span>');
+      (on ? (mini ? '' : '<span class="bj-open-mark">열림</span>')
+        : lockBadgeHtml(bjPr().one, mini) + '<span class="bj-seal" aria-label="잠김">封</span>');
   }
 
   function bjCard(id) {
@@ -3326,6 +3332,13 @@
     renderChat();
     navigate('chat');
   }
+
+  /* v24 — 잠긴 부적은 길게 눌러 저장·끌어내기만 막는다(열린 부적·결과 카드 저장은 그대로) */
+  document.addEventListener('contextmenu', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('.bj-card:not(.is-open), .bj-art-big:not(.is-open), .tal-frame.is-locked')) e.preventDefault();
+  });
 
   function bind() {
     /* 부적 이미지가 아직 없으면 대체 한지 그림(.bj-ph)이 드러나게 한다 */

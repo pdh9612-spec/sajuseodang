@@ -2157,3 +2157,52 @@ body{font-size:15px}
 /* v23 보정 4 — 카드 안 키워드 빗금을 가늘게 */
 .rc-kw i{font-weight:400;font-size:16px;line-height:1;vertical-align:-1px;margin:0 5px;color:#B08F55}
 .rc-kw i{background:none;width:auto;height:24px;border-radius:0;display:inline-flex;align-items:center;justify-content:center}
+
+/* ============================================================
+   v24 (2026-12-18) — 결과지 카드 한 장 · 990원 유도 복원 ·
+   부적 잠금(블러+자물쇠+封) 복원 · 썸네일 9:16 비율
+   ============================================================ */
+/* 1) 결과 첫 화면 = '카드 저장'과 완전히 같은 한 장(1080×1920)을 9:16 그대로 */
+.rc-sheet{
+  position:relative;width:min(100%,320px);aspect-ratio:9/16;margin:0 auto;
+  border-radius:3px;overflow:hidden;background:#EFE6D0;
+  box-shadow:0 24px 46px rgba(0,0,0,.62),0 0 0 1px rgba(244,227,190,.18);
+}
+.rc-sheet img{display:block;width:100%;height:100%;object-fit:contain;background:#EFE6D0;opacity:0;transition:opacity .25s}
+.rc-sheet img.is-ready{opacity:1}
+.rc-under{text-align:center;margin:0 0 24px}
+
+/* 2) 카드 바로 아래 990원 '한 장 더 보기' — 첫 화면의 메인 진입 CTA */
+.rc-next{width:min(100%,320px);margin:14px auto 0;text-align:center}
+.rc-next-btn{display:block;width:100%;margin:0;padding:15px 12px;font-size:16px;font-weight:800;letter-spacing:-.02em}
+.rc-next-btn b{font-family:var(--serif);font-size:19px;letter-spacing:-.03em;margin-right:2px}
+.rc-next-note{margin:7px 0 0;font-size:11.5px;line-height:1.5;color:#9A8C79;letter-spacing:-.01em;word-break:keep-all}
+
+/* 3) 부적 잠금 복원 — 9:16 원본 크기 그대로(확대 없이) 블러 + 가운데 잠금 안내 + 封 도장 */
+.tal-frame.is-locked .tal-img,
+.bj-art-big:not(.is-open) .bj-img{filter:blur(16px) saturate(.92) brightness(.86);transform:none}
+.bj-card:not(.is-open) .bj-img{filter:blur(7px) saturate(.9) brightness(.86);transform:none}
+.tal-frame.is-locked::after,
+.bj-art-big:not(.is-open)::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:rgba(12,10,14,.16)}
+.tal-frame.is-locked .bj-img,
+.bj-art-big:not(.is-open) .bj-img,
+.bj-card:not(.is-open) .bj-img{-webkit-user-drag:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;pointer-events:none}
+.tal-frame .bj-ph,.bj-art-big .bj-ph,.bj-art .bj-ph{pointer-events:none}
+/* 큰 그림의 잠금 안내를 조금 더 또렷하게 (블러 위에서도 읽히게) */
+.tal-frame .lock-tag,.bj-art-big .lock-tag{background:rgba(16,12,18,.66);border-color:rgba(240,224,190,.34);box-shadow:0 4px 16px rgba(0,0,0,.4)}
+.bj-card .lock-tag.is-mini{background:rgba(16,12,18,.62);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+
+/* 4) 홈 '서당 구경하기' 부적소 배너 — 겹친 부적 세 장을 9:16 비율 그대로(안 잘리게) */
+.bj-banner-art{flex:0 0 98px;height:88px}
+.bj-banner-one{
+  top:4px;left:calc(var(--i) * 20px);width:44px;height:78px;border-radius:2px;
+  box-shadow:0 5px 12px rgba(0,0,0,.55),0 0 0 1px rgba(244,227,190,.26);
+}
+.bj-banner-one .bj-img{width:100%;height:100%;object-fit:contain;background:#E9BC2C}
+@media (max-width:370px){
+  .bj-banner-art{flex-basis:84px;height:80px}
+  .bj-banner-one{width:39px;height:69px;left:calc(var(--i) * 17px)}
+  .bj-banner-txt u em{white-space:normal;font-size:10.5px}
+}
+/* '고민 3장 묶음' 작은 썸네일도 9:16 그대로 */
+.bj3-thumbs img{width:27px;height:48px;object-fit:contain;background:#E9BC2C}
