@@ -22,6 +22,7 @@
         love:    { was: 29900, price: 4900, chapters: 10 },
         match:   { was: 29900, price: 4900, chapters: 10 },
         newyear: { was: 29900, price: 4900, chapters: 12 },
+        relation: { was: 29900, price: 4900, chapters: 12 },
         reunion: { was: 29900, price: 4900, chapters: 12 },
         destiny: { was: 29900, price: 4900, chapters: 10 }
       },
@@ -412,7 +413,7 @@
     if (h.indexOf('#share=') === 0) return { v: 'share' };
     if (inviteParam()) return { v: 'invite' };
     if (h === '#/invite') return { v: 'invite' };
-    var m = h.match(/^#\/(wealth|reunion|destiny|love|newyear|match)$/);
+    var m = h.match(/^#\/(wealth|reunion|destiny|love|newyear|match|relation)$/);
     if (m) return { v: 'lp', k: m[1] };
     if (h === '#/daily') return { v: 'daily' };
     if (h === '#/mine') return { v: 'mine' };
@@ -440,16 +441,17 @@
       '<span class="ex-body"><b>' + esc(ex.name) + '</b><em>' + esc(ex.title) + '</em>' +
       '<i>' + esc(ex.field) + '</i><u>' + esc(p.name) + '</u></span></button>';
   }
-  /* 홈 첫 화면 — 선생 네 명을 타로 카드처럼 부채꼴로 펼친다 (v12.2)
-     슬롯 0 왼쪽 끝(−12°) · 1 안쪽 왼쪽(−4°) · 2 앞(활성, +4°) · 3 오른쪽 끝(+12°) */
-  var FAN_KEYS = ['wealth', 'love', 'match', 'newyear'];
-  var FAN_TAG = { wealth: '재물운', love: '연애운', match: '궁합', newyear: '신년운세' };
+  /* 홈 첫 화면 — 선생 다섯 명을 타로 카드처럼 부채꼴로 펼친다 (v12.2 · v26 5장 대칭)
+     슬롯 0 왼쪽 바깥(−17°) · 1 왼쪽 안쪽(−8.5°) · 2 가운데(활성) · 3 오른쪽 안쪽(+8.5°) · 4 오른쪽 바깥(+17°) */
+  var FAN_KEYS = ['wealth', 'love', 'relation', 'match', 'newyear'];
+  var FAN_TAG = { wealth: '재물운', love: '연애운', relation: '인간관계', match: '궁합', newyear: '신년운세' };
   var FAN_ACTIVE = 0;
   var FAN_AUTO = null, FAN_AUTO_RESUME = null;
   /* 선택한 선생에 맞춰 CTA 문구가 바뀐다 */
   var FAN_BTN = {
     wealth: '산군 선생께 묻기',
     love: '도화 낭자에게 묻기',
+    relation: '월하 각시에게 묻기',
     match: '애기 동자에게 묻기',
     newyear: '청운 도령에게 묻기'
   };
@@ -465,7 +467,8 @@
       (tail ? '<span>' + esc(tail) + '</span>' : '') + '</p>';
   }
 
-  function fanSlot(idx, active) { return ((idx - active) % 4 + 4 + 2) % 4; }
+  /* v26 — 5장 대칭: 가운데(슬롯 2)가 활성, 좌우에 두 장씩 (0·1 / 3·4) */
+  function fanSlot(idx, active) { var n = FAN_KEYS.length, mid = (n - 1) / 2; return ((idx - active) % n + n + mid) % n; }
 
   function fanCard(key, idx) {
     var ex = C.expertFor(key);
@@ -489,7 +492,7 @@
         ' aria-selected="' + (i === FAN_ACTIVE ? 'true' : 'false') + '">' +
         '<i>' + esc(FAN_TAG[k]) + '</i><b>' + esc(ex.name) + '</b></button>';
     }).join('');
-    return '<section class="fan-wrap" aria-label="네 선생">' +
+    return '<section class="fan-wrap" aria-label="다섯 선생">' +
       homeHookHtml() +
       '<div class="fan" id="home-fan">' + FAN_KEYS.map(function (k, i) { return fanCard(k, i); }).join('') + '</div>' +
       '<div class="fan-tabs" role="tablist" aria-label="선생 선택"><span class="fan-tab-ind" aria-hidden="true"></span>' + tabs + '</div>' +
@@ -656,7 +659,7 @@
         var step = 0;
         if (Math.abs(dx) >= STEP_PX) step = dx < 0 ? 1 : -1;
         else if (Math.abs(v) > 0.45) step = v < 0 ? 1 : -1;
-        if (step) { FAN_ACTIVE = (FAN_ACTIVE + step + 4) % 4; sync(); }
+        if (step) { FAN_ACTIVE = (FAN_ACTIVE + step + FAN_KEYS.length) % FAN_KEYS.length; sync(); }
       }
     }
     fan.addEventListener('pointerup', endDrag);
@@ -1762,7 +1765,8 @@
   /* 캐릭터별 구매 유도 한 마디 — 무료장 끝 버튼 위에 붙는다 */
   var PITCH = {
     wealth: { s: '그 구멍이 어딘지, 한 장으로 짚어 드리리다.', i: '올해 그 결정, 돈이 되는지 직접 물어보시오.', f: '돈 들어오는 달과 막아야 할 달까지, 끝까지 보시오.' },
-    love: { s: '그 사람도 같은 마음인지, 한 장으로 확인해요.', i: '궁금한 거 하나만 골라요. 바로 답해 드릴게요.', f: '언제, 어떻게 다가가야 하는지까지 다 알려 드릴게요.' },
+    love: { s: '그 사람 마음, 한 장으로 들여다볼까요?', i: '궁금한 거 하나만 골라요. 아주 솔직하게 답해 줄게요.', f: '언제, 어떻게 다가가야 하는지까지 다 알려 줄게요.' },
+    relation: { s: '누가 내 편인지, 한 장으로 비춰 드릴게요.', i: '궁금한 것 하나만 적어 주세요. 다정하게 짚어 드릴게요.', f: '누가 득이 되고 어느 달에 말을 아껴야 하는지, 끝까지 볼게요.' },
     match: { s: '그래서 계속 만나도 되는지, 한 장으로 봐줄게.', i: '궁금한 거 하나만 물어봐. 바로 말해줄게.', f: '둘의 1년치 다 봐줄게. 싸우는 달까지.' },
     newyear: { s: '몇 월에 움직여야 하는지, 한 장으로 봐요.', i: '올해 결정 하나, 직접 물어봐요.', f: '열두 달 흐름을 달마다 짚어 드릴게요.' },
     reunion: { s: '그 사람 속마음, 한 장으로 집어 드리겠습니다.', i: '물어보실 것 하나만 적으십시오.', f: '문이 열리는 달까지 전부 짚겠습니다.' },
@@ -2149,7 +2153,27 @@
       };
     }
 
-    /* ④ 신년운세 — 2027 삼재나 큰 변동이면 삼재소멸부, 말이 앞서는 해면 구설방지부 */
+    /* ④ 인간관계·구설운 — 말이 앞서거나 도화가 겹치면 구설방지부, 기댈 사람이 얇으면 귀인협조부 */
+    if (m === 'relation') {
+      if (sik >= 3 || hasDohwa) {
+        return {
+          key: 'guseol',
+          why: '식상 ' + sik + '개' + (hasDohwa ? ' · 도화·홍염' : '') + ' — 말이 먼저 나가는 자리라 구설을 막는 쪽으로 잡았습니다'
+        };
+      }
+      if ((sip.inp || 0) <= 1) {
+        return {
+          key: 'gwiin',
+          why: '인성 ' + (sip.inp || 0) + '개 — 기댈 사람이 얇은 자리라 귀인이 붙는 쪽으로 잡았습니다'
+        };
+      }
+      return {
+        key: 'guseol',
+        why: '인성 ' + (sip.inp || 1) + '개 · 식상 ' + sik + '개 — 말을 다스리는 쪽이 먼저입니다'
+      };
+    }
+
+    /* ⑤ 신년운세 — 2027 삼재나 큰 변동이면 삼재소멸부, 말이 앞서는 해면 구설방지부 */
     var sj = samjaeOf(c, 7);
     if (sj) {
       return {

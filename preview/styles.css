@@ -2355,3 +2355,30 @@ body{font-size:15px}
 
 /* v25.2 — 자동 넘김 설명 문구(.fan-ask) 삭제에 맞춰 탭과 CTA 사이 여백만 살짝 */
 .fan-cta{margin:20px 20px 0}
+
+/* ============================================================
+   v26 (2026-12-18) — 5번째 선생 「월하 각시」 · 홈 5장 대칭 부채꼴
+   ============================================================ */
+
+/* 1) 부채꼴 5슬롯 대칭 — 0·1 왼쪽, 2 가운데(활성), 3·4 오른쪽
+      회전축 50% 115% 기준으로 tx/ty를 보정했다: 되짚는 자리는
+      가운데 0 · 안쪽 좌우 ±9.2cqw · 바깥 좌우 ±17.4cqw (좌우 대칭) */
+.fan-card[data-slot="0"]{--tx:-6.39cqw;--ty:5.55cqw;--rot:-17deg;--sc:.90;--z:3;--d:70;--gf:.42;--rf:.55;--td:110ms}
+.fan-card[data-slot="1"]{--tx:-3.29cqw;--ty:1.96cqw;--rot:-8.5deg;--sc:.955;--z:4;--d:35;--gf:.78;--rf:.8;--td:60ms}
+.fan-card[data-slot="2"]{--tx:0cqw;--ty:-3.2cqw;--rot:0deg;--sc:1.05;--z:5;--d:0;--gf:1;--rf:1;--td:0ms}
+.fan-card[data-slot="3"]{--tx:3.29cqw;--ty:1.96cqw;--rot:8.5deg;--sc:.955;--z:4;--d:35;--gf:.78;--rf:.8;--td:60ms}
+.fan-card[data-slot="4"]{--tx:6.39cqw;--ty:5.55cqw;--rot:17deg;--sc:.90;--z:3;--d:70;--gf:.42;--rf:.55;--td:110ms}
+.fan-card[data-slot="0"] .fan-cap,.fan-card[data-slot="1"] .fan-cap{align-items:flex-start;text-align:left}
+.fan-card[data-slot="2"] .fan-cap{align-items:center;text-align:center}
+.fan-card[data-slot="3"] .fan-cap,.fan-card[data-slot="4"] .fan-cap{align-items:flex-end;text-align:right}
+
+/* 2) 홈 탭 5열 — 390px에서 종목·이름이 한 줄로 깔끔히 들어가게 */
+.fan-tabs{grid-template-columns:repeat(5,1fr);gap:0;margin:4px 6px 0}
+.fan-tab{min-width:0;padding:9px 0 8px}
+.fan-tab i{font-size:10px;letter-spacing:-.01em}
+.fan-tab b{font-size:12px;letter-spacing:-.03em}
+.fan-tab i,.fan-tab b{white-space:nowrap}
+@media (max-width:374px){
+  .fan-tab i{font-size:9.5px}
+  .fan-tab b{font-size:11px}
+}
