@@ -393,7 +393,7 @@
     var lead = at > 0 ? HOME_HOOK.slice(0, at) : HOME_HOOK;
     var tail = at > 0 ? HOME_HOOK.slice(at + 3) : '';
     return '<p class="home-hook"><b>' + esc(lead) + '</b>' +
-      (tail ? '<span>— ' + esc(tail) + '</span>' : '') + '</p>';
+      (tail ? '<span> — ' + esc(tail) + '</span>' : '') + '</p>';
   }
 
   function fanSlot(idx, active) { return ((idx - active) % 4 + 4 + 2) % 4; }
