@@ -2410,7 +2410,7 @@
       /* 마지막 한 장으로 전체가 될 때는 full 화면에 opened-zone이 없다 — 방금 연 장 카드로 스크롤(Muse 검토) */
       renderResult();
       scrollToCh(no);
-      toast(C.v29.toastAll(c));
+      /* v39 — 확인 띠(#v38-receipt)가 이미 말하므로 토스트는 띄우지 않는다(Muse) */
       askAI(c);
       return;
     }
@@ -2428,7 +2428,7 @@
       var rc = $('#v38-receipt') || card;
       setTimeout(function () { rc.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
     }
-    if (C.v29 && C.v29.toastOpen) toast(C.v29.toastOpen(c, no, won(fullPriceOf(c))));
+    /* v39 — 확인 띠가 잔액을 말하므로 토스트로 같은 말을 겹쳐 띄우지 않는다(Muse) */
   }
 
   /* ---------------------------------------------------------
@@ -2840,7 +2840,7 @@
     orderSave(c);
     renderResult();
     scrollPaid();
-    toast(won(CONFIG.PRICING.snack.price) + '으로 ' + pad2(no) + '장을 더 열었습니다 · 전체 ' + won(fullPriceOf(c)) + ' (' + won(creditOf(c)) + ' 차감)');
+    /* v39 — 확인 띠가 이미 열린 장과 잔액을 말하므로 토스트는 띄우지 않는다(Muse) */
   }
   /* v29 — 남은 장 전부를 펼친다. 낸 990원은 전액 차감된 잔액이 버튼에 적혀 있다 */
   function unlockAll() {
@@ -2852,7 +2852,7 @@
     renderResult();
     var oz = $('#v38-receipt') || $('#opened-zone') || $('#paid-zone');
     if (oz) oz.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    if (C.v29 && C.v29.toastAll) toast(C.v29.toastAll(c));
+    /* v39 — 전체 해금 확인 띠가 말하므로 토스트는 띄우지 않는다(Muse) */
     askAI(c);
   }
 
@@ -4230,23 +4230,28 @@
     var list = readStore();
     var ords = ordersRead();
     var html = '<header class="subbar"><button type="button" class="icon-btn" data-back="home" aria-label="뒤로">←</button>' +
-      '<span class="subbar-title">내 사주</span><span class="tag-free">이 기기에만</span></header>';
-    html += '<div class="mine">';
-    /* v38 — 내 책장: 구매한 풀이(로컬 주문). 북마크(최근 본 사주)와 따로 둔다 */
+      '<span class="subbar-title">내 사주</span><span class="v39-tagnote">이 기기에만</span></header>';
+    html += '<div class="mine v39-mine">';
+    /* v38 — 내 책장: 구매한 풀이(로컬 주문).
+       v39 (Muse) — 카드+2버튼 그리드를 목록 행으로. 행 전체가 「이어서 보기」, 삭제는 오른쪽 작은 글자.
+       알약 배지·반복 안내는 하단 한 줄로. 메타 용어(일간·가면 점수)는 뺀다. */
     if (ords.length) {
-      html += '<div class="v38-shelf" id="v38-shelf"><div class="sec-top"><h3>내 책장</h3><span>구매한 풀이</span></div>';
+      html += '<div class="v38-shelf v39-shelf" id="v38-shelf"><div class="sec-top"><h3>내 책장</h3><span>구매한 풀이</span></div><div class="v39-shelf-list">';
       ords.forEach(function (o) {
         var pd = C.PRODUCTS[o.menu] || {};
+        var ex = C.expertFor(o.menu);
         var sn = (o.open && o.open.single) || [];
         var st = (o.open && o.open.full) ? '전체 열림' : (sn.length ? sn.slice().sort(function (a, b) { return a - b; }).map(function (n) { return pad2(n) + '장'; }).join(' · ') + ' 열림' : '열린 장 없음');
         if (o.open && o.open.talisman) st += ' · 부적';
         var d = new Date(o.ts || Date.now());
-        html += '<div class="v38-shelf-card"><div class="v38-sc-top"><b>' + esc(pd.name || o.menu) + '</b><span>' + esc(o.name || '') + '</span></div>' +
-          '<p class="v38-sc-meta">' + esc(st) + ' · ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일</p>' +
-          '<div class="mc-btns"><button type="button" class="mc-btn is-go" data-order-open="' + esc(o.id) + '">이어서 보기</button>' +
-          '<button type="button" class="mc-btn is-del" data-order-del="' + esc(o.id) + '">삭제</button></div></div>';
+        html += '<div class="v38-shelf-card v39-shelf-row">' +
+          '<button type="button" class="v39-shelf-go" data-order-open="' + esc(o.id) + '">' +
+          '<b>' + esc(ex.name) + ' · ' + esc(pd.name || o.menu) + '</b>' +
+          '<em>' + esc(st) + ' · ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일' + (o.name ? ' · ' + esc(o.name) : '') + '</em>' +
+          '</button>' +
+          '<button type="button" class="v39-shelf-del" data-order-del="' + esc(o.id) + '">삭제</button></div>';
       });
-      html += '<p class="mine-note">구매 기록은 이 기기에만 저장됩니다. 이어서 볼 때는 생년월일을 다시 묻지 않습니다.</p></div>';
+      html += '</div></div>';
     }
     if (!list.length) {
       if (!ords.length) {
@@ -4254,17 +4259,17 @@
           '<button type="button" class="cta cta-main" data-start="wealth">내 사주로 다음 궁금증 열기</button></div>';
       }
     } else {
-      html += '<p class="mine-note">최근 6개 · 이 기기에만 저장됩니다.</p>';
+      html += '<div class="v39-mine-list"><div class="sec-top"><h3>최근 본 사주</h3><span>최근 6개</span></div>';
       list.forEach(function (it) {
         var pd = C.PRODUCTS[it.menu] || C.PRODUCTS.reunion;
-        var tone = C.TONE[it.tone] || C.expertFor(it.menu);
-        html += '<div class="mine-card"><div class="mc-top"><b>' + esc(it.name) + '</b><span>' + esc(pd.name) + '</span></div>' +
-          '<p class="mc-meta">' + esc(C.ILGAN[it.stem] ? C.ILGAN[it.stem].ko + ' · ' + C.ILGAN[it.stem].img : '') + ' · 가면 ' + it.mask + '</p>' +
-          '<p class="mc-tone">' + esc(tone.name) + ' · ' + esc(tone.title) + '</p>' +
+        var ex = C.expertFor(it.menu);
+        html += '<div class="mine-card v39-mine-row"><div class="mc-top"><b>' + esc(it.name) + '</b><span>' + esc(ex.name) + ' · ' + esc(pd.name) + '</span></div>' +
           '<div class="mc-btns"><a class="mc-btn" href="#share=' + it.payload + '">공유 결과 열기</a>' +
           '<button type="button" class="mc-btn is-del" data-del="' + it.id + '">삭제</button></div></div>';
       });
+      html += '</div>';
     }
+    if (list.length || ords.length) html += '<p class="mine-note mine-note-end">이 기기에만 저장됩니다. 이어서 볼 때는 생년월일을 다시 묻지 않습니다.</p>';
     html += '</div>';
     $('#view-mine').innerHTML = html;
   }
