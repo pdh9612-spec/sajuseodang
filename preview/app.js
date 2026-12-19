@@ -2159,7 +2159,37 @@
     if (!nos.length) return '';
     return '<div class="sec" id="opened-zone"><div class="sec-top"><h3>펼쳐진 장</h3><span>' +
       nos.map(function (n) { return pad2(n); }).join(' ') + '</span></div>' +
-      nos.map(function (k) { return chapterCard(c, k, won(CONFIG.PRICING.snack.price) + ' 해금'); }).join('') + '</div>';
+      nos.map(function (k) { return chapterCard(c, k, won(CONFIG.PRICING.snack.price) + ' 해금'); }).join('') +
+      v31UpsellHtml(c) + '</div>';
+  }
+  /* v31 — 업셀 피크: 990원 장을 읽은 직후 그 장 끝에 다음 장 예고 1줄 + 차감 잔액 버튼 */
+  function v31UpsellHtml(c) {
+    if (!c || isOpen(c, 'full')) return '';
+    var locked = lockedNos(c); if (!locked.length) return '';
+    var nos = singleNosOf(c), last = 0;
+    nos.forEach(function (n) { if (n > last) last = n; });
+    var nextNo = 0;
+    for (var i = 0; i < locked.length; i++) { if (locked[i] > last) { nextNo = locked[i]; break; } }
+    if (!nextNo) nextNo = locked[0];
+    var cc = c.chapters[nextNo - 1]; if (!cc) return '';
+    var preview = (C.v31 && C.v31.preview) ? C.v31.preview(c, nextNo) : (cc.sub || '');
+    var left = fullPriceOf(c), credit = creditOf(c), n = locked.length;
+    var note;
+    switch (c.menu) {
+      case 'wealth': note = '이미 낸 ' + won(credit) + '은 전액 빼 주었네. 남은 ' + n + '장은 ' + won(left) + '일세.'; break;
+      case 'love': note = '이미 낸 ' + won(credit) + '은 빼 드렸어요. 남은 ' + n + '장은 ' + won(left) + '이에요.'; break;
+      case 'relation': note = '이미 내신 ' + won(credit) + '은 빼 드렸어요. 남은 ' + n + '장은 ' + won(left) + '이에요.'; break;
+      case 'match': note = '이미 낸 ' + won(credit) + '은 뺐어. 남은 ' + n + '장은 ' + won(left) + '이야.'; break;
+      case 'newyear': note = '이미 내신 ' + won(credit) + '은 빼 드렸어요. 남은 ' + n + '장은 ' + won(left) + '이에요.'; break;
+      default: note = '이미 낸 ' + won(credit) + '은 차감됐습니다. 남은 ' + n + '장은 ' + won(left) + '입니다.';
+    }
+    return '<div class="v31-upsell" id="v31-upsell">' +
+      '<div class="v31-up-head"><span>다음 장</span><b>' + pad2(nextNo) + '장 「' + esc(cc.title) + '」</b></div>' +
+      '<p class="v31-up-prev">' + esc(preview) + '</p>' +
+      '<p class="v31-up-note">' + note + '</p>' +
+      '<button type="button" class="cta cta-main v31-up-all" data-seal-all><b>남은 ' + n + '장 전부 · ' + won(left) + '</b>에 펼치기 <em>(' + won(credit) + ' 차감됨)</em></button>' +
+      (canAddSingle(c) ? '<button type="button" class="cta cta-sub cta-sm v31-up-one" data-snack-more>' + won(CONFIG.PRICING.snack.price) + ' 내고 ' + pad2(nextNo) + '장 하나만 더 보기</button>' : '') +
+      '</div>';
   }
   function sealCardHtml(c, no, sel, cap) {
     var cc = c.chapters[no - 1]; if (!cc) return '';

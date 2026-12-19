@@ -2725,3 +2725,47 @@ body{font-size:15px}
 .v29-sealed.is-cap .seal-card .sc-stamp{opacity:.55}
 .v29-sealed.is-cap .sc-axis::before,.v29-sealed.is-cap .sc-axis::after{opacity:.55}
 .v29-sealed.has-save{padding-bottom:212px}
+
+/* ============================================================
+   v31 콘텐츠 엔진 — 근거 토글 · 맞힘 판정 · 대가 · 목차 전체 공개 · 업셀 피크
+   ============================================================ */
+.v29-scenes i.scn-q{display:block;font-style:normal}
+.compat div i{display:block;font-style:normal;font-size:11.5px;color:#6F686B;margin-bottom:3px}
+.tl i.tl-when{font-style:normal}
+.v31-tag{margin:-4px 0 10px!important;font-size:11px;letter-spacing:.12em;color:#8E7A55;font-family:var(--sans);font-weight:600}
+.v31-hit{margin:0 0 16px;padding:13px 14px;border-radius:3px;border:1px solid rgba(216,178,106,.34);background:linear-gradient(180deg,rgba(216,178,106,.10),rgba(216,178,106,.03))}
+.v31-hit-k{display:block;margin-bottom:5px;font-size:10.5px;letter-spacing:.16em;color:#D8B26A;font-weight:700;font-family:var(--sans)}
+.v31-hit p{margin:0!important;font-family:var(--serif);font-size:16px;line-height:1.75;color:#F6E8CC;letter-spacing:-.025em;font-weight:600}
+.v31-cost{margin:-4px 0 14px!important;padding:10px 12px;border-left:2px solid #A9352B;background:rgba(169,53,43,.08);font-size:14px!important;line-height:1.75;color:#E6D7C1}
+.v31-cost b{display:inline-block;margin-right:6px;font-size:10.5px;letter-spacing:.12em;color:#D08A7C;font-family:var(--sans)}
+.v31-ev{margin:14px 0 4px;border-top:1px dashed rgba(216,178,106,.22);padding-top:10px}
+.v31-ev>summary{list-style:none;cursor:pointer;font-size:11.5px;letter-spacing:.08em;color:#A88C5E;font-weight:600;padding:4px 0}
+.v31-ev>summary::-webkit-details-marker{display:none}
+.v31-ev>summary::before{content:"▸ ";color:#B08F55}
+.v31-ev[open]>summary::before{content:"▾ "}
+.v31-ev-body{margin-top:6px;padding:10px 12px;border-radius:3px;background:rgba(255,255,255,.022);border:1px solid rgba(216,178,106,.14)}
+.v31-ev-body p{margin:0 0 7px!important;font-size:11.5px!important;line-height:1.7;color:#9A8E7C;word-break:keep-all}
+.v31-ev-body p:last-child{margin-bottom:0!important}
+.v31-ev-body b{color:#D6BB85;font-weight:600}
+.v31-toc{margin:16px 0 6px;padding:13px 12px 6px;border-radius:4px;border:1px solid rgba(216,178,106,.24);background:rgba(255,255,255,.022)}
+.v31-toc-row{display:flex;gap:10px;padding:10px 0;border-top:1px solid rgba(216,178,106,.13)}
+.v31-toc-row:first-of-type{border-top:0}
+.v31-toc-no{flex:0 0 auto;width:26px;font-family:var(--serif);font-size:13px;font-weight:700;color:#D8B26A;letter-spacing:.02em}
+.v31-toc-row>div{min-width:0}
+.v31-toc-row b{display:block;font-family:var(--serif);font-size:14.5px;line-height:1.5;color:#F1E2C4;letter-spacing:-.02em}
+.v31-toc-prev{margin:3px 0 3px!important;font-size:12.5px!important;line-height:1.65;color:#B8AC98;word-break:keep-all}
+.v31-toc-q{display:block;font-style:normal;font-size:11px;line-height:1.55;color:#8C7B5F;word-break:keep-all}
+.v31-goodbad{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}
+.v31-goodbad>div{padding:10px 12px;border-radius:3px;border:1px solid rgba(216,178,106,.2);background:rgba(255,255,255,.022)}
+.v31-goodbad span{display:block;font-size:10.5px;letter-spacing:.1em;color:#A88C5E;margin-bottom:3px}
+.v31-goodbad b{font-family:var(--serif);font-size:15px;color:#F3E4C6;font-weight:700;letter-spacing:-.02em}
+.v31-upsell{margin:18px 0 6px;padding:15px 14px 14px;border-radius:4px;border:1px solid rgba(216,178,106,.42);background:linear-gradient(180deg,rgba(216,178,106,.12),rgba(169,53,43,.05))}
+.v31-up-head{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
+.v31-up-head span{flex:0 0 auto;font-size:10.5px;letter-spacing:.14em;color:#D8B26A;font-weight:700}
+.v31-up-head b{font-family:var(--serif);font-size:16px;color:#F6E7CA;letter-spacing:-.025em}
+.v31-up-prev{margin:0 0 8px!important;font-size:13.5px!important;line-height:1.68;color:#D8CCB8;word-break:keep-all}
+.v31-up-note{margin:0 0 10px!important;font-size:12px!important;line-height:1.6;color:#A99C88}
+.v31-upsell .cta{margin:0 0 8px;width:100%}
+.v31-upsell .cta:last-child{margin-bottom:0}
+.v31-up-all em{display:block;margin-top:3px;font-style:normal;font-size:11px;line-height:1.4;color:#F1DFBC;opacity:.9}
+.v31-up-one{opacity:.92}
