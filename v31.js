@@ -39,7 +39,7 @@
     /* 04 戊辰 */ { tag: '큰 산', j: '말보다 자리로 신뢰를 만드는 사람', s: '큰일이 나도 자리를 지켜 내는 힘이 있다', w: '표현이 느려서 답답하다는 말을 듣는다', m: '큰돈은 못 벌어도 새지 않게 막는 힘이 세다', l: '한 번 정하면 오래 가지만 표현이 늦다' },
     /* 05 己巳 */ { tag: '가마솥', j: '계산이 빠르고 그 계산을 좀처럼 밖으로 안 보이는 쪽', s: '사람 마음을 읽고 맞춰 주는 데 능하다', w: '손해를 먼저 따져서 말이 늦어진다', m: '지출을 미리 계산해 두고 새는 곳을 먼저 막는다', l: '마음이 있어도 손해를 먼저 따져 보고 말을 고른다' },
     /* 06 庚午 */ { tag: '단단한 칼', j: '한 번 마음먹으면 정면으로 부딪히는 사람', s: '결정이 빠르고 앞에서 끌고 간다', w: '말이 세서 상처를 줬다는 말을 듣는다', m: '한 번 크게 벌고 한 번 크게 지르는 쪽', l: '좋아하면 직진하고 거절당하면 바로 거리를 둔다' },
-    /* 07 辛未 */ { tag: '보석', j: '남들이 못 보는 걸 먼저 보고 재는 사람', s: '기준이 높아 함부로 넘어오지 못는 편이다', w: '기준이 높아 스스로를 제일 피곤하게 한다', m: '값어치를 따지고 아무거나 안 사서 덜 쓴다', l: '마음이 커질수록 확인하고 싶어 행동으로 확인받는다' },
+    /* 07 辛未 */ { tag: '보석', j: '남들이 못 보는 걸 먼저 보고 재는 사람', s: '기준이 높아 함부로 넘어오지 못하는 편이다', w: '기준이 높아 스스로를 제일 피곤하게 한다', m: '값어치를 따지고 아무거나 안 사서 덜 쓴다', l: '마음이 커질수록 확인하고 싶어 행동으로 확인받는다' },
     /* 08 壬申 */ { tag: '큰 강', j: '머리가 빠르고 크게 보며 세부에서 자주 새 사람', s: '판을 넓게 보고 빠르게 방향을 튼다', w: '세부 계산에서 자주 빠뜨린다', m: '들어오는 길도 넓고 나가는 돈도 넓다', l: '끌리면 대화로 시작하고 지루해지면 조용히 멀어진다' },
     /* 09 癸酉 */ { tag: '가을 이슬', j: '조용히 오래 보고 한 번 닫으면 소식이 끊기는 사람', s: '관찰이 정확해서 거짓을 잘 못 견딘다', w: '말 안 한 것만 세다가 오래 앓는다', m: '들어온 돈을 말없이 모아 두는 쪽', l: '표현보다 관찰이 앞서 곁에 있는 사람이 지친 뒤에야 마음이 드러난다' },
     /* 10 甲戌 */ { tag: '바위에 뿌리내린 소나무', j: '뿌리내리면 잘 안 뽑히는 사람', s: '고집을 신념으로 바꿔 오래 버틴다', w: '고집이 세서 손이 먼저 가는 일을 놓친다', m: '버는 쪽보다 지키는 쪽에서 남는다', l: '한 사람에게 오래 마음을 두고 고백은 아주 늦다' },
@@ -51,15 +51,15 @@
     /* 16 庚辰 */ { tag: '강철', j: '결정이 빠르고 뒤를 안 돌아보는 사람', s: '한 번 정하면 밀어붙여 끝낸다', w: '말이 세서 상처를 줬다는 말을 듣는다', m: '한 번 지르면 크게 지르고 평소엔 안 쓴다', l: '좋아하면 밀어붙이고 흔들리면 더 세게 민다' },
     /* 17 辛巳 */ { tag: '칼날 보석', j: '판단이 날카롭고 말이 정확한 사람', s: '정확한 말로 판을 정리는 편이다', w: '그 정확함이 칼이 되어 상대가 다친다', m: '값어치를 따지고 비싼 것은 오래 고민한다', l: '마음이 있어도 먼저 다치는 게 싫어 계산이 앞선다' },
     /* 18 壬午 */ { tag: '큰물과 불', j: '열정이 크고 변덕도 큰 사람', s: '사람을 웃기고 분위기를 띄운다', w: '열정이 식으면 차이가 확 드러난다', m: '들어올 땐 크게 나갈 땐 흔적도 없이 나간다', l: '빠르게 뜨거워지고 식으면 그 차이가 확 드러난다' },
-    /* 19 癸未 */ { tag: '여름 이슬', j: '조용하고 마음이 여린 사람', s: '한 번 상한 마음을 오래 기억는 편이다', w: '서운함이 쌓이면 말없이 사라진다', m: '남에게 쓰고 나서 자신의 몫은 뒤로 미룬다', l: '말없이 챙기다 서운함이 쌓이면 조용히 사라진다' },
+    /* 19 癸未 */ { tag: '여름 이슬', j: '조용하고 마음이 여린 사람', s: '한 번 상한 마음을 오래 기억하는 편이다', w: '서운함이 쌓이면 말없이 사라진다', m: '남에게 쓰고 나서 자신의 몫은 뒤로 미룬다', l: '말없이 챙기다 서운함이 쌓이면 조용히 사라진다' },
     /* 20 甲申 */ { tag: '바위 틈 소나무', j: '자존심이 크고 부러지는 자리에서도 버티는 사람', s: '압박 속에서도 자리를 지킨다', w: '지고 싶지 않아 먼저 말을 못 한다', m: '버는 재주보다 자존심 때문에 쓰는 돈이 크다', l: '좋아하면 지고 싶지 않아 먼저 말을 못 한다' },
     /* 21 乙酉 */ { tag: '서리 맞은 꽃', j: '섬세하고 보는 눈이 정확한 사람', s: '취향과 기준이 분명하다', w: '기준이 높아 함부로 다가가지 못한다', m: '취향에 맞는 것에만 크게 쓴다', l: '마음이 가면 그 사람의 취향부터 배운다' },
     /* 22 丙戌 */ { tag: '노을 진 산', j: '의리가 있고 끝까지 가는 사람', s: '한번 편을 들면 끝까지 든다', w: '손해를 크게 보고도 끝까지 가서 탈이 난다', m: '사람에게 쓰는 돈이 커서 통장이 먼저 빈다', l: '한 번 정하면 그 사람 편을 끝까지 든다' },
-    /* 23 丁亥 */ { tag: '별빛 호수', j: '속이 깊고 정이 많아 말보다 마음이 큰 사람', s: '조용히 오래 사랑는 편이다', w: '마음을 아주 늦게 말해 기회를 놓친다', m: '들어오는 돈을 조용히 모아 둔다', l: '조용히 오래 사랑하고 그 마음을 아주 늦게 말한다' },
+    /* 23 丁亥 */ { tag: '별빛 호수', j: '속이 깊고 정이 많아 말보다 마음이 큰 사람', s: '조용히 오래 사랑하는 편이다', w: '마음을 아주 늦게 말해 기회를 놓친다', m: '들어오는 돈을 조용히 모아 둔다', l: '조용히 오래 사랑하고 그 마음을 아주 늦게 말한다' },
     /* 24 戊子 */ { tag: '산 밑 샘물', j: '상황을 읽고 손실을 계산하는 사람', s: '상황을 읽고 손실을 줄인다', w: '계산이 무관심으로 읽혀 오해를 산다', m: '지출을 미리 재고 새는 곳부터 막는다', l: '좋아해도 손해를 먼저 보는데 그 계산이 무관심으로 읽힌다' },
     /* 25 己丑 */ { tag: '논밭', j: '묵묵히 쌓아서 남기는 사람', s: '느려도 한 번 쌓은 것은 안 무너진다', w: '느린 행동에 답답하다는 말을 듣는다', m: '고정 수입을 꾸준히 모아 남긴다', l: '마음이 있어도 말보다 챙김으로 오래 보여 준다' },
     /* 26 庚寅 */ { tag: '호랑이', j: '시작이 강하고 앞으로만 가는 사람', s: '한번 움직이면 멈추지 않는다', w: '멈추는 법을 나중에 배워 탈이 난다', m: '한 번 크게 벌고 한 번 크게 쓴다', l: '마음이 생기면 바로 행동하고 사람의 속도를 못 기다린다' },
-    /* 27 辛卯 */ { tag: '봄 보석', j: '부드럽지만 기준이 분명한 사람', s: '싫은 건 조용히 거절는 편이다', w: '상처받으면 말없이 물러나 상대가 모른다', m: '아끼는 데 능하고 비싼 것은 오래 고민한다', l: '마음이 가면 예쁘게 표현하고 상처받으면 조용히 물러난다' },
+    /* 27 辛卯 */ { tag: '봄 보석', j: '부드럽지만 기준이 분명한 사람', s: '싫은 건 조용히 거절하는 편이다', w: '상처받으면 말없이 물러나 상대가 모른다', m: '아끼는 데 능하고 비싼 것은 오래 고민한다', l: '마음이 가면 예쁘게 표현하고 상처받으면 조용히 물러난다' },
     /* 28 壬辰 */ { tag: '큰물 위 산', j: '포부가 크고 품이 넓은 사람', s: '큰 판을 그려 사람을 모은다', w: '채우는 속도가 느려 답답해 보인다', m: '큰돈을 노리고 잔돈을 흘려보낸다', l: '좋아하면 함께할 계획부터 그린다' },
     /* 29 癸巳 */ { tag: '봄비', j: '감수성이 좋고 재주가 많은 사람', s: '사람의 작은 변화를 먼저 알아차린다', w: '감정 기복이 있어 하루가 흔들린다', m: '기분에 따라 지출이 오르내린다', l: '마음이 세밀해서 곁에 있는 사람의 작은 변화를 다 읽는다' },
     /* 30 甲午 */ { tag: '여름 소나무', j: '열정이 앞서 직진하는 사람', s: '한번 불붙으면 끝까지 간다', w: '중간 점검 없이 달려서 지친다', m: '벌자마자 지르고 나서 후회한다', l: '좋아하면 불같이 타오르고 식으면 재가 남는다' },
@@ -84,7 +84,7 @@
     /* 49 癸丑 */ { tag: '얼음 밑 물', j: '조용히 견디고 끝에 남는 사람', s: '조용히 버티다가 끝에 남는다', w: '속이 여려서 상처를 혼자 앓는다', m: '작은 돈을 오래 모아 지킨다', l: '마음이 있어도 표현을 아끼고 서운함만 쌓는다' },
     /* 50 甲寅 */ { tag: '큰 소나무', j: '자존심과 추진력이 같이 큰 사람', s: '앞에서 끌고 가는 힘이 세다', w: '세게 나가면 부딪힌다', m: '큰 판을 보고 큰돈을 노린다', l: '좋아하면 먼저 지키고 이끈다' },
     /* 51 乙卯 */ { tag: '봄 덩굴', j: '유연하게 잘 자라는 사람', s: '어떤 자리에서도 유연하게 자란다', w: '기대는 게 습관이 되어 방향을 잃는다', m: '들어오는 대로 쓰고 정리하지 못한다', l: '잘 맞춰 주다가 그 사람이 없으면 방향을 잃는다' },
-    /* 52 丙辰 */ { tag: '아침 해', j: '밝게 비추며 넓게 품는 사람', s: '분위기를 밝히고 사람을 편하게 는 편이다', w: '속은 잘 안 보여서 다 챙기다 지친다', m: '들어오는 돈을 넓게 쓰고 통장은 나중에 본다', l: '좋아하면 크게 표현하고 그 사람을 다 챙기려 한다' },
+    /* 52 丙辰 */ { tag: '아침 해', j: '밝게 비추며 넓게 품는 사람', s: '분위기를 밝히고 사람을 편하게 하는 편이다', w: '속은 잘 안 보여서 다 챙기다 지친다', m: '들어오는 돈을 넓게 쓰고 통장은 나중에 본다', l: '좋아하면 크게 표현하고 그 사람을 다 챙기려 한다' },
     /* 53 丁巳 */ { tag: '불꽃', j: '감정이 세밀하고 빠른 사람', s: '분위기와 감정을 빠르게 읽는다', w: '확인을 원하다 서운함이 커진다', m: '기분이 오르면 지르고 나중에 후회한다', l: '좋아하면 온 마음을 다 주고 그만큼 확인을 원한다' },
     /* 54 戊午 */ { tag: '뜨거운 산', j: '의리와 자존심이 함께 센 사람', s: '한번 마음을 주면 끝까지 간다', w: '화나면 무서워 사람이 긴장한다', m: '의리 때문에 쓰는 돈이 크다', l: '한번 마음을 주면 끝까지 간다' },
     /* 55 己未 */ { tag: '기름진 논', j: '묵묵히 쌓으며 재물 감각이 있는 사람', s: '오래 쌓아 안 무너지게 남긴다', w: '재물 감각이 있어도 사람 앞에선 약하다', m: '고정 수입을 차곡차곡 쌓아 남긴다', l: '좋아해도 말보다 챙김으로 표현한다' },
@@ -110,17 +110,17 @@
      2. 신호 랭킹 — 희소성 가중치 · 메뉴 관련성
      ============================================================ */
   var SAL_META = {
-    도화살: { w: 92, plain: '사람의 시선이 먼저 닿는 자리', note: '사람의 눈을 먼저 끄는 자리' },
-    역마살: { w: 88, plain: '자리를 자주 옮기고 밖으로 나가는 자리', note: '멈춰 있으면 답이 안 보이는 자리' },
-    화개살: { w: 86, plain: '혼자 파고들어 취미와 전문성을 파는 자리', note: '혼자 있는 시간에 답이 나오는 자리' },
-    장성살: { w: 78, plain: '사람들 앞에 서는 자리', note: '앞에 서면 책임이 따라오는 자리' },
-    양인살: { w: 86, plain: '칼을 쥔 듯 결단이 빠른 자리', note: '끊는 결단이 빠른 대신 날이 서는 자리' },
-    홍염살: { w: 84, plain: '눈에 띄는 매력의 자리', note: '시선을 끄는 자리' },
-    공망: { w: 74, plain: '채워지지 않는 빈 자리', note: '손에 쥐어도 비어 있는 자리' },
-    귀문관살: { w: 82, plain: '예민한 촉으로 혼자 깊이 생각하는 자리', note: '예민한 촉이 깊은 생각으로 번지는 자리' },
-    천라지망: { w: 72, plain: '나가려 해도 걸리는 자리', note: '나가려 하면 그물에 걸리는 자리' },
-    괴강살: { w: 84, plain: '쉽게 안 꺾이는 강한 자리', note: '부러지면 다시 안 붙는 강한 자리' },
-    백호살: { w: 82, plain: '기세가 급해 한 번에 지나치는 자리', note: '기세가 급해 한 번에 지나치는 자리' }
+    도화살: { w: 92, plain: '처음 본 사람도 얼굴을 기억하는 기운', note: '모임에서 시선이 먼저 닿는 기운' },
+    역마살: { w: 88, plain: '짐 싸서 나가야 일이 풀리는 기운', note: '한곳에 오래 앉으면 몸이 근질거리는 기운' },
+    화개살: { w: 86, plain: '혼자 파고들 때 실력이 느는 기운', note: '혼자 있는 시간에 답이 나오는 기운' },
+    장성살: { w: 78, plain: '모이면 결국 총대를 메는 기운', note: '앞에 서면 책임이 따라오는 기운' },
+    양인살: { w: 86, plain: '아니다 싶으면 그 자리에서 끊는 기운', note: '끊는 결단이 빠른 대신 말이 날카로워지는 기운' },
+    홍염살: { w: 84, plain: '가만히 있어도 눈에 띄는 기운', note: '사람들이 먼저 알아보는 기운' },
+    공망: { w: 74, plain: '다 채워도 한 칸이 비어 허전한 기운', note: '손에 쥐어도 어딘가 빈 느낌이 남는 기운' },
+    귀문관살: { w: 82, plain: '상대 말 한마디를 밤새 곱씹는 기운', note: '예민한 촉이 깊은 생각으로 번지는 기운' },
+    천라지망: { w: 72, plain: '나가려 할수록 일이 겹쳐 발이 묶이는 기운', note: '일을 벌일 때 갈래를 나눠 둬야 하는 기운' },
+    괴강살: { w: 84, plain: '한번 정하면 누가 말려도 안 꺾이는 기운', note: '부러지면 다시 안 붙는 강한 기운' },
+    백호살: { w: 82, plain: '급하면 말이 먼저 튀어나가는 기운', note: '한 번에 몰아치는 기운' }
   };
   var SAL_MENU = {
     wealth: ['역마살', '양인살', '백호살', '화개살', '공망', '도화살', '장성살', '홍염살', '괴강살', '천라지망', '귀문관살'],
@@ -130,17 +130,17 @@
     newyear: ['역마살', '장성살', '양인살', '화개살', '도화살', '귀문관살', '공망', '홍염살', '천라지망', '백호살', '괴강살']
   };
   var REL_META = {
-    천간합: { w: 82, plain: '두 글자가 서로 끌어당겨 묶이는 자리' },
-    육합: { w: 88, plain: '두 자리가 붙어 하나로 묶이는 자리' },
-    삼합: { w: 94, plain: '세 자리가 모여 한쪽으로 쏠리는 자리' },
-    방합: { w: 90, plain: '세 자리가 한 계절로 뭉치는 자리' },
-    천간충: { w: 84, plain: '두 글자가 정면으로 부딪히는 자리' },
-    육충: { w: 92, plain: '두 자리가 정면으로 부딪히는 자리' },
-    원진: { w: 80, plain: '가까우면서도 서로를 미워하는 자리' },
-    형: { w: 82, plain: '서로를 재촉하며 부딪히는 자리' },
-    파: { w: 72, plain: '쌓아 둔 것이 틈에서 깨지는 자리' },
-    해: { w: 68, plain: '말없이 마음이 상하는 자리' },
-    자형: { w: 78, plain: '스스로에게 채찍을 드는 자리' }
+    천간합: { w: 82, plain: '한 번 붙으면 오래 가는 사이' },
+    육합: { w: 88, plain: '붙으면 떨어지기 어려운 사이' },
+    삼합: { w: 94, plain: '여럿이 모이면 한쪽으로 쏠리는 흐름' },
+    방합: { w: 90, plain: '비슷한 사람끼리 뭉치는 흐름' },
+    천간충: { w: 84, plain: '말이 정면으로 부딪히는 사이' },
+    육충: { w: 92, plain: '가까울수록 같은 말로 부딪히는 사이' },
+    원진: { w: 80, plain: '가까우면서도 서로 서운한 사이' },
+    형: { w: 82, plain: '서로 재촉하다 부딪히는 사이' },
+    파: { w: 72, plain: '쌓아 둔 게 틈에서 깨지는 흐름' },
+    해: { w: 68, plain: '말없이 마음이 상하는 사이' },
+    자형: { w: 78, plain: '스스로를 몰아붙이는 습관' }
   };
   var POS_PLAIN = { 년지: '어릴 적 자리', 월지: '일하는 자리', 일지: '나와 짝이 되는 자리', 시지: '앞날 자리', 년간: '어릴 적 자리', 월간: '일하는 자리', 일간: '나 자신', 시간: '앞날 자리' };
   function posPlain(at) {
@@ -417,7 +417,7 @@
       return '<li' + (it.key ? ' class="is-key"' : '') + '><i class="tl-when">' + it.when + '</i><span class="tl-what">' + it.what + '</span></li>';
     }).join('') + '</ul>';
   }
-  function shareBox(text) { return text ? '<div class="v29-share"><span>한 줄</span><p>“' + text + '”</p></div>' : ''; }
+  function shareBox(text) { return text ? '<div class="v29-share"><span>친구한테 보여줄 한 줄</span><p>“' + text + '”</p></div>' : ''; }
   function listBlock(title, items) { return U.doList(items); }
   function monthTable(rows) {
     return '<div class="v29-months">' + rows.map(function (x) {
@@ -431,7 +431,7 @@
     }).join('') + '</div>';
   }
   function pull(text) { return text ? '<div class="pull">“' + text + '”</div>' : ''; }
-  function hitHead(kicker, text) { return '<div class="v31-hit"><span class="v31-hit-k">' + kicker + '</span><p>' + text + '</p></div>'; }
+  function hitHead(kicker, text) { var k = kicker === '맞힘 판정' ? '먼저, 이 장면' : kicker; return '<div class="v31-hit"><span class="v31-hit-k">' + k + '</span><p>' + text + '</p></div>'; }
   function costLine(text) { return text ? '<p class="v31-cost"><b>그 대가</b> ' + text + '</p>' : ''; }
   function typeTag(tag) { return ''; }
   function tocBlock(c, menu, R) {
@@ -490,6 +490,54 @@
     return S.tag + ' 쪽인 당신의 2027년은 남기는 방식으로 갈려요.';
   }
 
+
+  /* v33 — 초반 문구: 추상 라벨 대신 장면·시기·팩폭 */
+  var SAL_SCENE = {
+    도화살: '처음 본 사람도 얼굴을 기억하고, 모임에서는 시선이 먼저 닿는 쪽',
+    역마살: '한곳에 오래 앉아 있으면 몸이 먼저 근질거리고, 나가서 움직여야 일이 풀리는 쪽',
+    화개살: '혼자 파고들 때 실력이 붙고, 사람들 속에서는 금방 지치는 쪽',
+    장성살: '모이면 결국 총대를 메고, 남들 앞에서 먼저 책임지는 쪽',
+    양인살: '아니다 싶으면 그 자리에서 끊어 버리고, 미루는 걸 제일 못 견디는 쪽',
+    홍염살: '가만히 있어도 눈에 띄어 사람들이 먼저 말을 거는 쪽',
+    공망: '다 채워도 한 칸이 비어 허전하고, 그 빈칸을 자꾸 확인하는 쪽',
+    귀문관살: '상대 말 한마디를 밤새 곱씹고, 아침이면 결론까지 내 버리는 쪽',
+    천라지망: '나가려 할수록 일이 겹쳐 발이 묶이고, 한 번에 하나씩 풀어야 하는 쪽',
+    괴강살: '한번 정하면 누가 말려도 안 꺾이고, 꺾이면 아예 돌아서는 쪽',
+    백호살: '급하면 말이 먼저 튀어나가고, 하고 나서 후회하는 쪽'
+  };
+  var REL_SCENE = {
+    hap: '한 번 붙으면 오래 가고, 떨어질 때도 쉽게 못 떨어지는 쪽',
+    chung: '가까울수록 같은 말로 부딪히고, 멀어지면 또 그리워하는 쪽',
+    other: '말 안 한 서운함이 오래 남아, 어느 날 갑자기 터지는 쪽'
+  };
+  function posScene(at) {
+    var s = String(at || '');
+    if (s.indexOf('일지') >= 0 || s.indexOf('일주') >= 0) return '가까운 사람 앞에서는';
+    if (s.indexOf('월지') >= 0 || s.indexOf('월간') >= 0) return '일터에서는';
+    if (s.indexOf('년지') >= 0 || s.indexOf('년간') >= 0) return '어릴 때부터';
+    if (s.indexOf('시지') >= 0 || s.indexOf('시간') >= 0) return '나이 들수록';
+    return '평소에는';
+  }
+  function signalScene(c, S) {
+    if (S.sal) return posScene((S.sal.at || []).join(' ')) + ' ' + (SAL_SCENE[S.sal.name] || S.card.j) + '입니다';
+    if (S.rel) return posScene(S.rel.at) + ' ' + (REL_SCENE[S.rel.pol] || REL_SCENE.other) + '입니다';
+    return S.card.j + ' — ' + S.card.w + ' 쪽입니다';
+  }
+  function punchLine(c, S) {
+    var b = S.bestP.m, d = S.badP.m, tag = S.card.tag;
+    if (c.menu === 'wealth') return tag + ' 돈법은 하나일세. ' + b + '월에 들어오면 그날 묶고, ' + d + '월에는 카드부터 숨기게.';
+    if (c.menu === 'love') return '읽씹 두 시간에 소설 세 편, 답 오면 “ㅇㅇ”. ' + tag + ' 연애는 ' + b + '월에 말하고 ' + d + '월에 참아야 풀려요.';
+    if (c.menu === 'relation') return '“괜찮아요” 해 놓고 집에서 다시 듣는 사람. ' + d + '월엔 그 말, 하지 마세요.';
+    if (c.menu === 'match') return '싸움은 성격이 아니라 순서야. ' + d + '월엔 밥부터 먹고 말해.';
+    return b + '월에 움직이고 ' + d + '월엔 결정 미루기. 올해는 이 순서로 갈려요.';
+  }
+  function earlySub(c, S) { return S.card.tag + ' · ' + S.bestP.m + '월 먼저 움직이고 ' + S.badP.m + '월 조심'; }
+  function typeBlock(c, S) {
+    var f = { wealth: S.card.m, love: S.card.l, relation: S.card.j, match: S.card.w, newyear: S.card.s }[c.menu] || S.card.j;
+    return '<div class="v29-type"><b class="vt-name">「' + esc(S.card.tag) + '」</b>' +
+      '<p class="vt-line">' + esc(f) + '. ' + S.bestP.m + '월에 먼저 움직이고 ' + S.badP.m + '월에는 ' + (c.menu === 'wealth' ? '한 박자 쉬게.' : c.menu === 'match' ? '한 박자 쉬어.' : '한 박자 쉬세요.') + '</p></div>';
+  }
+
   /* wp = 월운 한 달 문장 도우미 (모든 메뉴 공용) */
   var SIP_PLAIN = {
     편재: '들어오는 길이 넓게 열리는 쪽', 정재: '벌어 둔 것을 묶어 두기 좋은 쪽', 식신: '만든 것에 값이 붙는 쪽', 상관: '말이 앞서니 한 번 다듬어야 하는 쪽',
@@ -519,30 +567,21 @@
     other: '서로 시리는 자리가 있어 밖에서는 조용한데 안에서 새는 돈이 있게 되네. 그 자리부터 적어 보게.'
   };
   function wHit(c, S) {
-    if (S.sal) {
-      var m = SAL_META[S.sal.name];
-      return '자네는 ' + posPlain((S.sal.at || []).join(' ')) + '에 ' + m.plain + ' 하나가 또렷하게 걸려 있네. ' + (W_SAL_BEHAVIOR[S.sal.name] || '');
-    }
-    if (S.rel) {
-      var rm = REL_META[S.rel.kind] || { plain: '두 자리가 맞물리는 자리' };
-      return '자네는 ' + posPlain(S.rel.at) + '에서 ' + rm.plain + '가 잡히네. ' + (W_REL_BEHAVIOR[S.rel.pol] || '');
-    }
-    if (S.gyeok) return '자네는 ' + S.season + '에 태어나 ' + S.gyeok + ' 쪽으로 굴러가네. ' + S.card.j + ' — 그래서 돈도 그 방식으로 벌게.';
-    return S.card.j + ' — ' + S.card.m;
+    return signalScene(c, S).replace(/입니다$/, '이네') + '. 돈도 그 순서로 움직이네. ' + S.bestP.m + '월에 들어온 돈은 그날 묶고, ' + S.badP.m + '월 큰 결제는 하루만 재고 보게.';
   }
   function wFree1(c, S, R) {
-    var card = S.card, title = hookTitle(c, 'wealth'), sub = '타고난 결 · ' + card.tag;
+    var card = S.card, title = hookTitle(c, 'wealth'), sub = earlySub(c, S);
     R.add(title); R.add(sub);
     var hit = wHit(c, S); R.add(hit);
     var sc1a = '자네는 ' + card.tag + ' 쪽 결이라 ' + card.m + '. 그래서 ' + S.bestP.m + '월에 들어온 돈도 ' + S.badP.m + '월 전에 묶지 않으면 그대로 나가게.';
     R.add(sc1a);
-    var sc2a = card.j + ' — ' + (S.sal ? SAL_META[S.sal.name].plain + '가 붙어 있어, 그 자리에서 돈이 먼저 움직이네.' : (S.rel ? (REL_META[S.rel.kind] || {}).plain + '가 붙어 있어, 그 자리에서 돈이 먼저 움직이네.' : '그 결이 그대로 돈에도 나오네.'));
+    var sc2a = '통장 잔고를 보기 전에 카드부터 꺼내는 장면이 ' + S.badP.m + '월에 또 나오네. ' + card.w + ' — 그 습관이 돈이 새는 순서일세.';
     R.add(sc2a);
     var cost = '그 대가는 ' + card.tag + ' 쪽으로 벌어 놓고도 ' + S.badP.m + '월 무렵 통장을 열기 전에는 얼마가 남았는지 모르는 것이네.';
     R.add(cost);
     var body =
-      '<div class="v29-type"><span class="vt-k">타고난 결</span><b class="vt-name">「' + esc(card.tag) + '」</b><p class="vt-line">' + esc(card.j) + '. ' + esc(card.s) + '.</p></div>' +
-      typeTag(card.tag) + hitHead('맞힘 판정', hit) +
+      typeBlock(c, S) +
+      typeTag(card.tag) + hitHead('맞힘 판정', hit) + shareBox(punchLine(c, S)) +
       scenes('찔리는 장면 둘', [
         { k: '돈이 나가는 순간', q: '“이번에도 내가 낼게.”', a: sc1a },
         { k: '통장을 볼 때', q: '“이번 달엔 좀 남았겠지.”', a: sc2a }
@@ -851,26 +890,22 @@
     other: '서로 시리는 자리가 있어 가까울수록 서운함이 먼저 올라와요.'
   };
   function lHit(c, S) {
-    var call = lCall(c);
-    if (S.sal) return call + ', ' + posPlain((S.sal.at || []).join(' ')) + '에 ' + SAL_META[S.sal.name].plain + '가 앉아 있어요. ' + (L_SAL_BEHAVIOR[S.sal.name] || '');
-    if (S.rel) return call + ', ' + posPlain(S.rel.at) + '에서 ' + (REL_META[S.rel.kind] || { plain: '두 자리가 맞물리는 자리' }).plain + '가 잡혀요. ' + (L_REL_BEHAVIOR[S.rel.pol] || '');
-    if (S.gyeok) return call + ', ' + S.season + '에 태어나 ' + S.gyeok + ' 쪽으로 움직이는 분이에요. ' + S.card.j + ' — 그래서 마음도 그 방식으로 움직여요.';
-    return call + ', ' + S.card.l + '. ' + S.card.j + ' — 그래서 마음이 움직이는 순서도 정해져 있어요.';
+    return lCall(c) + ', ' + signalScene(c, S) + '. 마음도 그 순서로 움직여요. ' + S.bestP.m + '월에는 한 번은 먼저 말하고, ' + S.badP.m + '월 밤에는 긴 문자를 보내지 마세요.';
   }
   var L_LACK_PLAIN = {
     mok: '새로 시작하는 설렘', hwa: '드러내고 표현하는 쪽', to: '오래 붙어 있는 안정', geum: '선을 긋고 정리하는 쪽', su: '흘려보내며 기다리는 쪽'
   };
   function lFree1(c, S, R) {
-    var call = lCall(c), card = S.card, title = hookTitle(c, 'love'), sub = '타고난 결 · ' + card.tag;
+    var call = lCall(c), card = S.card, title = hookTitle(c, 'love'), sub = earlySub(c, S);
     R.add(title); R.add(sub);
     var hit = lHit(c, S); R.add(hit);
     var sc1 = call + ', 좋아하면 먼저 보는 게 그 사람 온도예요. ' + card.tag + ' 쪽인 분은 ' + card.l + '. 그래서 ' + S.bestP.m + '월에 마음이 움직여도 말은 ' + S.badP.m + '월까지 아껴 두는 쪽이 편해요.';
-    var sc2 = card.j + ' — ' + (S.sal ? SAL_META[S.sal.name].plain + '가 붙어 있어 그 자리에서 마음이 먼저 움직여요.' : (S.rel ? (REL_META[S.rel.kind] || {}).plain + '가 붙어 있어 그 자리에서 마음이 먼저 움직여요.' : '그 결이 마음에도 그대로 나와요.'));
+    var sc2 = '답장이 짧아진 날 밤에 소설 세 편 쓰고, 아침에 “바빴어?” 한 줄을 지웠다 다시 쓰는 장면이 ' + S.badP.m + '월에 또 나와요. ' + card.w + ' — 그게 연애에서 제일 먼저 고칠 순서예요.';
     var cost = '그 대가는 마음을 먼저 주고도 확인은 못 받아 혼자 밤을 새우는 거예요. 어머, 그 정도는 본인이 더 잘 알겠죠.';
     R.add(sc1); R.add(sc2); R.add(cost);
     var body =
-      '<div class="v29-type"><span class="vt-k">타고난 결</span><b class="vt-name">「' + esc(card.tag) + '」</b><p class="vt-line">' + esc(card.j) + '. ' + esc(card.s) + '.</p></div>' +
-      typeTag(card.tag) + hitHead('맞힘 판정', hit) +
+      typeBlock(c, S) +
+      typeTag(card.tag) + hitHead('맞힘 판정', hit) + shareBox(punchLine(c, S)) +
       scenes('찔리는 장면 둘', [
         { k: '읽음 표시', q: '“읽음 두 시간.”', a: sc1 },
         { k: '그 말 뒤에', q: '“좋아하면 뭘 먼저 봐요?”', a: sc2 }
@@ -913,7 +948,7 @@
         ['지금 자리', stage],
         ['마음이 열리는 달', S.bestP.m + '월'],
         ['말을 아낄 달', S.badP.m + '월'],
-        ['타고난 결', card.tag]
+        ['내 유형', card.tag]
       ]) +
       evToggle(c, '상황 선택은 맞힘으로 치지 않았어요. 장면은 원국과 지금 달의 흐름으로만 골랐어요.');
     return v31Ch(3, title, sub, body);
@@ -1149,22 +1184,19 @@
     0: '직장·동료', 1: '친구·지인', 2: '가족·친척', 3: '연인·썸', 4: '새로 만날 사람'
   };
   function rHit(c, S) {
-    if (S.sal) return posPlain((S.sal.at || []).join(' ')) + '에 ' + SAL_META[S.sal.name].plain + '가 앉아 있어요. ' + (R_SAL_BEHAVIOR[S.sal.name] || '');
-    if (S.rel) return posPlain(S.rel.at) + '에서 ' + (REL_META[S.rel.kind] || { plain: '두 자리가 맞물리는 자리' }).plain + '가 잡혀요. ' + (S.rel.pol === 'hap' ? '이어 주는 자리라 가까운 사람과 오래 가는 쪽이에요.' : S.rel.pol === 'chung' ? '부딪히는 자리라 가까울수록 서운함이 먼저 올라와요.' : '서로 시리는 자리라 말하지 않은 것이 오래 남아요.');
-    if (S.gyeok) return S.season + '에 태어나 ' + S.gyeok + ' 쪽이라, 사람 사이에서도 그 결이 먼저 보여요. ' + S.card.j + '.';
-    return S.card.j + '. ' + S.card.w + ' — 그래서 사람 사이에서 그 결이 먼저 드러나요.';
+    return signalScene(c, S) + '. 사람 사이에서도 그 장면이 먼저 나와요. ' + S.bestP.m + '월에는 먼저 안부를 전하고, ' + S.badP.m + '월에는 “괜찮아요”부터 하지 마세요.';
   }
   var R_LACK_PLAIN = { mok: '새로운 사람과 자리를 같이 하는 쪽', hwa: '기분을 드러내고 밝히는 쪽', to: '자리를 잡고 오래 머무는 쪽', geum: '선을 긋고 정리하는 쪽', su: '흘려보내고 말없이 기다리는 쪽' };
   function rFree1(c, S, R) {
-    var card = S.card, title = hookTitle(c, 'relation'), sub = '타고난 결 · ' + card.tag;
+    var card = S.card, title = hookTitle(c, 'relation'), sub = earlySub(c, S);
     R.add(title); R.add(sub);
     var hit = rHit(c, S); R.add(hit);
     var sc1 = card.tag + ' 쪽인 당신은 ' + card.j + '. 그래서 ' + S.bestP.m + '월에 사람이 들어와도 마음을 바로 열지 않고, ' + S.badP.m + '월까지 그 사람이 곁에 남아 있는지를 먼저 봐요.';
-    var sc2 = card.j + ' — ' + (S.sal ? SAL_META[S.sal.name].plain + '가 붙어 있어 사람들 사이에서 그 자리가 먼저 보여요.' : (S.rel ? (REL_META[S.rel.kind] || {}).plain + '가 붙어 있어 가까운 사람과 그 자리에서 먼저 부딪혀요.' : '그 결이 사람을 고르는 눈에도 그대로 나와요.'));
+    var sc2 = '“괜찮아요” 하고 웃어넘긴 말을 집에 와서 다시 듣는 장면이 ' + S.badP.m + '월에 또 나와요. ' + card.w + ' — 그 말을 넘긴 사람은 벌써 잊었답니다.';
     var cost = '그 대가는 웃으며 넘긴 말을 혼자 밤에 다시 듣느라 마음이 먼저 지치는 것이에요. 그 말을 넘긴 사람은 벌써 잊었답니다.';
     R.add(sc1); R.add(sc2); R.add(cost);
-    var body = '<div class="v29-type"><span class="vt-k">타고난 결</span><b class="vt-name">「' + esc(card.tag) + '」</b><p class="vt-line">' + esc(card.j) + ' — 그게 타고난 결이에요.</p></div>' +
-      typeTag(card.tag) + hitHead('맞힘 판정', hit) +
+    var body = typeBlock(c, S) +
+      typeTag(card.tag) + hitHead('맞힘 판정', hit) + shareBox(punchLine(c, S)) +
       scenes('찔리는 장면 둘', [
         { k: '그 자리에서', q: '“괜찮아요.”', a: sc1 },
         { k: '집에 와서', q: '“그 말은 무슨 뜻이었을까.”', a: sc2 }
@@ -1454,10 +1486,7 @@
   };
   var M_LACK_PLAIN = { mok: '같이 새로 시작해 보는 쪽', hwa: '좋다고 바로 표현해 주는 쪽', to: '가만히 곁을 지켜 주는 쪽', geum: '선을 분명하게 그어 주는 쪽', su: '말없이 기다려 주는 쪽' };
   function mHit(c, S) {
-    if (S.sal) return posPlain((S.sal.at || []).join(' ')) + '에 ' + SAL_META[S.sal.name].plain + '가 앉아 있어. ' + (M_SAL_BEHAVIOR[S.sal.name] || '');
-    if (S.rel) return posPlain(S.rel.at) + '에서 ' + (REL_META[S.rel.kind] || { plain: '두 자리가 맞물리는 자리' }).plain + '가 잡혀 있어. ' + (S.rel.pol === 'hap' ? '이어 주는 자리라 붙으면 오래 가.' : S.rel.pol === 'chung' ? '부딪히는 자리라 가까울수록 같은 곳에서 부딪혀.' : '서로 시리는 자리라 말 안 한 게 쌓여.');
-    if (S.gyeok) return S.season + '에 태어나 ' + S.gyeok + ' 쪽이야. ' + S.card.j + ' — 그래서 둘이 붙으면 이 결이 먼저 나와.';
-    return S.card.j + '. ' + S.card.w + ' — 둘이 붙으면 이게 먼저 터져.';
+    return signalScene(c, S).replace(/입니다$/, '이야') + '. 둘이 붙으면 그 장면이 먼저 터져. ' + S.bestP.m + '월엔 먼저 말로 꺼내고, ' + S.badP.m + '월엔 밥부터 먹고 말해.';
   }
   function mParts(c, S) {
     if (S.sub) return S.sub;
@@ -1474,15 +1503,15 @@
     return { parts: parts, sorted: sorted, best: sorted[0], worst: sorted[sorted.length - 1], overall: Math.round((parts[0].score + parts[1].score + parts[2].score + parts[3].score) / 4), rel: null, dayHap: 0, dayChung: 0, dayOther: 0 };
   }
   function mFree1(c, S, R) {
-    var card = S.card, title = hookTitle(c, 'match'), sub = '타고난 결 · ' + card.tag;
+    var card = S.card, title = hookTitle(c, 'match'), sub = earlySub(c, S);
     R.add(title); R.add(sub);
     var hit = mHit(c, S); R.add(hit);
     var sc1 = card.tag + ' 쪽인 너는 ' + card.j + '. 둘이 붙으면 이 결이 먼저 나와서, ' + S.bestP.m + '월에는 맞춰 주다가도 ' + S.badP.m + '월에는 참은 게 한번에 나와.';
-    var sc2 = card.j + ' — ' + (S.sal ? SAL_META[S.sal.name].plain + '가 붙어 있어 둘 사이에서 그 자리가 먼저 보여.' : (S.rel ? (REL_META[S.rel.kind] || {}).plain + '가 붙어 있어 둘이 같은 자리에서 먼저 부딪혀.' : '그 결이 둘 사이에서 그대로 나와.'));
+    var sc2 = '“나 안 화났어” 하고 다음 날 같은 말로 또 싸우는 장면이 ' + S.badP.m + '월에 또 나와. ' + card.w + ' — 화났으면 화났다고 먼저 말해.';
     var cost = '그 대가는 “괜찮아” 하고 넘긴 게 상대한테는 진짜 괜찮은 줄로 들리는 거야. 그게 ' + S.badP.m + '월에 한번에 터져.';
     R.add(sc1); R.add(sc2); R.add(cost);
-    var body = '<div class="v29-type"><span class="vt-k">타고난 결</span><b class="vt-name">「' + esc(card.tag) + '」</b><p class="vt-line">' + esc(card.j) + '. ' + esc(card.s) + '.</p></div>' +
-      typeTag(card.tag) + hitHead('맞힘 판정', hit) +
+    var body = typeBlock(c, S) +
+      typeTag(card.tag) + hitHead('맞힘 판정', hit) + shareBox(punchLine(c, S)) +
       scenes('찔리는 장면 둘', [
         { k: '싸울 때', q: '“괜찮아.”', a: sc1 },
         { k: '그 말 뒤에', q: '“우리 왜 이래?”', a: sc2 }
@@ -1723,21 +1752,18 @@
   };
   var N_LACK_PLAIN = { mok: '새로 시작하는 쪽', hwa: '드러내고 밝히는 쪽', to: '자리를 잡고 머무는 쪽', geum: '끊고 정리하는 쪽', su: '흘려보내고 기다리는 쪽' };
   function nHit(c, S) {
-    if (S.sal) return posPlain((S.sal.at || []).join(' ')) + '에 ' + SAL_META[S.sal.name].plain + '가 앉아 있어요. ' + (N_SAL_BEHAVIOR[S.sal.name] || '');
-    if (S.rel) return posPlain(S.rel.at) + '에서 ' + (REL_META[S.rel.kind] || { plain: '두 자리가 맞물리는 자리' }).plain + '가 잡혀 있어요. ' + (S.rel.pol === 'hap' ? '이어 주는 자리라 2027년에는 사람과 일이 한쪽으로 모여요.' : S.rel.pol === 'chung' ? '부딪히는 자리라 2027년에는 큰 결정을 하루 재고 보는 쪽이 남아요.' : '서로 시리는 자리라 2027년에는 말을 아끼는 달이 따로 있어요.');
-    if (S.gyeok) return S.season + '에 태어나 ' + S.gyeok + ' 쪽이에요. ' + S.card.j + ' — 그래서 2027년도 그 방식으로 풀려요.';
-    return S.card.j + '. ' + S.card.s + ' — 2027년에 그 결이 먼저 보여요.';
+    return signalScene(c, S) + '. 2027년에도 그 순서로 풀려요. ' + S.bestP.m + '월에 먼저 움직이고, ' + S.badP.m + '월에는 큰 결정을 미뤄 두세요.';
   }
   function nFree1(c, S, R) {
-    var card = S.card, title = hookTitle(c, 'newyear'), sub = '타고난 결 · ' + card.tag;
+    var card = S.card, title = hookTitle(c, 'newyear'), sub = earlySub(c, S);
     R.add(title); R.add(sub);
     var hit = nHit(c, S); R.add(hit);
     var sc1 = card.tag + ' 쪽인 당신은 ' + card.j + '. 2027년 ' + S.bestP.m + '월에 먼저 움직이고 ' + S.badP.m + '월에는 결정을 미뤄 두세요.';
-    var sc2 = card.j + ' — ' + (S.sal ? SAL_META[S.sal.name].plain + '가 붙어 있어 2027년에 그 자리가 먼저 움직여요.' : (S.rel ? (REL_META[S.rel.kind] || {}).plain + '가 붙어 있어 2027년에 그 자리에서 먼저 결정이 나요.' : '그 결이 2027년의 흐름에도 그대로 나와요.'));
+    var sc2 = '“조금 더 준비되면” 하다가 ' + S.bestP.m + '월을 보내는 장면이 올해 또 나와요. ' + card.w + ' — 준비는 움직이면서 하는 쪽이 남아요.';
     var cost = '그 대가는 열두 달 중 ' + S.badP.m + '월에 한 번 크게 흔들리고, 그 뒤를 정리하느라 시간을 쓰는 것이에요.';
     R.add(sc1); R.add(sc2); R.add(cost);
-    var body = '<div class="v29-type"><span class="vt-k">타고난 결</span><b class="vt-name">「' + esc(card.tag) + '」</b><p class="vt-line">' + esc(card.j) + ' — 그게 타고난 결이에요.</p></div>' +
-      typeTag(card.tag) + hitHead('맞힘 판정', hit) +
+    var body = typeBlock(c, S) +
+      typeTag(card.tag) + hitHead('맞힘 판정', hit) + shareBox(punchLine(c, S)) +
       scenes('찔리는 장면 둘', [
         { k: '연초', q: '“올해는 진짜 해야지.”', a: sc1 },
         { k: '결정 앞에서', q: '“조금 더 준비되면…”', a: sc2 }
@@ -1793,7 +1819,7 @@
         ['가장 좋은 달', ym(S.best)],
         ['조심할 달', ym(S.bad)],
         ['두 번째 돈줄', ym(S.g2)],
-        ['타고난 결', card.tag]
+        ['내 유형', card.tag]
       ]) +
       evToggle(c, '상황 선택은 맞힘으로 치지 않았어요. 장면은 원국과 2027년의 달 흐름으로만 골랐어요.');
     return v31Ch(3, title, sub, body);
@@ -2067,9 +2093,10 @@
     var base = oldCardLine(c);
     var card = cardOf(c);
     var lineField = c.menu === 'wealth' ? 'j' : c.menu === 'love' ? 'j' : c.menu === 'relation' ? 'w' : c.menu === 'match' ? 'j' : 'w';
+    var S = prep(c);
     return {
       title: hookTitle(c, c.menu), line: card[lineField], el: base.el, key: base.key,
-      punch: base.punch, tip: base.tip, fun: base.fun, img: base.img
+      punch: punchLine(c, S), tip: base.tip, fun: base.fun, img: base.img
     };
   }
 
