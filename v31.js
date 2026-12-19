@@ -434,18 +434,9 @@
   function hitHead(kicker, text) { var k = kicker === '맞힘 판정' ? '먼저, 이 장면' : kicker; return '<div class="v31-hit"><span class="v31-hit-k">' + k + '</span><p>' + text + '</p></div>'; }
   function costLine(text) { return text ? '<p class="v31-cost"><b>그 대가</b> ' + text + '</p>' : ''; }
   function typeTag(tag) { return ''; }
-  function tocBlock(c, menu, R) {
-    var meta = TOC_META[menu] || [];
-    var S_ = prep(c); var out = '<div class="v31-toc">';
-    meta.forEach(function (m) {
-      var no = m[0], title = m[1], preview = m[2](c), q = m[3];
-      var line = no + '장 ' + title + ' — ' + preview + ' 답하는 질문: ' + q + ' (' + S_.tag + ').';
-      if (R) R.add(line);
-      out += '<div class="v31-toc-row"><span class="v31-toc-no">' + pad2(no) + '</span><div><b>' + title + '</b>' +
-        '<p class="v31-toc-prev">' + preview + '</p></div></div>';
-    });
-    return out + '</div>';
-  }
+  var TEACHER_FIG = { wealth: ['assets/sangun-char.webp?v=28','산군 선생'], love: ['assets/dohwa-char.webp?v=262','도화 낭자'], relation: ['assets/wolgaksi-char.webp?v=28','월하 각시'], match: ['assets/dongja-char.webp?v=28','애기 동자'], newyear: ['assets/cheongun-char.webp?v=28','청운 도령'] };
+  function teacherFig(c, line) { var t = TEACHER_FIG[c.menu] || TEACHER_FIG.wealth; return '<figure class="v34-fig"><img src="' + t[0] + '" alt="' + t[1] + ' 일러스트" loading="lazy"><figcaption>' + line + '</figcaption></figure>'; }
+  function tocBlock(c, menu, R) { return ''; }
   function situationText(c) {
     var s = c.situ || {}, m = c.menu;
     if (m === 'wealth') {
@@ -596,12 +587,12 @@
   };
   function wFree2(c, S, R) {
     var sp = S.sp, card = S.card;
-    var title = card.tag + '에게 비어 있는 ' + S.lack + ' 자리';
+    var title = card.tag + ' — 혼자서는 약한 쪽';
     var sub = card.tag + ' — 왜 벌어도 남지 않는가';
     R.add(title); R.add(sub);
-    var open = '자네 돈이 새는 건 많이 써서가 아니오. ' + S.tag + ' 쪽인 자네는 ' + S.lack + ' 자리가 비어 있어 그 자리를 채우려는 지출이 먼저 나가게. 특히 ' + W_LACK_PLAIN[S.lackKey] + '에 약하네.';
+    var open = '자네 돈이 새는 건 많이 써서가 아니오. ' + W_LACK_PLAIN[S.lackKey] + '이 약해서, 그걸 잘하는 사람이나 물건에 돈이 먼저 나가게. 부탁을 거절 못 하거나, 끊어야 할 걸 못 끊는 식일세.';
     R.add(open);
-    var empty = '자네는 ' + SP_PLAIN.bi + ' ' + sp.bi + '자리, ' + SP_PLAIN.sik + ' ' + sp.sik + '자리, ' + SP_PLAIN.jae + ' ' + sp.jae + '자리일세. 그중 ' + SP_PLAIN[S.lackKey === 'su' ? 'jae' : S.lackKey === 'mok' ? 'inp' : S.lackKey === 'hwa' ? 'sik' : S.lackKey === 'to' ? 'bi' : 'gwan'] + '이 자네 통장을 먼저 비우는 쪽이네.';
+    var empty = '쉽게 말하면 이렇네. ' + (sp.bi>=2?'사람한테 먼저 쓰고':sp.sik>=2?'만들고 벌이는 건 잘하는데 값 매기는 게 늦고':sp.jae>=2?'돈 버는 길은 여러 개 보는데 한곳에 묶어 두는 게 약하고':'버는 것보다 지키는 게 약해서') + ', 그래서 통장에 남는 게 적네.';
     R.add(empty);
     var rep;
     if (sp.bi >= 2) rep = '카톡으로 “이번엔 내가 쏠게” 보내 놓고 결제 버튼 앞에서 3초 멈추는 장면이 ' + S.bestP.m + '월에도 또 나오게. 그 3초가 아까우면 처음부터 “반반 하자”를 먼저 꺼내게.';
@@ -611,7 +602,7 @@
     R.add(rep);
     var past = S.past.text + '였지. 그때도 지금과 같은 자리에서 돈이 먼저 나갔을 걸세. 그 시기를 기억해 두면 지금의 반복도 끊기네.';
     R.add(past);
-    var body = typeTag(card.tag) + P(open) +
+    var body = teacherFig(c, '그림으로 보면 이래요. 약한 쪽은 남한테 기대고, 강한 쪽은 혼자 밀어붙여요.') + P(open) +
       '<p class="v29-block-k">' + S.tag + ' — 빈자리 하나, 반복 장면 하나, 지난 시기 하나</p>' +
       U.doList([empty, rep, past]) +
       P('자네가 아껴야 할 것은 남들보다 적게 쓰는 것이 아니라, ' + S.tag + ' 쪽 결이 먼저 손을 뻗는 그 순간을 한 번 멈추는 것이네.') +
@@ -915,18 +906,18 @@
   }
   function lFree2(c, S, R) {
     var sp = S.sp, card = S.card, call = lCall(c);
-    var title = card.tag + '에게 비어 있는 ' + S.lack + ' 자리';
-    var sub = card.tag + ' — 끌린 게 아니라 빈자리에 끌렸어요';
+    var title = card.tag + ' — 혼자서는 약한 쪽';
+    var sub = card.tag + ' — 끌린 게 아니라 약한 쪽에 끌렸어요';
     R.add(title); R.add(sub);
-    var open = call + ', 자꾸 흔들리는 건 성격이 약해서가 아니에요. ' + S.tag + ' 쪽인 분은 ' + S.lack + ' 자리가 비어 있어, 그 자리를 가진 사람에게 설명 없이 끌리게 돼요. ' + L_LACK_PLAIN[S.lackKey] + '이 없어서 그걸 가진 사람이 유난히 커 보이는 거죠.';
-    var empty = '표현하고 움직이는 힘은 ' + sp.sik + '자리, 참고 기다리는 힘은 ' + sp.gwan + '자리, 받아들이는 힘은 ' + sp.inp + '자리예요. 그중 ' + (sp.sik >= 2 ? '표현이 먼저 나가 확인 못 받은 서운함이 더 커지는 쪽' : sp.gwan >= 2 ? '참는 힘이 커서 좋아해도 티를 끝까지 안 내는 쪽' : sp.inp >= 2 ? '받아 주는 힘이 커서 상대가 조금만 비어도 다 채우려 드는 쪽' : '표현과 참음이 반반이라 한 번 쥐고 놓지를 못하는 쪽') + '이 반복을 만들어요.';
+    var open = call + ', 자꾸 흔들리는 건 성격이 약해서가 아니에요. ' + L_LACK_PLAIN[S.lackKey] + '이 약해서, 그걸 가진 사람한테 설명 없이 끌려요. 그 사람 말 한마디가 유난히 크게 들리는 거죠.';
+    var empty = '쉽게 말하면, ' + (sp.sik>=2?'좋아하면 티가 먼저 나서 확인 못 받으면 서운함이 커져요':sp.gwan>=2?'좋아해도 티를 끝까지 안 내서 상대가 몰라요':sp.inp>=2?'상대가 조금만 비어도 내가 다 채우려 들어요':'표현과 참음이 반반이라 한 번 쥐면 놓지를 못해요') + '. 그게 반복을 만들어요.';
     var rep = (sp.sik >= 2 ? '답장이 짧아진 날 밤에 소설을 세 편 쓰고, 아침에 “바빴어?” 한 줄을 지우고 다시 쓰는 장면이 ' : sp.inp >= 2 ? '상대가 조금만 힘들다고 하면 내 하루를 다 내주고, 정작 나는 아무에게도 말 못 하는 장면이 ' : '먼저 연락 안 하겠다고 다짐하고 새벽 두 시에 지우개질하는 장면이 ') + S.bestP.m + '월에도 또 나와요. ' + card.tag + ' 쪽은 그 장면이 나올 때 손을 멈추고 하루를 재 봐요.';
     var past = S.past.text + '였어요. 그때도 같은 자리에서 마음을 먼저 주고 혼자 정리했을 거예요. 그 시기를 기억해 두면 이번엔 덜 아파요.';
     R.add(open); R.add(empty); R.add(rep); R.add(past);
-    var body = typeTag(card.tag) + P(open) +
+    var body = teacherFig(c, '그림으로 보면 이래요. 약한 쪽은 남한테 기대고, 강한 쪽은 혼자 밀어붙여요.') + P(open) +
       '<p class="v29-block-k">' + S.tag + ' — 빈자리 하나, 반복 장면 하나, 지난 시기 하나</p>' +
       U.doList([empty, rep, past]) +
-      P('끌리는 건 취향이 아니라 비어 있는 자리예요. 그 자리를 내가 먼저 알고 채우면 덜 다쳐요. ' + call + ', 그 한 가지만 기억해 두세요.') +
+      P('끌리는 건 취향이 아니라 내가 약한 쪽이에요. 그걸 먼저 알고 채우면 덜 다쳐요. ' + call + ', 그 한 가지만 기억해 두세요.') +
       evToggle(c, '비어 있는 오행과 식상·관성·인성의 개수, 지난 십 년의 흐름을 겹쳐 보았어요.');
     return v31Ch(2, title, sub, body);
   }
@@ -1206,18 +1197,18 @@
   }
   function rFree2(c, S, R) {
     var sp = S.sp, card = S.card, dir = S.dir;
-    var title = card.tag + '에게 비어 있는 ' + S.lack + ' 자리';
+    var title = card.tag + ' — 혼자서는 약한 쪽';
     var sub = card.tag + ' — 왜 같은 사람에게 자꾸 마음을 빼앗기나';
     R.add(title); R.add(sub);
-    var open = '당신에게 비어 있는 쪽은 ' + S.lack + '이에요. ' + S.tag + ' 쪽인 당신은 ' + R_LACK_PLAIN[S.lackKey] + '이 없어서, 그 자리를 가진 사람에게 설명 없이 끌리게 돼요. 그 사람이 주는 말 한마디가 유난히 크게 들이는 거죠.';
-    var empty = '사람에게 먼저 기대는 힘은 ' + sp.bi + '자리, 예의를 지키는 힘은 ' + sp.gwan + '자리, 받아 주는 힘은 ' + sp.inp + '자리예요. 그중 ' + (sp.bi >= 2 ? '사람에게 먼저 기대고 먼저 챙기시는 쪽' : sp.gwan >= 2 ? '예의와 책임을 먼저 보는 쪽' : sp.inp >= 2 ? '받아 주는 힘이 커서 상대가 비면 당신이 다 채우려 드는 쪽' : '깊게 사귀는 대신 한 사람에게 다 기대게 되는 쪽') + '이 반복을 만들어요.';
+    var open = '같은 사람한테 자꾸 마음이 가는 건 우연이 아니에요. ' + R_LACK_PLAIN[S.lackKey] + '이 약해서, 그걸 가진 사람한테 설명 없이 끌리게 돼요. 그 사람 말 한마디가 유난히 크게 들리는 거죠.';
+    var empty = '쉽게 말하면, ' + (sp.bi>=2?'사람을 먼저 챙기고 먼저 기대는 쪽이에요':sp.gwan>=2?'예의와 책임을 먼저 봐서 싫은 말도 웃고 넘겨요':sp.inp>=2?'받아 주는 힘이 커서 상대가 비면 당신이 다 채우려 들어요':'깊게 사귀는 대신 한 사람에게 다 기대게 돼요') + '. 그게 반복을 만들어요.';
     var rep = (sp.bi >= 2 ? '“괜찮아요” 하고 웃어넘긴 뒤 집에 오는 길에 그 말을 다시 듣는 장면이 ' : sp.gwan >= 2 ? '싫은 말도 예의상 웃으며 넘기고 나서 혼자 속앓이하는 장면이 ' : sp.inp >= 2 ? '상대가 조금만 비어도 내가 다 채우다가 정작 내 얘기는 못 하는 장면이 ' : '가까워질수록 먼저 거리를 재는 장면이 ') + S.bestP.m + '월에도 또 나와요. ' + card.tag + ' 쪽은 그 장면이 나오면 말을 한 박자 늦춰요.';
     var past = S.past.text + '였어요. 그때도 같은 자리에서 마음을 먼저 빼앗기고 혼자 정리했을 거예요. 그 시기를 기억해 두면 이번엔 덜 지쳐요.';
     R.add(open); R.add(empty); R.add(rep); R.add(past);
-    var body = typeTag(card.tag) + P(open) +
+    var body = teacherFig(c, '그림으로 보면 이래요. 약한 쪽은 남한테 기대고, 강한 쪽은 혼자 밀어붙여요.') + P(open) +
       '<p class="v29-block-k">' + S.tag + ' — 빈자리 하나, 반복 장면 하나, 지난 시기 하나</p>' +
       U.doList([empty, rep, past]) +
-      P('그 사람을 바꾸려 하지 마시고, 무엇이 비었는지부터 비춰 보세요. 그 자리를 당신이 알고 채우면 덜 다치게 된답니다. 오늘의 질문 방향은 「' + dir.label + '」이에요.') +
+      P('그 사람을 바꾸려 하지 마시고, 내가 약한 쪽이 뭔지부터 보세요. 그걸 알고 채우면 덜 다치게 된답니다. 오늘의 질문 방향은 「' + dir.label + '」이에요.') +
       evToggle(c, '비어 있는 오행과 비겁·관성·인성의 개수, 지난 십 년의 흐름을 겹쳐 보았어요.');
     return v31Ch(2, title, sub, body);
   }
@@ -1521,15 +1512,15 @@
   }
   function mFree2(c, S, R) {
     var sp = S.sp, card = S.card;
-    var title = card.tag + '에게 비어 있는 ' + S.lack + ' 자리';
+    var title = card.tag + ' — 혼자서는 약한 쪽';
     var sub = card.tag + ' — 같은 자리에서 또 넘어지는 까닭';
     R.add(title); R.add(sub);
-    var open = '둘이 같은 자리에서 또 넘어지는 건 성격 때문이 아니야. ' + S.lack + ' 자리가 비어 있어서, 그 자리를 가진 쪽에게 자꾸 확인하고 싶어져. ' + card.tag + ' 쪽인 너는 ' + M_LACK_PLAIN[S.lackKey] + '이 없어서 그걸 가진 사람이 유난히 커 보여.';
-    var empty = '표현하는 힘 ' + sp.sik + '자리, 참는 힘 ' + sp.gwan + '자리, 사람에게 기대는 힘 ' + sp.bi + '자리야. 그중 ' + (sp.sik >= 2 ? '표현이 먼저 나가서 말이 먼저 터뜨리는 쪽' : sp.gwan >= 2 ? '참는 힘이 세서 괜찮은 척하다 세 개를 넘으면 한번에 터지는 쪽' : sp.bi >= 2 ? '사람에게 먼저 기대고 먼저 챙기다가 혼자 지치는 쪽' : '표현과 참음이 반반이라 상대가 네 속을 못 읽는 쪽') + '이 싸움을 만들어.';
+    var open = '둘이 같은 데서 또 넘어지는 건 성격 때문이 아니야. ' + M_LACK_PLAIN[S.lackKey] + '이 약해서, 그걸 가진 쪽한테 자꾸 확인하고 싶어져. 그 사람이 유난히 커 보이는 거야.';
+    var empty = '쉽게 말하면, ' + (sp.sik>=2?'말이 먼저 터져서 싸움이 커져':sp.gwan>=2?'괜찮은 척 참다가 한 번에 터져':sp.bi>=2?'먼저 챙기다가 혼자 지쳐서 서운해져':'표현과 참음이 반반이라 상대가 네 속을 못 읽어') + '. 그게 싸움을 만들어.';
     var rep = '“나 안 화났어” 하고 다음 날 또 같은 말로 싸우는 장면이 ' + S.bestP.m + '월에도 또 나와. ' + card.tag + ' 쪽은 화났을 때 말수를 줄이는 대신 “지금 화나 있어” 한 마디를 먼저 꺼내 봐.';
     var past = S.past.text + '였어. 그때도 같은 자리에서 먼저 지쳤을 거야. 그 시기를 기억해 두면 이번엔 같은 데서 또 넘어지지 않아.';
     R.add(open); R.add(empty); R.add(rep); R.add(past);
-    var body = typeTag(card.tag) + P(open) +
+    var body = teacherFig(c, '그림으로 보면 이래요. 약한 쪽은 남한테 기대고, 강한 쪽은 혼자 밀어붙여요.') + P(open) +
       '<p class="v29-block-k">' + S.tag + ' — 빈자리 하나, 반복 장면 하나, 지난 시기 하나</p>' +
       U.doList([empty, rep, past]) +
       P('둘이 자꾸 같은 데서 부딪히는 건 서로를 너무 똑같이 알기 때문이기도 해. 미워서가 아니라 네가 너무 잘 알아서 먼저 지치는 거야. ' + S.bestP.m + '월에 그 순서를 한 번 바꿔 봐.') +
@@ -1773,15 +1764,15 @@
   }
   function nFree2(c, S, R) {
     var sp = S.sp, card = S.card;
-    var title = card.tag + '에게 비어 있는 ' + S.lack + ' 자리';
-    var sub = card.tag + ' — 올해 비는 자리, 채우는 자리';
+    var title = card.tag + ' — 혼자서는 약한 쪽';
+    var sub = card.tag + ' — 올해 약한 쪽, 채우는 법';
     R.add(title); R.add(sub);
-    var open = '2027년에 흔들리는 건 운이 나빠서가 아니에요. ' + S.lack + ' 자리가 비어 있어서, 그 자리에서 먼저 지쳐요. ' + card.tag + ' 쪽인 당신은 ' + N_LACK_PLAIN[S.lackKey] + '이 없어서 그 자리를 가진 사람에게 자꾸 기대게 되고, 그 사람이 흔들리면 하루도 같이 흔들려요.';
-    var empty = '돈 다루는 쪽 ' + sp.jae + '자리, 지키는 쪽 ' + sp.gwan + '자리, 받아들이는 쪽 ' + sp.inp + '자리로 2027년을 보면 ' + (sp.gwan >= 2 ? '책임이 먼저 와서 그 책임을 다 받으려다 지치는 쪽' : sp.jae >= 2 ? '돈이 도는 자리가 많아 그 자리를 다 쫓다가 지치는 쪽' : sp.inp >= 2 ? '배울 것이 많아 시작만 하고 끝내지 못하는 쪽' : '자주 보는 자리에서 사람을 통해 지치는 쪽') + '이에요.';
+    var open = '2027년에 흔들리는 건 운이 나빠서가 아니에요. ' + N_LACK_PLAIN[S.lackKey] + '이 약해서, 그걸 잘하는 사람한테 자꾸 기대게 돼요. 그 사람이 흔들리면 내 하루도 같이 흔들리는 거예요.';
+    var empty = '쉽게 말하면, ' + (sp.gwan>=2?'책임을 다 받으려다 먼저 지쳐요':sp.jae>=2?'돈 되는 일이 여러 개 보여서 다 쫓다가 지쳐요':sp.inp>=2?'배울 게 많아 시작만 하고 끝을 못 내요':'자주 보는 사람한테 기대다가 지쳐요') + '. 올해는 그 순서만 바꾸면 돼요.';
     var rep = (sp.gwan >= 2 ? '“조금 더 준비되면” 하다가 ' + S.badP.m + '월을 보내는 장면이 ' : '“다음 주부터” 하다가 ' + S.bestP.m + '월이 지나고 ' + S.badP.m + '월에야 움직이는 장면이 ') + '2027년에도 또 나와요. ' + card.tag + ' 쪽은 계획을 하루 안에 하나만 적어 두세요.';
     var past = S.past.text + '였어요. 그때도 같은 자리에서 먼저 지쳤을 거예요. 그 시기를 기억해 두면 올해는 같은 자리를 피할 수 있어요.';
     R.add(open); R.add(empty); R.add(rep); R.add(past);
-    var body = typeTag(card.tag) + P(open) +
+    var body = teacherFig(c, '그림으로 보면 이래요. 약한 쪽은 남한테 기대고, 강한 쪽은 혼자 밀어붙여요.') + P(open) +
       '<p class="v29-block-k">' + S.tag + ' — 빈자리 하나, 반복 장면 하나, 지난 시기 하나</p>' +
       U.doList([empty, rep, past]) +
       P('2027년에 당신이 채워야 할 것은 자주 보는 자리에서 사람을 고르는 눈이에요. ' + ym(S.best) + '에 새로 들어오는 사람을 첫인상으로 지우지 마세요.') +

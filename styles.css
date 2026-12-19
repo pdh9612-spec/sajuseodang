@@ -2789,3 +2789,19 @@ body{font-size:15px}
 .seal-card.is-sel .sc-sub{-webkit-line-clamp:2}
 .sc-stamp{right:2px;width:32px;height:32px;font-size:16px}
 .v29-sealed.is-cap .seal-card{filter:none;opacity:.55}
+
+/* v34 — 잠긴 장 한지 액자 카드 + 선생 그림 */
+.v34-fig{margin:6px 0 14px;display:flex;gap:12px;align-items:center}
+.v34-fig img{width:84px;height:104px;object-fit:cover;object-position:50% 8%;border:1px solid rgba(216,178,106,.55);border-radius:3px;box-shadow:0 0 0 3px rgba(216,178,106,.12),0 6px 18px rgba(0,0,0,.45)}
+.v34-fig figcaption{flex:1;font-size:13.5px;line-height:1.65;color:#CBBfa5;color:#CBBFA5;word-break:keep-all}
+.seal-list{gap:10px;margin:14px 0 10px;display:flex;flex-direction:column}
+.seal-card{min-height:0;border:1px solid rgba(216,178,106,.5);border-radius:4px;background:linear-gradient(160deg,rgba(216,178,106,.10),rgba(20,16,10,.6) 55%);box-shadow:0 0 14px rgba(216,178,106,.14),inset 0 0 0 3px rgba(216,178,106,.08);transition:transform .16s ease,box-shadow .25s ease,filter .25s ease;cursor:pointer;text-align:left}
+.seal-card:hover{box-shadow:0 0 22px rgba(216,178,106,.30),inset 0 0 0 3px rgba(216,178,106,.14);filter:brightness(1.07)}
+.seal-card:active{transform:scale(.985);filter:brightness(1.12)}
+.sc-paper{padding:15px 62px 15px 16px;background:linear-gradient(180deg,rgba(247,241,227,.07),rgba(247,241,227,.02));color:#E7D9BF;border:0;box-shadow:none;border-radius:3px}
+.sc-paper::after{display:block;inset:5px;border:1px solid rgba(216,178,106,.28);border-radius:2px}
+.sc-lock{display:inline-block;margin-top:7px;font-size:11px;letter-spacing:.08em;color:#D8B26A;border:1px solid rgba(216,178,106,.45);border-radius:2px;padding:2px 7px}
+.sc-stamp{right:14px;width:38px;height:38px;font-size:19px;opacity:.92}
+.seal-card.is-sel{border-color:rgba(232,196,120,.95);box-shadow:0 0 26px rgba(216,178,106,.42),inset 0 0 0 3px rgba(216,178,106,.18);filter:brightness(1.10)}
+.seal-card.is-sel .sc-paper{background:linear-gradient(180deg,rgba(247,241,227,.13),rgba(247,241,227,.04))}
+.v29-sealed.is-cap .seal-card{opacity:.6}
