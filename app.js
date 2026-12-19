@@ -3057,27 +3057,16 @@
     var footTop = CB - footBoxH;
     var y = footTop - 15;
 
-    var tagFS = 0, tagRows = [], tagRowH = 0, kwTop = 0, kwBlockH = 0;
+    var tagFS = 0, tagRows = [], tagRowH = 0, kwTop = 0, kwBlockH = 0, kwText = '';
     if (hasKws) {
-      var tagBuild = function (fs) {
-        ctx.font = '700 ' + fs + 'px "Nanum Myeongjo", serif';
-        var padX = 21, bw = 3, gapX = 18, maxW = CW - 12;
-        var items = kws.map(function (t) { return { t: t, w: Math.ceil(ctx.measureText(t).width) + padX * 2 + bw * 2 }; });
-        var rows = [], cur = [], curW = 0;
-        items.forEach(function (it) {
-          var add = cur.length ? gapX + it.w : it.w;
-          if (cur.length && curW + add > maxW) { rows.push({ items: cur, w: curW }); cur = []; curW = 0; add = it.w; }
-          cur.push(it); curW += add;
-        });
-        if (cur.length) rows.push({ items: cur, w: curW });
-        return rows;
-      };
-      var fsList = [31.5, 30.6, 30, 29.1, 28.2, 27.3, 26.4, 25.5], fi = 0;
-      tagRows = tagBuild(fsList[0]);
-      while (fi < fsList.length - 1 && tagRows.length > 2) { fi++; tagRows = tagBuild(fsList[fi]); }
-      tagFS = fsList[fi];
-      tagRowH = tagFS * 1.25 + 21;
-      kwBlockH = tagRows.length * tagRowH + (tagRows.length - 1) * 15;
+      /* v39 (Muse) — 키워드 네모칸 3개를 한 줄 글자로: 「혼자 다 짊어지는 사람 · 지갑에 자물쇠 필요 · 한 번 쓰면 큰손」 */
+      kwText = kws.join('  ·  ');
+      var kfs = 31.5, kwMaxW = CW - 12;
+      ctx.font = '700 ' + kfs + 'px "Nanum Myeongjo", serif';
+      while (kfs > 22 && ctx.measureText(kwText).width > kwMaxW) { kfs -= 0.5; ctx.font = '700 ' + kfs + 'px "Nanum Myeongjo", serif'; }
+      tagFS = kfs;
+      tagRowH = tagFS * 1.3;
+      kwBlockH = tagRowH;
       kwTop = y - kwBlockH;
       y = kwTop - 15;
     }
@@ -3179,17 +3168,8 @@
     /* 8) 키워드 — 네모칸 3개 (한지/먹선, radius 2px×3) */
     if (hasKws) {
       ctx.font = '700 ' + tagFS + 'px "Nanum Myeongjo", serif';
-      tagRows.forEach(function (row, ri) {
-        var x = W / 2 - row.w / 2;
-        var ry = kwTop + ri * (tagRowH + 15);
-        row.items.forEach(function (it) {
-          bjRound(ctx, x, ry, it.w, tagRowH, 6);
-          ctx.strokeStyle = 'rgba(74,56,32,.55)'; ctx.lineWidth = 2.5; ctx.stroke();
-          ctx.fillStyle = '#5C4626'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText(it.t, x + it.w / 2, ry + tagRowH / 2 + 1);
-          x += it.w + 18;
-        });
-      });
+      ctx.fillStyle = '#74592E'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(kwText, W / 2, kwTop + tagRowH / 2 + 1);
     }
 
     /* 9) 발 — 이름·생년월일(왼쪽) · 인주 낙관(오른쪽) */

@@ -2993,3 +2993,8 @@ body{background:#0B0907}
 .pull{margin:16px 0;padding:2px 0 2px 16px;border:0;border-left:1px solid rgba(237,227,209,.3);border-radius:0;background:none;font-family:var(--serif);font-size:16px;line-height:1.8;color:#EBDDBF;text-align:left;letter-spacing:-.02em}
 .ans-card{padding:22px 0 0;border:0;border-top:1px solid rgba(237,227,209,.16);border-radius:0;background:none}
 .cliff-line{border-left-color:rgba(237,227,209,.3);background:none}
+
+/* ---------- 10. 결과 카드 키워드 — 네모칸 3개 → 한 줄 글자 (Muse) ---------- */
+.res-card .rc-kw{display:block;margin:8px 4px 0;font-size:12.8px;line-height:1.55;text-align:center}
+.res-card .rc-kw span{display:inline;padding:0;border:0;border-radius:0;background:none;font-family:var(--serif);font-size:1em;font-weight:700;color:#74592E;white-space:normal}
+.res-card .rc-kw span + span::before{content:"·";margin:0 5px;color:#A98A4F;font-weight:400}
