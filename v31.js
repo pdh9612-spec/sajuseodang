@@ -403,8 +403,8 @@
      ============================================================ */
   var VTAG = '';
   function scenes(title, items) {
-    return '<div class="v29-scenes"><p class="v29-block-k">' + title + ' · ' + VTAG + '</p>' + items.map(function (it) {
-      return '<div class="v29-scene"><span class="scn-k">' + it.k + ' · ' + VTAG + '</span>' + (it.q ? '<i class="scn-q">' + it.q + '</i>' : '') + '<p class="scn-a">' + it.a + '</p></div>';
+    return '<div class="v29-scenes">' + items.map(function (it) {
+      return '<div class="v29-scene">' + (it.q ? '<i class="scn-q">' + it.q + '</i>' : '') + '<p class="scn-a">' + it.a + '</p></div>';
     }).join('') + '</div>';
   }
   function grid(items) {
@@ -418,7 +418,7 @@
     }).join('') + '</ul>';
   }
   function shareBox(text) { return text ? '<div class="v29-share"><span>한 줄</span><p>“' + text + '”</p></div>' : ''; }
-  function listBlock(title, items) { return '<p class="v29-block-k">' + title + ' · ' + VTAG + '</p>' + U.doList(items); }
+  function listBlock(title, items) { return U.doList(items); }
   function monthTable(rows) {
     return '<div class="v29-months">' + rows.map(function (x) {
       var cls = x.score >= 64 ? ' is-hi' : x.score <= 48 ? ' is-lo' : '';
@@ -433,16 +433,16 @@
   function pull(text) { return text ? '<div class="pull">“' + text + '”</div>' : ''; }
   function hitHead(kicker, text) { return '<div class="v31-hit"><span class="v31-hit-k">' + kicker + '</span><p>' + text + '</p></div>'; }
   function costLine(text) { return text ? '<p class="v31-cost"><b>그 대가</b> ' + text + '</p>' : ''; }
-  function typeTag(tag) { return '<p class="v31-tag">타고난 결 · ' + esc(tag) + '</p>'; }
+  function typeTag(tag) { return ''; }
   function tocBlock(c, menu, R) {
     var meta = TOC_META[menu] || [];
-    var S_ = prep(c); var out = '<div class="v31-toc"><p class="v29-block-k">' + S_.tag + ' 쪽 05~12장 목차</p>';
+    var S_ = prep(c); var out = '<div class="v31-toc">';
     meta.forEach(function (m) {
       var no = m[0], title = m[1], preview = m[2](c), q = m[3];
       var line = no + '장 ' + title + ' — ' + preview + ' 답하는 질문: ' + q + ' (' + S_.tag + ').';
       if (R) R.add(line);
-      out += '<div class="v31-toc-row"><span class="v31-toc-no">' + pad2(no) + '</span><div><b>' + title + ' · ' + S_.tag + '</b>' +
-        '<p class="v31-toc-prev">' + preview + '</p><em class="v31-toc-q">답하는 질문 · ' + q + ' · ' + S_.tag + '</em></div></div>';
+      out += '<div class="v31-toc-row"><span class="v31-toc-no">' + pad2(no) + '</span><div><b>' + title + '</b>' +
+        '<p class="v31-toc-prev">' + preview + '</p></div></div>';
     });
     return out + '</div>';
   }

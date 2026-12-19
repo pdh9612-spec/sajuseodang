@@ -1789,9 +1789,7 @@
 
     /* 첫 네 장 — 무료 구간에는 결제 유도를 두지 않는다 */
     c.free = C.freeCards(c);
-    html += '<div class="sec" id="free-zone"><div class="sec-top"><h3>여기까지는 그냥 보여 드려요</h3></div>' +
-      C.util.easyWords() +
-      '<p class="free-lead">어려운 표보다, 지금 내 이야기부터 읽어 보십시오.</p>';
+    html += '<div class="sec" id="free-zone">';
     c.free.forEach(function (ch) {
       var parts = String(ch.body).split('<!--more-->');
       var more = parts.slice(1).join('');
@@ -2194,12 +2192,10 @@
   function sealCardHtml(c, no, sel, cap) {
     var cc = c.chapters[no - 1]; if (!cc) return '';
     return '<button type="button" class="seal-card' + (sel ? ' is-sel' : '') + '" data-seal-pick="' + no + '" aria-pressed="' + (sel ? 'true' : 'false') + '"' + (cap ? ' disabled' : '') + '>' +
-      '<span class="sc-axis" aria-hidden="true"><i></i><i></i></span>' +
       '<span class="sc-paper">' +
-        '<span class="sc-head"><em class="sc-no">' + pad2(no) + '장</em><b class="sc-t">' + esc(cc.title) + '</b></span>' +
+        '<span class="sc-head"><em class="sc-no">' + pad2(no) + '</em><b class="sc-t">' + esc(cc.title) + '</b></span>' +
         '<span class="sc-sub">' + esc(cc.sub) + '</span>' +
-        (sel ? '<span class="sc-picked">선택됨</span>' : '') +
-        '<span class="sc-stamp" aria-hidden="true">封</span>' +
+        (sel ? '<span class="sc-stamp" aria-hidden="true">選</span>' : '') +
       '</span></button>';
   }
   /* 세 장을 한 장씩 펼치면 그 뒤로는 '남은 전부'만 — 끝까지 한 장씩 열면 7,920원으로 전체(4,990원)보다 비싸진다(Muse 검토) */
@@ -2214,7 +2210,7 @@
     var ui = C.v29 || {};
     var head = opened ? (ui.sealedMore ? ui.sealedMore(c) : '') : (ui.sealedHead ? ui.sealedHead(c) : '');
     return '<div class="sec v29-sealed' + (cap ? ' is-cap' : '') + (credit >= CONFIG.PRICING.snack.price * 2 && !cap ? ' has-save' : '') + '" id="sealed-zone">' +
-      '<div class="v29-sealed-head"><span class="vs-seal" aria-hidden="true">封</span><p>' + head + '</p></div>' +
+      '<div class="v29-sealed-head"><p>' + head + '</p></div>' +
       '<div class="seal-list" id="seal-list">' + locked.map(function (k) { return sealCardHtml(c, k, sel === k, cap); }).join('') + '</div>' +
       '<p class="seal-more-note">' + (cap ? '남은 장은 아래 한 번에 펼치기로 열 수 있습니다.' : '한 장을 누르면 금박 테두리로 표시됩니다. 다시 누르면 풀려요.') + '</p>' +
       '</div>';

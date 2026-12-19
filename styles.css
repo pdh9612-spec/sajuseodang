@@ -2769,3 +2769,23 @@ body{font-size:15px}
 .v31-upsell .cta:last-child{margin-bottom:0}
 .v31-up-all em{display:block;margin-top:3px;font-style:normal;font-size:11px;line-height:1.4;color:#F1DFBC;opacity:.9}
 .v31-up-one{opacity:.92}
+
+/* v32 — 족자 하나만 주인공. 잠긴 장은 목차, 캡션·태그 층 제거 */
+.ch-no,.ch-badge{display:none!important}
+.ch-title{font-size:24px}
+.ch-body p{font-size:16px;line-height:1.92}
+#free-zone .ch-sub{display:none}
+.vt-k,.v31-hit-k,.v31-tag,.v29-scenes .scn-k{display:none!important}
+.seal-list{gap:0;margin:10px 0 8px}
+.seal-card{min-height:0;border:0;border-bottom:1px dotted rgba(216,178,106,.28);background:none;filter:none;border-radius:0}
+.seal-card:first-child{border-top:1px dotted rgba(216,178,106,.28)}
+.sc-paper{padding:14px 46px 14px 2px;background:none;color:#E7D9BF;border:0;box-shadow:none;border-radius:0}
+.sc-paper::after{display:none}
+.sc-no{color:#B08F55}
+.sc-t{color:#F2E5C9;font-size:17px}
+.sc-sub{color:#9A8E7C;-webkit-line-clamp:1}
+.seal-card.is-sel{filter:none;border-color:rgba(216,178,106,.5)}
+.seal-card.is-sel .sc-paper{background:rgba(216,178,106,.05);box-shadow:none}
+.seal-card.is-sel .sc-sub{-webkit-line-clamp:2}
+.sc-stamp{right:2px;width:32px;height:32px;font-size:16px}
+.v29-sealed.is-cap .seal-card{filter:none;opacity:.55}
