@@ -2212,7 +2212,7 @@
     return '<div class="sec v29-sealed' + (cap ? ' is-cap' : '') + (credit >= CONFIG.PRICING.snack.price * 2 && !cap ? ' has-save' : '') + '" id="sealed-zone">' +
       '<div class="v29-sealed-head"><p>' + head + '</p></div>' +
       '<div class="seal-list" id="seal-list">' + locked.map(function (k) { return sealCardHtml(c, k, sel === k, cap); }).join('') + '</div>' +
-      '<p class="seal-more-note">' + (cap ? '남은 장은 아래 한 번에 펼치기로 열 수 있습니다.' : '봉인된 장이에요. 누르면 골라지고, 아래 버튼으로 펼칠 수 있어요.') + '</p>' +
+      '<p class="seal-more-note">' + (ui.sealNote ? ui.sealNote(c, cap) : '봉인된 장이에요. 누르면 골라지고, 아래 버튼으로 펼칠 수 있어요.') + '</p>' +
       '</div>';
   }
   /* v29 — 하단 바(#seal-bar)는 .view 밖(body)에 있다. 봉인 구역이 그려질 때 여기만 다시 채운다 */

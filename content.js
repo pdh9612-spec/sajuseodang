@@ -5617,12 +5617,32 @@
   var V29_UI = {
     sealedHead: function (c) {
       switch (c.menu) {
-        case 'wealth': return '<b>여기서부터는 봉인이오.</b><br>자네가 고른 것만 풀어 주겠네. 고른 장에는 인주로 표시하게.';
-        case 'love': return '<b>여기서부터는 봉인이에요.</b><br>고른 것만, 살짝 펼쳐 드릴게요. 고른 장에는 금박 테두리로 표시해 둘게요.';
-        case 'relation': return '<b>여기서부터는 봉인이에요.</b><br>고르신 것부터 하나씩 펼쳐 드릴게요. 고르신 장에는 인주로 표시해 둘게요.';
-        case 'match': return '<b>여기서부터는 봉인이야.</b><br>고른 것만 풀어 줄게. 고른 장에는 인주로 표시해 둬.';
-        case 'newyear': return '<b>여기서부터는 봉인이에요.</b><br>고른 것만 펼쳐 보여 드릴게요. 고른 장에는 인주로 표시할게요.';
+        case 'wealth': return '<b>돈 얘기는 여기서부터 진짜일세.</b><br>새는 구멍이랑 크게 잃는 순간은 봉인해 뒀네. 궁금한 장만 골라 보게, 인주로 표시해 두겠네.';
+        case 'love': return '<b>어머, 진짜 속마음은 여기부터예요.</b><br>그 사람이 숨기는 거랑 우리 온도, 봉인해 뒀어요. 궁금한 장만 살짝 골라 봐요.';
+        case 'relation': return '<b>사람 얘기는 여기서부터 깊어져요.</b><br>나를 살리는 사람과 피해야 할 유형을 봉인해 두었어요. 마음 가는 장부터 펼쳐 보세요.';
+        case 'match': return '<b>둘 얘기는 여기서부터 팩폭이야.</b><br>어디서 싸우고 누가 먼저 우는지 봉인해 뒀어. 궁금한 장만 골라.';
+        case 'newyear': return '<b>2027년 달력은 여기서부터 펼쳐집니다.</b><br>열두 달 등급표와 움직여도 되는 달을 봉인해 두었어요. 궁금한 장부터 고르세요.';
         default: return '<b>여기서부터는 봉인입니다.</b><br>고르신 장만 펼쳐 드립니다.';
+      }
+    },
+    sealNote: function (c, cap) {
+      if (cap) {
+        switch (c.menu) {
+          case 'wealth': return '남은 장은 아래에서 한 번에 펼치게. 한 장씩 더 하면 손해일세.';
+          case 'love': return '남은 건 아래에서 한 번에 펼쳐요. 그게 더 싸요, 어머.';
+          case 'relation': return '남은 장은 아래에서 한 번에 펼쳐 보세요. 그편이 이득이에요.';
+          case 'match': return '남은 건 아래에서 한 번에 펼쳐. 그게 더 싸.';
+          case 'newyear': return '남은 장은 아래에서 한 번에 펼쳐 보세요. 그편이 남아요.';
+          default: return '남은 장은 아래 한 번에 펼치기로 열 수 있습니다.';
+        }
+      }
+      switch (c.menu) {
+        case 'wealth': return '봉인된 장일세. 누르면 골라지고, 아래 버튼으로 펼치면 되네.';
+        case 'love': return '봉인해 둔 장이에요. 눌러서 고르고, 아래 버튼으로 살짝 펼쳐 봐요.';
+        case 'relation': return '봉인해 둔 장이에요. 눌러서 고르시고, 아래 버튼으로 펼쳐 보세요.';
+        case 'match': return '봉인해 둔 장이야. 눌러서 고르고 아래 버튼으로 펼쳐.';
+        case 'newyear': return '봉인해 둔 장입니다. 눌러서 고르고, 아래 버튼으로 펼쳐 보세요.';
+        default: return '봉인된 장이에요. 누르면 골라지고, 아래 버튼으로 펼칠 수 있어요.';
       }
     },
     sealedMore: function (c) {
