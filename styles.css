@@ -2820,3 +2820,46 @@ body{font-size:15px}
 .sc-stamp{right:16px;width:48px;height:48px;font-size:24px;opacity:1}
 .seal-card.is-sel{border-color:#e8c478;filter:brightness(1.06);box-shadow:0 12px 30px rgba(0,0,0,.6),0 0 38px rgba(232,196,120,.6),inset 0 0 0 4px rgba(163,51,39,.25)}
 .seal-card.is-sel .sc-paper{background:none}
+
+/* ============ v38 — 무료 끝 미리보기 · 모의 결제 확인 띠 · 시각 정확도 · 내 책장 · 공유 한 문장 ============ */
+.v38-end{margin-top:4px}
+.v38-k{display:block;margin:0 0 8px;font-size:12px;letter-spacing:.06em;color:#D8B26A;font-weight:700}
+.v38-exc{margin:0 0 18px;padding:13px 15px;border-left:2px solid rgba(216,178,106,.55);background:rgba(216,178,106,.05);font-size:15.5px;line-height:1.75;color:#E7DCC8;word-break:keep-all;border-radius:0 4px 4px 0}
+.v38-exc .v38-k{margin-bottom:4px}
+.v38-next .v38-chips{display:flex;flex-direction:column;gap:8px}
+.v38-chip{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:10px 12px;border:1px solid rgba(216,178,106,.35);border-radius:4px;background:rgba(255,255,255,.02);color:#EDE3D0;font-family:var(--sans);font-size:14.5px;line-height:1.5;text-align:left;cursor:pointer;word-break:keep-all}
+.v38-chip i{flex:0 0 auto;font-style:normal;font-size:11px;font-weight:700;letter-spacing:.04em;color:#0C0A0E;background:#D8B26A;border-radius:2px;padding:2px 6px}
+.v38-chip:active{transform:scale(.99);background:rgba(216,178,106,.10)}
+.v38-prev{margin-top:20px;padding:16px 15px 14px;border:1px solid rgba(216,178,106,.28);border-radius:6px;background:linear-gradient(170deg,rgba(216,178,106,.07),rgba(20,16,10,.35) 60%)}
+.v38-prev-list{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:10px}
+.v38-prev-list li{display:flex;flex-direction:column;gap:2px;padding-bottom:10px;border-bottom:1px dotted rgba(216,178,106,.22)}
+.v38-prev-list li:last-child{border-bottom:0;padding-bottom:0}
+.v38-prev-list b{font-family:var(--serif);font-size:15.5px;color:#F2E5C9;letter-spacing:-.02em}
+.v38-prev-list span{font-size:13px;line-height:1.6;color:#B9AC96;word-break:keep-all}
+.v38-sample{margin:2px 0 12px;padding:10px 10px 8px;border:1px dashed rgba(216,178,106,.4);border-radius:4px;background:rgba(0,0,0,.18)}
+.v38-sample-cap{display:inline-block;margin-bottom:6px;font-size:10.5px;letter-spacing:.06em;color:#B08F55}
+.v38-srow{display:grid;gap:6px;padding:5px 2px}
+.v38-sgrid.is-3 .v38-srow{grid-template-columns:1fr 1.2fr 1.2fr}
+.v38-sgrid.is-4 .v38-srow{grid-template-columns:1fr 1fr 1fr 1.2fr}
+.v38-srow.is-head{border-bottom:1px solid rgba(216,178,106,.3)}
+.v38-srow.is-head .v38-scell{font-size:10.5px;color:#D8B26A;font-weight:700}
+.v38-scell{font-size:12px;line-height:1.5;color:#E2D6BF;word-break:keep-all}
+.v38-price{margin:8px 0 0;font-size:12px;line-height:1.6;color:#A99C88;word-break:keep-all}
+.v38-receipt{margin:0 0 16px;padding:12px 14px;border:1px solid rgba(216,178,106,.5);border-radius:6px;background:linear-gradient(160deg,rgba(216,178,106,.12),rgba(20,16,10,.5));display:flex;flex-direction:column;gap:4px}
+.v38-rchip{align-self:flex-start;font-size:10.5px;font-weight:700;letter-spacing:.06em;color:#0C0A0E;background:#D8B26A;border-radius:2px;padding:3px 8px}
+.v38-rb{font-family:var(--serif);font-size:17px;color:#F6E7CA;letter-spacing:-.02em;line-height:1.4}
+.v38-rp{margin:0;font-size:13px;line-height:1.6;color:#D8CCB8}
+.v38-rnote{margin:0;font-size:12.5px;line-height:1.55;color:#B9AC96}
+.v38-hacc{margin:0 0 10px}
+.v38-hacc button{min-height:44px;font-size:13.5px}
+.v38-lines{margin:6px 0 10px;display:flex;flex-direction:column;gap:8px}
+.v38-line{width:100%;padding:11px 12px;border:1px solid rgba(216,178,106,.3);border-radius:4px;background:rgba(255,255,255,.02);color:#E7DCC8;font-family:var(--serif);font-size:14.5px;line-height:1.6;text-align:left;cursor:pointer;word-break:keep-all}
+.v38-line.is-on{border-color:#E8C478;background:rgba(216,178,106,.12);color:#F6E7CA;box-shadow:0 0 14px rgba(216,178,106,.25)}
+.v38-nameopt{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:12.5px;color:#B9AC96}
+.v38-nameopt input{width:18px;height:18px;accent-color:#D8B26A}
+.v38-shelf{margin-bottom:20px}
+.v38-shelf-card{padding:12px 14px;margin-bottom:10px;border:1px solid rgba(216,178,106,.35);border-radius:6px;background:rgba(216,178,106,.06)}
+.v38-sc-top{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}
+.v38-sc-top b{font-family:var(--serif);font-size:17px;color:#F6E7CA}
+.v38-sc-top span{font-size:12.5px;color:#B9AC96}
+.v38-sc-meta{margin:0 0 8px;font-size:12.5px;color:#D8CCB8}

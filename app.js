@@ -74,7 +74,7 @@
     gender: 'f', genderSet: false,
     y: null, m: null, d: null, birthRaw: '',
     cal: 'solar', leap: false,
-    hour: null, hourSet: false,
+    hour: null, hourSet: false, hourAcc: 'exact',   /* v38 — exact 정확히 · approx 대략 · none 몰라요 */
     partner: { raw: '', y: null, m: null, d: null, set: false, skipped: false, hour: null, hourSet: false },
     question: '', questionSet: false,
     questionNote: '', qError: '', nameError: '',
@@ -220,6 +220,54 @@
   }
 
   /* ---------------------------------------------------------
+     v38 — 로컬 주문(구매 기록). 이 기기에만 저장하고 북마크(위 내 사주)와 분리한다.
+     새로고침·뒤로가기 뒤에도 해금 상태를 되찾고, '내 책장'에서 이어서 연다.
+     --------------------------------------------------------- */
+  var ORD_LS = 'sajuseodang.orders.v1';
+  function ordersRead() {
+    try { var a = JSON.parse(localStorage.getItem(ORD_LS) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function ordersWrite(list) {
+    try { localStorage.setItem(ORD_LS, JSON.stringify(list.slice(0, 12))); } catch (e) { }
+  }
+  function orderSigOf(c) {
+    var h = STATE.hourSet ? (STATE.hour === null ? 'x' : STATE.hour) : '';
+    var acc = STATE.hourAcc || 'exact';
+    var pt = STATE.partner.set ? [STATE.partner.y, STATE.partner.m, STATE.partner.d].join('.') : '';
+    return 'o' + String(hash([c.menu, c.name, c.sj.solar.y, c.sj.solar.m, c.sj.solar.d, STATE.cal, STATE.leap ? 'L' : '', h, acc, STATE.gender, pt, String(STATE.question || ''), JSON.stringify(STATE.situ || {})].join('|')));
+  }
+  function orderSave(c) {
+    if (!c || !c.open) return;
+    var sig = c.__osig || (c.__osig = orderSigOf(c));
+    var rec = {
+      id: sig, sig: sig, ts: Date.now(), menu: c.menu, name: c.name,
+      open: { full: !!c.open.full, single: (c.open.single || []).slice(), talisman: !!c.open.talisman },
+      input: {
+        name: STATE.name, gender: STATE.gender, y: STATE.y, m: STATE.m, d: STATE.d, cal: STATE.cal, leap: !!STATE.leap,
+        hour: STATE.hour, hourSet: !!STATE.hourSet, hourAcc: STATE.hourAcc || 'exact',
+        partner: { y: STATE.partner.y, m: STATE.partner.m, d: STATE.partner.d, set: !!STATE.partner.set, skipped: !!STATE.partner.skipped, hour: STATE.partner.hour, hourSet: !!STATE.partner.hourSet },
+        question: STATE.question || '', situ: STATE.situ || {}
+      }
+    };
+    var list = ordersRead().filter(function (x) { return x.sig !== sig; });
+    list.unshift(rec);
+    ordersWrite(list);
+  }
+  /* 같은 입력으로 결과지를 다시 세우면 구매 기록의 해금 상태를 그대로 되살린다 */
+  function orderApply(c) {
+    if (!c) return false;
+    c.__osig = orderSigOf(c);
+    var rec = null;
+    ordersRead().forEach(function (x) { if (x.sig === c.__osig) rec = x; });
+    if (!rec || !rec.open) return false;
+    c.open.full = !!rec.open.full;
+    c.open.single = (rec.open.single || []).slice();
+    c.open.talisman = !!rec.open.talisman;
+    return true;
+  }
+  function orderDrop(id) { ordersWrite(ordersRead().filter(function (x) { return x.id !== id; })); }
+
+  /* ---------------------------------------------------------
      4. 컨텍스트
      --------------------------------------------------------- */
   function calcAge(solar) {
@@ -324,6 +372,7 @@
     c.open = { full: false, single: [], talisman: false };   /* v29 — 한 장씩 연 번호 · 전체 열림 · 기념품 부적 */
     c.paid = C.paidChapters(c);
     c.chapters = C.freeCards(c).concat(c.paid);
+    orderApply(c);   /* v38 — 이 입력으로 산 기록이 이 기기에 있으면 해금 상태 복구 */
     return c;
   }
 
@@ -1252,7 +1301,7 @@
     if (id === 'name') return esc(STATE.name);
     if (id === 'gender') return STATE.gender === 'm' ? '남자' : '여자';
     if (id === 'birth') return dateStr(STATE.y, STATE.m, STATE.d) + (STATE.cal === 'lunar' ? ' 음력' + (STATE.leap ? ' 윤달' : '') : ' 양력');
-    if (id === 'hour') return STATE.hourSet ? (STATE.hour === null ? '태어난 시간 모름' : hourLabel(STATE.hour)) : '';
+    if (id === 'hour') return STATE.hourSet ? (STATE.hour === null ? '태어난 시간 모름' : hourLabel(STATE.hour) + (STATE.hourAcc === 'approx' ? ' · 대략' : '')) : '';
     if (id === 'partner') {
       if (situNoPartner(p)) return '솔로 · 상대 없이 내 사주만';
       return STATE.partner.skipped ? '상대 정보 없이 내 사주만' : (STATE.partner.raw ? partnerLabel() : '');
@@ -1284,7 +1333,7 @@
     if (id === 'name') { STATE.name = ''; STATE.nameError = ''; }
     if (id === 'gender') { STATE.genderSet = false; }
     if (id === 'birth') { STATE.y = STATE.m = STATE.d = null; STATE.birthRaw = ''; }
-    if (id === 'hour') { STATE.hourSet = false; STATE.hour = null; }
+    if (id === 'hour') { STATE.hourSet = false; STATE.hour = null; STATE.hourAcc = 'exact'; }
     if (id === 'partner') { STATE.partner = { raw: '', y: null, m: null, d: null, set: false, skipped: false, hour: null, hourSet: false }; }
     if (id === 'phour') { STATE.partner.hourSet = false; STATE.partner.hour = null; }
     if (id === 'question') { STATE.questionSet = false; STATE.question = ''; STATE.questionNote = ''; STATE.qError = ''; }
@@ -1375,12 +1424,18 @@
         '<button type="button" class="cta cta-main cta-sm" data-next="birth">다음</button></div>';
     }
     if (ask.id === 'hour') {
-      return '<div class="panel"><div class="hour-grid">' +
+      /* v38 — 출생 시간을 얼마나 정확히 아는지 먼저 구분한다(정확히 / 대략 / 몰라요) */
+      var acc = STATE.hourAcc || 'exact';
+      var hacc = '<div class="seg seg-sm v38-hacc" role="group" aria-label="태어난 시각을 얼마나 정확히 아세요?">' +
+        '<button type="button" data-hacc="exact" class="' + (acc === 'exact' ? 'is-on' : '') + '">정확히</button>' +
+        '<button type="button" data-hacc="approx" class="' + (acc === 'approx' ? 'is-on' : '') + '">대략</button>' +
+        '<button type="button" data-hacc="none" class="' + (acc === 'none' ? 'is-on' : '') + '">몰라요</button></div>';
+      if (acc === 'none') return '<div class="panel">' + hacc + '</div>';
+      return '<div class="panel">' + hacc + '<div class="hour-grid">' +
         HOURS.map(function (h) {
           return '<button type="button" data-hour="' + h[2] + '"' + (STATE.hourSet && STATE.hour === h[2] ? ' class="is-on"' : '') + '><b>' + h[0] + '시</b><em>' + h[1] + '</em></button>';
         }).join('') +
-        '<button type="button" class="hour-none" data-hour="none"' + (STATE.hourSet && STATE.hour === null ? ' class="is-on"' : '') + '><b>모름</b><em>시주 없이 6자로</em></button>' +
-        '</div></div>';
+        '</div>' + (acc === 'approx' ? '<p class="hint">대략 맞으면 가장 가까운 시를 골라 주세요. 경계 시간이면 시주가 한 칸 달라질 수 있다고 봅니다.</p>' : '') + '</div>';
     }
     if (ask.id === 'partner') {
       var skipLabel = p.partnerSkip || '상대 정보 없이 내 사주만 보기';
@@ -1484,11 +1539,21 @@
       b.focus();
     }
     if (ask.id === 'hour') {
+      $$('[data-hacc]', host).forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var v = btn.getAttribute('data-hacc');
+          STATE.hourAcc = v;
+          if (v === 'none') { STATE.hourSet = true; STATE.hour = null; renderChat(); return; }
+          if (STATE.hourSet && STATE.hour === null) STATE.hourSet = false;
+          redrawAskPanel(ask, p);
+        });
+      });
       $$('[data-hour]', host).forEach(function (btn) {
         btn.addEventListener('click', function () {
           var v = btn.getAttribute('data-hour');
           STATE.hourSet = true;
           STATE.hour = v === 'none' ? null : +v;
+          if (STATE.hourAcc !== 'approx') STATE.hourAcc = 'exact';
           renderChat();
         });
       });
@@ -1680,12 +1745,13 @@
   /* ---------------------------------------------------------
      9. 만세력 연출 → 결과
      --------------------------------------------------------- */
-  function castSaju() {
+  /* v38 — 현재 STATE로 원국을 세운다. 로딩 연출 없이 바로 결과를 열 때(openOrder)도 같이 쓴다 */
+  function ctxFromState() {
     var solar = { y: STATE.y, m: STATE.m, d: STATE.d, hour: STATE.hour };
     var note = '';
     if (STATE.cal === 'lunar') {
       var jn = E.lunarToJdn(STATE.y, STATE.m, STATE.d, STATE.leap);
-      if (!jn) { toast('그 음력 날짜는 찾을 수 없습니다. 다시 확인해 주십시오.'); return; }
+      if (!jn) return null;
       var s = E.jdnToDate(jn);
       solar.y = s.y; solar.m = s.m; solar.d = s.d;
       note = '음력 ' + dateStr(STATE.y, STATE.m, STATE.d) + (STATE.leap ? ' 윤달' : '') + ' → 양력 ' + dateStr(s.y, s.m, s.d);
@@ -1693,8 +1759,33 @@
     var sj = E.makeSaju(solar);
     sj.note = note;
     BOUNDARY = (sj.flags && sj.flags.showBoundaryNote) ? E.BOUNDARY_NOTE : '';
-    var ctx;
-    try { ctx = buildContext(sj); } catch (err) { toast('계산 중 문제가 생겼습니다. 입력을 다시 확인해 주십시오.'); return; }
+    try { return buildContext(sj); } catch (err) { return null; }
+  }
+  /* v38 — '내 책장'에서 구매한 풀이를 다시 연다(로딩 연출 없이, 해금 상태 그대로) */
+  function openOrder(id) {
+    var rec = null;
+    ordersRead().forEach(function (x) { if (x.id === id) rec = x; });
+    if (!rec || !rec.input) { toast('구매 기록을 찾지 못했습니다'); return; }
+    var inp = rec.input, pp = inp.partner || {};
+    STATE.menu = rec.menu; STATE.lpKey = rec.menu;
+    STATE.name = inp.name || ''; STATE.gender = inp.gender || 'f'; STATE.genderSet = true;
+    STATE.y = inp.y; STATE.m = inp.m; STATE.d = inp.d; STATE.birthRaw = '';
+    STATE.cal = inp.cal || 'solar'; STATE.leap = !!inp.leap;
+    STATE.hour = (typeof inp.hour === 'number') ? inp.hour : null; STATE.hourSet = true; STATE.hourAcc = inp.hourAcc || 'exact';
+    STATE.partner = { raw: '', y: pp.y || null, m: pp.m || null, d: pp.d || null, set: !!pp.set, skipped: !!pp.skipped, hour: (typeof pp.hour === 'number') ? pp.hour : null, hourSet: !!pp.hourSet };
+    STATE.question = inp.question || ''; STATE.questionSet = true; STATE.questionNote = ''; STATE.qError = ''; STATE.nameError = '';
+    STATE.situ = inp.situ || {}; STATE.situSet = true;
+    var ctx = ctxFromState();
+    if (!ctx) { toast('구매 기록을 여는 데 문제가 생겼습니다. 다시 시작해 주십시오'); return; }
+    CTX = ctx; CARD_UNROLLED = false; SEL_NO = 0; JUST_OPENED = 0;
+    SHARE_IDX = 0; SHARE_NAME_ON = false;
+    saveCurrent(ctx);
+    navigate('result');
+  }
+  function castSaju() {
+    var ctx = ctxFromState();
+    if (!ctx) { toast('계산 중 문제가 생겼습니다. 입력을 다시 확인해 주십시오.'); return; }
+    var sj = ctx.sj;
 
     navigate('loading', { push: false });
     $$('#load-pillars .lp').forEach(function (lp) { lp.classList.remove('is-live'); });
@@ -1728,6 +1819,7 @@
     }, 2000);    setTimeout(function () {
       CTX = ctx;
       CARD_UNROLLED = false; SEL_NO = 0; JUST_OPENED = 0;
+      SHARE_IDX = 0; SHARE_NAME_ON = false;
       saveCurrent(ctx);
       navigate('result');
     }, 3200);
@@ -1801,6 +1893,9 @@
       if (ch.no === 1) html += inviteRow(c);
     });
     html += '</div>';
+
+    /* v38 — 무료 끝: 예외 1줄 · 다음 질문 · 「펼치면 새로 받는 것」 3줄 + 형식 샘플 1행 */
+    if (C.v38) html += C.v38.freeEnd(c);
 
     /* 05장부터 — 한 장씩 펼친 장 + 봉인 두루마리(또는 전체 열림) */
     html += '<div id="paid-zone">' + paidZone(c) + '</div>';
@@ -1907,7 +2002,8 @@
     });
     h += '</div>';
     h += '<p class="chart-legend">' + esc(C.narr(c).chartLegend) +
-      (c.sj.pillars[3].s === null ? ' 시간을 몰라 시주는 비워 두고 여섯 글자로 읽었습니다.' : '') + '</p>' +
+      (c.sj.pillars[3].s === null ? ' 시간을 몰라 시주는 비워 두고 여섯 글자로 읽었습니다.' : '') +
+      (c.sj.pillars[3].s !== null && STATE.hourAcc === 'approx' ? ' 태어난 시각을 대략으로 들었습니다. 경계 시간이면 시주가 한 칸 달라질 수 있습니다.' : '') + '</p>' +
       '<p class="jeol-note">' + esc(C.narr(c).jeolNote) + '</p></div>';
     return h;
   }
@@ -2155,10 +2251,22 @@
   function openedZone(c) {
     var nos = singleNosOf(c).slice().sort(function (a, b) { return a - b; });
     if (!nos.length) return '';
-    return '<div class="sec" id="opened-zone"><div class="sec-top"><h3>펼쳐진 장</h3><span>' +
+    return '<div class="sec" id="opened-zone">' + v38ReceiptHtml(c, 'single') +
+      '<div class="sec-top"><h3>펼쳐진 장</h3><span>' +
       nos.map(function (n) { return pad2(n); }).join(' ') + '</span></div>' +
       nos.map(function (k) { return chapterCard(c, k, won(CONFIG.PRICING.snack.price) + ' 해금'); }).join('') +
       v31UpsellHtml(c) + '</div>';
+  }
+  /* v38 — 모의 결제 직후 확인 띠: 실제 청구가 없다는 것과 낸 만큼 차감된 잔액을 함께 보여 준다 */
+  function v38ReceiptHtml(c, mode) {
+    if (!C.v38 || !C.v38.receipt) return '';
+    var credit = creditOf(c), left = fullPriceOf(c), note = '';
+    if (mode === 'full') {
+      note = (credit > 0 ? ('이미 낸 ' + won(credit) + '을 빼고 ' + won(left) + ' · ') : '') + '1회 결제 · 자동 결제 없음';
+    } else {
+      note = won(credit) + ' 냈으니 남은 ' + lockedNos(c).length + '장은 ' + won(left) + '입니다.';
+    }
+    return C.v38.receipt(c, mode, note);
   }
   /* v31 — 업셀 피크: 990원 장을 읽은 직후 그 장 끝에 다음 장 예고 1줄 + 차감 잔액 버튼 */
   function v31UpsellHtml(c) {
@@ -2244,7 +2352,7 @@
     var full = isOpen(c, 'full');
     var h = '';
     if (full) {
-      h += '<div class="sec"><div class="unlock-banner">지금은 결제 없이 본편 전체를 열어 둔 상태입니다 · 실제 서비스에서는 ' + won(P[c.menu].price) + ' 결제 후 열립니다</div></div>';
+      h += v38ReceiptHtml(c, 'full');
       for (var no = CONFIG.PRICING.freeChapters + 1; no <= c.nCh; no++) {
         h += chapterCard(c, no, no === (CONFIG.PRICING.freeChapters + 1) ? '본편' : '');
       }
@@ -2269,7 +2377,8 @@
     } catch (e) { }
     SEAL_IO = new IntersectionObserver(function (ents) {
       ents.forEach(function (en) {
-        var r = en.boundingClientRect, vh = (en.rootBounds && en.rootBounds.height) || window.innerHeight;
+        /* v38 — rootBounds는 rootMargin(-6%)만큼 줄어든 높이라 그것으로 check를 하면 +16px 구간에서 어긋났다. 창 높이로 판정 */
+        var r = en.boundingClientRect, vh = window.innerHeight;
         var on = en.isIntersecting && check(r, vh);
         bar.classList.toggle('is-on', !!on);
       });
@@ -2294,8 +2403,9 @@
     if (singleNosOf(c).indexOf(no) >= 0) { scrollToCh(no); return; }
     if (singleCapReached(c)) { unlockAll(); return; }
     c.open.single = singleNosOf(c).concat([no]).sort(function (a, b) { return a - b; });
-    SEL_NO = 0; JUST_OPENED = no;
+    SEL_NO = 0; JUST_OPENED = no; c.__v38Last = no;
     if (lockedNos(c).length === 0) c.open.full = true;
+    orderSave(c);                 /* v38 — 로컬 주문 저장(새로고침·뒤로가기 복구) */
     if (c.open.full) {
       /* 마지막 한 장으로 전체가 될 때는 full 화면에 opened-zone이 없다 — 방금 연 장 카드로 스크롤(Muse 검토) */
       renderResult();
@@ -2310,11 +2420,13 @@
     if (oz) oz.outerHTML = openedZone(c);
     else { var pz = $('#paid-zone'); if (pz) pz.insertAdjacentHTML('afterbegin', openedZone(c)); }
     rerenderSealed();
+    var fe = $('#v38-end'); if (fe && fe.parentNode) fe.parentNode.removeChild(fe);   /* v38 — 무료 끝 미리보기는 첫 결제 뒤 사라진다 */
     var card = document.querySelector('#opened-zone .ch-card[data-ch-no="' + no + '"]');
     if (card) {
       card.classList.add('is-unroll');
       setTimeout(function () { card.classList.remove('is-unroll'); }, 1400);
-      setTimeout(function () { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
+      var rc = $('#v38-receipt') || card;
+      setTimeout(function () { rc.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
     }
     if (C.v29 && C.v29.toastOpen) toast(C.v29.toastOpen(c, no, won(fullPriceOf(c))));
   }
@@ -2640,21 +2752,36 @@
       }).join('') + '</div></div>';
   }
 
+  /* v38 — 공유 카드 프라이버시: 고른 한 문장 + 유형·선생만. 이름·생년월일·시각·성별은 카드에 넣지 않는다 */
+  var SHARE_IDX = 0, SHARE_NAME_ON = false;
+  function shareLinesNow(c) {
+    if (C.v38 && C.v38.shareLines) { try { var a = C.v38.shareLines(c); if (a && a.length) return a; } catch (e) { } }
+    return (c && c.toneEnd) ? [c.toneEnd] : [];
+  }
+  function shareLineNow(c) { var a = shareLinesNow(c); return a[SHARE_IDX] || a[0] || ''; }
+  function topicUrl(c) { return location.origin + location.pathname + '#/' + c.menu; }
+  function shareCopyText(c) { return '“' + shareLineNow(c) + '”\n' + c.tone.name + ' · 사주서당\n' + topicUrl(c); }
   function shareZone(c) {
-    var k = C.util.keyTags(c);
+    var lines = shareLinesNow(c);
+    var cur = lines[SHARE_IDX] ? SHARE_IDX : 0;
     return '<div class="sec share-zone" id="share-zone">' +
       '<div class="sec-top"><h3>내 사주 카드</h3><span>한 장으로 간직하기</span></div>' +
       '<div class="card-wrap"><img id="card-preview" alt="내 사주 카드 미리보기"></div>' +
+      '<div class="v38-lines" role="group" aria-label="공유할 한 문장 고르기">' +
+      '<p class="v38-k">공유할 한 문장</p>' +
+      lines.map(function (s, i) { return '<button type="button" class="v38-line' + (i === cur ? ' is-on' : '') + '" data-v38-line="' + i + '">“' + esc(s) + '”</button>'; }).join('') +
+      '</div>' +
+      '<label class="v38-nameopt"><input type="checkbox" id="v38-nameopt"' + (SHARE_NAME_ON ? ' checked' : '') + '><span>카드에 내 이름 넣기</span></label>' +
       '<div class="share-btns">' +
       '<button type="button" class="cta cta-main" data-share-native>공유하기</button>' +
       '<button type="button" class="cta cta-sub" data-card>카드 이미지 저장</button>' +
       '</div>' +
       '<div class="share-links">' +
-      '<button type="button" class="link-btn" data-copy>링크 복사</button>' +
+      '<button type="button" class="link-btn" data-copy>한 문장 · 링크 복사</button>' +
       '<i class="share-vr" aria-hidden="true"></i>' +
       '<button type="button" class="link-btn" data-invite-copy data-invite-url="' + esc(inviteUrl(c)) + '">친구 초대 링크</button>' +
       '</div>' +
-      '<p class="fine">친구가 이 링크로 들어오면 \"' + esc(k[1]) + ' 유형이 보낸 사주\"를 보고, 자기 생년월일만 넣어 궁합 점수를 바로 볼 수 있습니다. 링크에는 이름·생년월일·태어난 시각이 들어가지 않고, 일간·유형·키워드 3개만 담깁니다. 카드 이미지에는 이름이 들어가니, 익명으로 보내려면 링크만 보내십시오.</p>' +
+      '<p class="fine">카드와 공유에는 고른 한 문장과 유형·선생만 들어갑니다. 이름·생년월일·태어난 시각은 넣지 않습니다. 링크는 ' + esc(FAN_TAG[c.menu] || c.prod.name) + ' 첫 화면으로 갑니다.</p>' +
       '<canvas id="card-canvas" width="1080" height="1920" style="display:none"></canvas>' +
       '</div>';
   }
@@ -2683,6 +2810,7 @@
     if (talismanUnlocked(c)) return;
     var y = window.scrollY || 0;
     c.open.talisman = true;
+    orderSave(c);
     renderResult();
     window.scrollTo(0, y);
     toast(won(CONFIG.PRICING.talisman.price) + ' 부적을 열었습니다. 저장하거나 보내 보세요');
@@ -2691,6 +2819,7 @@
     var c = CTX; if (!c) return;
     if (isOpen(c, 'full') || isOpen(c, 'snack')) { scrollPaid(); return; }
     c.open.snack = true;
+    orderSave(c);
     renderResult();
     scrollPaid();
     toast(won(CONFIG.PRICING.snack.price) + '으로 ' + pad2(snackOf(c).no) + '장을 열었습니다 · 전체 ' + won(P[c.menu].price) + '에서 ' + won(CONFIG.PRICING.snack.price) + ' 차감(남은 ' + won(fullPriceOf(c)) + ')');
@@ -2707,6 +2836,8 @@
     var ex = extraNosOf(c).slice();
     ex.push(no);
     c.open.extra = ex;
+    c.__v38Last = no;
+    orderSave(c);
     renderResult();
     scrollPaid();
     toast(won(CONFIG.PRICING.snack.price) + '으로 ' + pad2(no) + '장을 더 열었습니다 · 전체 ' + won(fullPriceOf(c)) + ' (' + won(creditOf(c)) + ' 차감)');
@@ -2717,8 +2848,9 @@
     if (isOpen(c, 'full')) { scrollPaid(); return; }
     c.open.full = true;
     SEL_NO = 0; JUST_OPENED = 0;
+    orderSave(c);
     renderResult();
-    var oz = $('#opened-zone') || $('#paid-zone');
+    var oz = $('#v38-receipt') || $('#opened-zone') || $('#paid-zone');
     if (oz) oz.scrollIntoView({ behavior: 'smooth', block: 'start' });
     if (C.v29 && C.v29.toastAll) toast(C.v29.toastAll(c));
     askAI(c);
@@ -3133,14 +3265,13 @@
 
   function cardDataFor(c) {
     var cl = C.util.cardLine(c);
-    var hourTxt = c.sj.pillars[3].s === null ? '' : hourLabel(STATE.hour).split(' ')[0];
+    /* v38 — 공유 카드 프라이버시: 생년월일·시각·성별은 그리지 않고, 이름은 '넣기'를 켰을 때만. 본문은 고른 한 문장 */
     return {
       prod: (FAN_TAG[c.menu] || c.prod.name) + '   ' + c.tone.name,
-      name: c.name,
-      birth: dateStr(c.sj.solar.y, c.sj.solar.m, c.sj.solar.d) + ' ' + (STATE.cal === 'solar' ? '양력' : '음력') +
-        (hourTxt ? ' ' + hourTxt : '') + ' ' + (c.gender === 'm' ? '남' : '여'),
+      name: SHARE_NAME_ON ? c.name : '',
+      birth: '',
       hook: cl.title,
-      punch: cl.punch,
+      punch: shareLineNow(c) || cl.punch,
       kws: C.util.keyTags(c),
       artPos: c.tone.resultPos || c.tone.heroPos || '50% 6%',
       seal: c.tone.seal || '書',
@@ -3218,8 +3349,8 @@
     var k = C.util.keyTags(c);
     return '내 사주 키워드 3개 · ' + k.join(' · ') + '\n' + inviteUrl(c);
   }
-  function resultShareFallback(url) {
-    copyText(url, '공유 링크를 복사했습니다. 카톡에 붙여 넣으십시오');
+  function resultShareFallback(c) {
+    copyText(shareCopyText(c), '한 문장과 링크를 복사했습니다. 카톡에 붙여 넣으십시오');
     var canvas = $('#card-canvas');
     if (canvas && canvas.toBlob) {
       try {
@@ -3236,12 +3367,12 @@
   }
   /* 클릭 핸들러 안에서 곧바로(동기로) 불린다 — 앞에 await·setTimeout·toBlob을 두지 않는다 */
   function shareResultCard(c, onNoShare) {
-    var url = inviteUrl(c);
-    var title = '사주서당 · 내 사주 요약';
-    var text = '내 사주 키워드 3개 · ' + C.util.keyTags(c).join(' · ');
+    var url = topicUrl(c);
+    var title = '사주서당 · ' + (FAN_TAG[c.menu] || c.prod.name);
+    var text = '“' + shareLineNow(c) + '” — ' + c.tone.name + ' · 사주서당';
     var textWithUrl = text + '\n' + url;
     var isAbort = function (err) { return !!(err && err.name === 'AbortError'); };
-    var fail = function () { if (onNoShare) onNoShare(url); else resultShareFallback(url); };
+    var fail = function () { if (onNoShare) onNoShare(url); else resultShareFallback(c); };
     var shareUrlOnly = function () {
       try {
         var p = navigator.share({ title: title, text: text, url: url });
@@ -3267,7 +3398,7 @@
   }
   function cardShare() {
     var c = CTX; if (!c) return;
-    if (!navigator.share) { resultShareFallback(inviteUrl(c)); return; }
+    if (!navigator.share) { resultShareFallback(c); return; }
     shareResultCard(c);
     /* 카드 PNG가 아직 준비 전이면 URL 공유를 띄운 뒤 지금 만들어 둔다(다음 탭부터 파일 공유) */
     var key = resultCardKey(c);
@@ -3276,7 +3407,7 @@
 
   function copyShare(anchor) {
     var c = CTX; if (!c) return;
-    copyText(shareUrl(c), '공유 링크를 복사했습니다', anchor);
+    copyText(shareCopyText(c), '한 문장과 링크를 복사했습니다', anchor);
   }
 
   /* 복사가 막힌 브라우저에서는 주소창에도 없는 링크라, 화면에 그대로 남겨 직접 복사하게 한다 */
@@ -3340,28 +3471,33 @@
   /* ---------- 네이티브 공유 (카톡·SNS) — 안 되면 링크 복사 ---------- */
   function shareNative(c) {
     if (!c) return;
-    var fallback = function () { copyText(inviteUrl(c), '공유 창을 쓸 수 없어 링크를 복사했습니다. 카톡에 붙여 넣으십시오'); };
+    var fallback = function () { copyText(shareCopyText(c), '공유 창을 쓸 수 없어 한 문장과 링크를 복사했습니다. 카톡에 붙여 넣으십시오'); };
     if (!navigator.share) { fallback(); return; }
     /* 미리 만들어 둔 카드 파일이 있으면 클릭 제스처 안에서 바로 공유 시트를 연다 */
     if (resultCardFileFor(c) || !$('#card-canvas') || !$('#card-canvas').toBlob) { shareResultCard(c, fallback); return; }
     /* 캐시 전이면 예전처럼 캔버스를 PNG로 만들어 공유(안 되면 링크 복사) */
-    var url = inviteUrl(c);
-    var k = C.util.keyTags(c);
-    var text = '내 사주 키워드 3개 · ' + k.join(' · ');
+    var url = topicUrl(c);
+    var title = '사주서당 · ' + (FAN_TAG[c.menu] || c.prod.name);
+    var text = '“' + shareLineNow(c) + '” — ' + c.tone.name + ' · 사주서당';
     var canvas = $('#card-canvas');
-    canvas.toBlob(function (blob) {
-      try {
-        var file = blob ? new File([blob], 'sajuseodang-card.png', { type: 'image/png' }) : null;
-        if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-          navigator.share({ files: [file], title: '사주서당 · 내 사주 요약', text: text + '\n' + url, url: url }).catch(function (err) {
-            if (err && err.name === 'AbortError') return;
-            navigator.share({ title: '사주서당 · 내 사주 요약', text: text, url: url }).catch(function (e2) { if (!(e2 && e2.name === 'AbortError')) fallback(); });
-          });
-          return;
-        }
-      } catch (e) { }
-      navigator.share({ title: '사주서당 · 내 사주 요약', text: text, url: url }).catch(function (err) { if (!(err && err.name === 'AbortError')) fallback(); });
-    }, 'image/png');
+    try {
+      canvas.toBlob(function (blob) {
+        try {
+          var file = blob ? new File([blob], 'sajuseodang-card.png', { type: 'image/png' }) : null;
+          if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+            navigator.share({ files: [file], title: title, text: text + '\n' + url, url: url }).catch(function (err) {
+              if (err && err.name === 'AbortError') return;
+              navigator.share({ title: title, text: text, url: url }).catch(function (e2) { if (!(e2 && e2.name === 'AbortError')) fallback(); });
+            });
+            return;
+          }
+        } catch (e) { }
+        navigator.share({ title: title, text: text, url: url }).catch(function (err) { if (!(err && err.name === 'AbortError')) fallback(); });
+      }, 'image/png');
+    } catch (e) {
+      /* v38 — 캔버스를 내보낼 수 없으면(오염 등) 카드 없이 한 문장과 링크만 공유 */
+      shareResultCard(c, fallback);
+    }
   }
   function shareInviteCopy(anchor) {
     if (!CTX) return;
@@ -4092,12 +4228,31 @@
      --------------------------------------------------------- */
   function renderMine() {
     var list = readStore();
+    var ords = ordersRead();
     var html = '<header class="subbar"><button type="button" class="icon-btn" data-back="home" aria-label="뒤로">←</button>' +
       '<span class="subbar-title">내 사주</span><span class="tag-free">이 기기에만</span></header>';
     html += '<div class="mine">';
+    /* v38 — 내 책장: 구매한 풀이(로컬 주문). 북마크(최근 본 사주)와 따로 둔다 */
+    if (ords.length) {
+      html += '<div class="v38-shelf" id="v38-shelf"><div class="sec-top"><h3>내 책장</h3><span>구매한 풀이</span></div>';
+      ords.forEach(function (o) {
+        var pd = C.PRODUCTS[o.menu] || {};
+        var sn = (o.open && o.open.single) || [];
+        var st = (o.open && o.open.full) ? '전체 열림' : (sn.length ? sn.slice().sort(function (a, b) { return a - b; }).map(function (n) { return pad2(n) + '장'; }).join(' · ') + ' 열림' : '열린 장 없음');
+        if (o.open && o.open.talisman) st += ' · 부적';
+        var d = new Date(o.ts || Date.now());
+        html += '<div class="v38-shelf-card"><div class="v38-sc-top"><b>' + esc(pd.name || o.menu) + '</b><span>' + esc(o.name || '') + '</span></div>' +
+          '<p class="v38-sc-meta">' + esc(st) + ' · ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일</p>' +
+          '<div class="mc-btns"><button type="button" class="mc-btn is-go" data-order-open="' + esc(o.id) + '">이어서 보기</button>' +
+          '<button type="button" class="mc-btn is-del" data-order-del="' + esc(o.id) + '">삭제</button></div></div>';
+      });
+      html += '<p class="mine-note">구매 기록은 이 기기에만 저장됩니다. 이어서 볼 때는 생년월일을 다시 묻지 않습니다.</p></div>';
+    }
     if (!list.length) {
-      html += '<div class="empty"><p>아직 저장된 사주가 없습니다.</p><span>결과지를 보면 이 기기에 자동으로 남습니다. 이름·일간·요약만 저장하고, 생년월일은 저장하지 않습니다.</span>' +
-        '<button type="button" class="cta cta-main" data-start="wealth">내 사주로 다음 궁금증 열기</button></div>';
+      if (!ords.length) {
+        html += '<div class="empty"><p>아직 저장된 사주가 없습니다.</p><span>결과지를 보면 이 기기에 자동으로 남습니다. 이름·일간·요약만 저장하고, 생년월일은 저장하지 않습니다.</span>' +
+          '<button type="button" class="cta cta-main" data-start="wealth">내 사주로 다음 궁금증 열기</button></div>';
+      }
     } else {
       html += '<p class="mine-note">최근 6개 · 이 기기에만 저장됩니다.</p>';
       list.forEach(function (it) {
@@ -4156,7 +4311,7 @@
     STATE.name = ''; STATE.gender = 'f'; STATE.genderSet = false;
     STATE.y = STATE.m = STATE.d = null; STATE.birthRaw = '';
     STATE.cal = 'solar'; STATE.leap = false;
-    STATE.hour = null; STATE.hourSet = false;
+    STATE.hour = null; STATE.hourSet = false; STATE.hourAcc = 'exact';
     STATE.partner = { raw: '', y: null, m: null, d: null, set: false, skipped: false, hour: null, hourSet: false };
     STATE.question = ''; STATE.questionSet = false;
     STATE.questionNote = ''; STATE.qError = ''; STATE.nameError = '';
@@ -4191,6 +4346,7 @@
         '[data-snack],[data-snack-more],[data-amulet],[data-amulet-card],[data-amulet-share],[data-share-native],[data-invite-copy],[data-invite-go],' +
         '[data-talisman],[data-talisman-save],[data-talisman-share],[data-card-share],' +
         '[data-seal-pick],[data-seal-buy],[data-seal-all],' +
+        '[data-v38-line],[data-v38-q],[data-order-open],[data-order-del],' +
         '[data-bujeok-go],[data-bj-cat],[data-bj-tag],[data-bj-open],[data-bj-list],[data-bj-one],[data-bj-three],' +
         '[data-bj-save],[data-bj-gift],[data-bj-copy],[data-bj-receive],[data-bj-cat-go],[data-bj-tag-go]');
       if (!t) return;
@@ -4306,6 +4462,25 @@
         rerenderSealed();
         return;
       }
+      /* v38 — 무료 끝의 '다음 질문' 칩: 그 질문을 답하는 봉인 장을 골라 두고 그 자리로 간다 */
+      if (t.hasAttribute('data-v38-q')) {
+        if (!CTX) return;
+        var qn = +t.getAttribute('data-v38-q') || 0;
+        if (qn && !isChapterOpen(CTX, qn) && !singleCapReached(CTX)) { SEL_NO = qn; rerenderSealed(); }
+        var sz = $('#sealed-zone');
+        if (sz) sz.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+      /* v38 — 공유할 한 문장 고르기 · 이름 넣기 */
+      if (t.hasAttribute('data-v38-line')) {
+        SHARE_IDX = +t.getAttribute('data-v38-line') || 0;
+        $$('#share-zone .v38-line').forEach(function (b, i) { b.classList.toggle('is-on', i === SHARE_IDX); });
+        drawCardPreview(true);
+        return;
+      }
+      /* v38 — 내 책장: 구매한 풀이 이어 보기 · 삭제 */
+      if (t.hasAttribute('data-order-open')) { openOrder(t.getAttribute('data-order-open')); return; }
+      if (t.hasAttribute('data-order-del')) { orderDrop(t.getAttribute('data-order-del')); renderMine(); return; }
       if (t.hasAttribute('data-seal-buy')) { if (SEL_NO) unlockSingle(SEL_NO); return; }
       if (t.hasAttribute('data-seal-all')) { unlockAll(); return; }
       if (t.hasAttribute('data-snack')) { unlockSnack(); return; }
@@ -4324,6 +4499,10 @@
       }
     });
 
+    /* v38 — 공유 카드에 내 이름 넣기 (기본은 꺼짐: 익명) */
+    document.addEventListener('change', function (e) {
+      if (e.target && e.target.id === 'v38-nameopt') { SHARE_NAME_ON = !!e.target.checked; drawCardPreview(true); }
+    });
     /* 연출 중 대화록을 두드리면 남은 말풍선을 한 번에 내놓는다(버튼·입력은 그대로 누른다) */
     document.addEventListener('click', function (e) {
       if (!CHAT.skip) return;
