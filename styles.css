@@ -2805,3 +2805,18 @@ body{font-size:15px}
 .seal-card.is-sel{border-color:rgba(232,196,120,.95);box-shadow:0 0 26px rgba(216,178,106,.42),inset 0 0 0 3px rgba(216,178,106,.18);filter:brightness(1.10)}
 .seal-card.is-sel .sc-paper{background:linear-gradient(180deg,rgba(247,241,227,.13),rgba(247,241,227,.04))}
 .v29-sealed.is-cap .seal-card{opacity:.6}
+
+/* v36 — 잠긴 장: 배경과 확실히 다른 한지 액자 카드 (리스트로 보이지 않게) */
+.seal-list{gap:14px}
+.seal-card{border:1px solid #8a6a34;border-radius:6px;background:linear-gradient(165deg,#f3e8cf,#e6d3ab 60%,#dcc493);box-shadow:0 10px 24px rgba(0,0,0,.55),0 0 18px rgba(216,178,106,.28),inset 0 0 0 4px rgba(138,106,52,.18)}
+.seal-card:hover{filter:brightness(1.05);box-shadow:0 12px 28px rgba(0,0,0,.6),0 0 30px rgba(216,178,106,.45),inset 0 0 0 4px rgba(138,106,52,.22)}
+.seal-card:active{transform:scale(.98)}
+.sc-paper{background:none;color:#2b2113;padding:18px 76px 16px 18px}
+.sc-paper::after{inset:6px;border:1px solid rgba(92,70,38,.45)}
+.sc-no{color:#8a5a1d;font-weight:700}
+.sc-t{color:#241a0d;font-size:19px}
+.sc-sub{color:#5c4a2e;font-size:13.5px;-webkit-line-clamp:2}
+.sc-lock{color:#7a1f14;border:1.5px solid #a33327;font-weight:700;background:rgba(163,51,39,.08)}
+.sc-stamp{right:16px;width:48px;height:48px;font-size:24px;opacity:1}
+.seal-card.is-sel{border-color:#e8c478;filter:brightness(1.06);box-shadow:0 12px 30px rgba(0,0,0,.6),0 0 38px rgba(232,196,120,.6),inset 0 0 0 4px rgba(163,51,39,.25)}
+.seal-card.is-sel .sc-paper{background:none}

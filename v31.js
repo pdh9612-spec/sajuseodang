@@ -306,9 +306,9 @@
     s4 = Math.max(20, Math.min(96, s4));
     var parts = [
       { key: 'ilgan', name: '중심', score: s1, w: 0.3, desc: '두 사람의 중심이 서로 밀어 주는지 누르는지' },
-      { key: 'ilji', name: '가까운 자리', score: s2, w: 0.28, desc: '매일 붙어 사는 자리가 서로 붙는지 부딪히는지' },
-      { key: 'ohaeng', name: '비어 있는 쪽', score: s3, w: 0.22, desc: '한쪽에 없는 쪽을 다른 쪽이 채워 주는지, 둘 다 넘치는지' },
-      { key: 'yongsin', name: '필요한 쪽', score: s4, w: 0.2, desc: '각자 필요한 쪽을 상대가 가져다주는지' }
+      { key: 'ilji', name: '같이 있는 시간', score: s2, w: 0.28, desc: '매일 같이 있을 때 편한지 부딪히는지' },
+      { key: 'ohaeng', name: '서로 못 해 주는 일', score: s3, w: 0.22, desc: '한 사람이 못하는 일을 다른 사람이 대신 해 주는지' },
+      { key: 'yongsin', name: '서로 바라는 것', score: s4, w: 0.2, desc: '각자 바라는 것을 상대가 해 주는지' }
     ];
     var sorted = parts.slice().sort(function (a, b) { return b.score - a.score; });
     var overall = Math.round(s1 * 0.3 + s2 * 0.28 + s3 * 0.22 + s4 * 0.2);
@@ -351,9 +351,9 @@
     if (qk === 'when') code = bestM.score - badM.score >= 0 ? 'go' : 'wait';
     var card = cardOf(c);
     var reason, bm = c.win.g1p.m, badm = c.win.badP.m, bs = c.win.g1p.score, bds = c.win.badP.score;
-    if (code === 'go') reason = bm + '월에 일이 먼저 풀리고, ' + card.tag + ' 쪽 결이 밀어 주는 자리 — 지금 움직여도 남는 쪽';
-    else if (code === 'wait') reason = bm + '월까지 한 박자 두면 답이 보이고, ' + badm + '월에는 결정을 미루는 쪽이 남는 자리';
-    else reason = badm + '월에 같은 방식으로 밀면 부딪히니, ' + card.tag + ' 쪽은 방식부터 바꿔야 길이 열리는 자리';
+    if (code === 'go') reason = bm + '월에 먼저 움직이면 일이 풀리고, 미루면 기회가 지나가는 흐름';
+    else if (code === 'wait') reason = bm + '월까지 기다리면 답이 보이고, ' + badm + '월에는 결정을 미루는 편이 나은 흐름';
+    else reason = badm + '월에 같은 방식으로 밀면 부딪히니, 방식부터 바꿔야 길이 열리는 흐름';
     // 문장 중복 방지용 개인값(월·점수) 덧붙임
     reason += ' (일이 풀리는 달 ' + bestM.m + '월 ' + bestM.score + '점, 막히는 달 ' + badM.m + '월 ' + badM.score + '점)';
     return { code: code, label: DIR_LABEL[code], reason: reason, q: c.question || c.prod.defaultQ, kind: qk };
@@ -581,32 +581,42 @@
       evToggle(c, '신살·합충을 먼저 보고, 그다음 격국과 60일주 카드로 맞혔네.');
     return v31Ch(1, title, sub, body);
   }
-  var W_LACK_PLAIN = {
-    mok: '새로 시작해서 키워 보는 쪽', hwa: '드러내고 알리는 쪽', to: '중간에서 묶어 두는 쪽',
-    geum: '끊고 정리하는 쪽', su: '흘려보내고 유연하게 두는 쪽'
+  /* v35 — 부족한 오행(lackKey)을 생활 장면으로 번역한 은행 */
+  var W_LACK_SCENE = {
+    mok: { t: '시작도 하기 전에 장비부터 사는 버릇', open: '새 일을 시작할 때 자네는 계획보다 장비와 강의부터 사네. 시작이 늦어지는 게 불안해서, 돈으로 먼저 출발한 기분을 사는 것일세.', act: '다음번엔 장비 없이 사흘만 먼저 해 보고, 그래도 계속하면 그때 사게.' },
+    hwa: { t: '남들 눈에 띄는 날에만 카드가 빨라지는 버릇', open: '평소엔 아끼다가도 사람들이 보는 날이면 자네 카드가 유난히 빨라지네. 잘사는 모습으로 보이고 싶은 마음이 결제 버튼을 먼저 누르는 것일세.', act: '모임이 있는 날은 나가기 전에 오늘 쓸 금액을 먼저 정하고, 그 금액만 따로 옮겨 두게.' },
+    to: { t: '들어온 돈을 한곳에 묶어 두지 못하는 버릇', open: '돈이 들어오면 자네는 생활비와 모을 돈을 한 통장에 섞어 두네. 섞인 돈은 결국 다 쓸 수 있는 돈으로 보여서, 월말이면 남는 게 없게 되네.', act: '들어온 날에 모을 몫부터 다른 통장으로 옮기고, 남은 돈으로만 한 달을 살게.' },
+    geum: { t: '끊어야 할 구독을 다음 달로 미루는 버릇', open: '안 쓰는 구독과 자동결제를 자네는 다음 달에 끊겠다며 넘기네. 한 건은 작아도 다섯 건이 모이면 매달 고정으로 새는 돈이 되네.', act: '오늘 자동결제 목록을 열어, 지난 한 달 동안 한 번도 안 쓴 것 하나만 바로 끊게.' },
+    su: { t: '놓지 못하고 붙잡다가 한 번에 쓰는 버릇', open: '자네는 한 번 정한 지출을 중간에 바꾸는 걸 어려워하네. 그래서 아끼다가도 한 번 방향이 바뀌면 그동안 참은 것까지 한꺼번에 쓰게 되네.', act: '큰 결제는 장바구니에 넣어 두고 하룻밤만 재운 뒤, 아침에 다시 보게.' }
   };
   function wFree2(c, S, R) {
-    var sp = S.sp, card = S.card;
-    var title = card.tag + ' — 혼자서는 약한 쪽';
-    var sub = card.tag + ' — 왜 벌어도 남지 않는가';
+    var sp = S.sp, card = S.card, lack = W_LACK_SCENE[S.lackKey] || W_LACK_SCENE.to;
+    var title = lack.t;
+    var sub = card.tag + ' — 벌어도 남지 않는 이유, ' + S.badP.m + '월 전에 막을 것';
     R.add(title); R.add(sub);
-    var open = '자네 돈이 새는 건 많이 써서가 아니오. ' + W_LACK_PLAIN[S.lackKey] + '이 약해서, 그걸 잘하는 사람이나 물건에 돈이 먼저 나가게. 부탁을 거절 못 하거나, 끊어야 할 걸 못 끊는 식일세.';
+    var open = lack.open + ' ' + S.badP.m + '월에는 이 버릇이 더 자주 나오니, 그달 큰 결제는 하루만 미루게.';
     R.add(open);
-    var empty = '쉽게 말하면 이렇네. ' + (sp.bi>=2?'사람한테 먼저 쓰고':sp.sik>=2?'만들고 벌이는 건 잘하는데 값 매기는 게 늦고':sp.jae>=2?'돈 버는 길은 여러 개 보는데 한곳에 묶어 두는 게 약하고':'버는 것보다 지키는 게 약해서') + ', 그래서 통장에 남는 게 적네.';
-    R.add(empty);
+    var habit;
+    if (sp.bi >= 2) habit = '사람들과 밥 먹는 날이면 계산서를 자네가 먼저 집네. 밥값보다 “내가 낼게”라는 말이 먼저 나가는 게 자네 돈이 새는 순서일세.';
+    else if (sp.sik >= 2) habit = '새로 만든 것이 있으면 값을 매기기 전에 먼저 나눠 주네. 만든 재주는 있는데 가격표가 늦게 붙어서, 벌어도 손에 남는 게 적네.';
+    else if (sp.gwan >= 2) habit = '아끼는 규칙은 잘 세우는데, 한 번 어기면 그날은 아예 놓아 버리네. 규칙이 무너지는 날의 지출이 한 달을 흔드네.';
+    else if (sp.jae >= 2) habit = '돈 계산은 빠른데, 들어올 돈까지 미리 써 버리는 날이 있네. 아직 안 들어온 돈을 믿고 결제하면 통장이 먼저 비네.';
+    else if (sp.inp >= 2) habit = '배우는 데 쓰는 돈이 유난히 많네. 강의와 책을 사는 속도가 배운 것을 돈으로 바꾸는 속도보다 빠르네.';
+    else habit = '특별히 크게 쓰는 날은 없는데, 이름 없는 작은 결제가 자주 쌓이네. 만 원 이하 지출이 모여 월말 잔고를 바꾸네.';
+    R.add(habit);
     var rep;
     if (sp.bi >= 2) rep = '카톡으로 “이번엔 내가 쏠게” 보내 놓고 결제 버튼 앞에서 3초 멈추는 장면이 ' + S.bestP.m + '월에도 또 나오게. 그 3초가 아까우면 처음부터 “반반 하자”를 먼저 꺼내게.';
     else if (sp.sik >= 2) rep = '새 일이 보이면 먼저 만들고 값을 매기지 못한 채 넘기는 장면이 ' + S.bestP.m + '월에도 또 나오게. 만든 것 하나에 먼저 값을 적어 보게.';
     else if (sp.gwan >= 2) rep = '나가는 돈을 줄이려고 규칙을 세우지만 ' + S.badP.m + '월에 한 번씩 그 규칙을 스스로 깨는 장면이 반복되네. 규칙은 하나만 남기게.';
     else rep = '통장 잔고를 보지 않고 카드부터 꺼내는 장면이 ' + S.badP.m + '월에도 또 나오게. 그 달에는 통장부터 여는 순서로 바꾸게.';
     R.add(rep);
-    var past = S.past.text + '였지. 그때도 지금과 같은 자리에서 돈이 먼저 나갔을 걸세. 그 시기를 기억해 두면 지금의 반복도 끊기네.';
+    var past = S.past.from + '년에서 ' + S.past.to + '년 무렵에도 비슷한 지출이 반복됐을 걸세. 그때 산 것 중 지금도 쓰는 게 몇 개인지 세어 보면, 자네 돈이 어디서 새는지 바로 보이네.';
     R.add(past);
-    var body = teacherFig(c, '그림으로 보면 이래요. 약한 쪽은 남한테 기대고, 강한 쪽은 혼자 밀어붙여요.') + P(open) +
-      '<p class="v29-block-k">' + S.tag + ' — 빈자리 하나, 반복 장면 하나, 지난 시기 하나</p>' +
-      U.doList([empty, rep, past]) +
-      P('자네가 아껴야 할 것은 남들보다 적게 쓰는 것이 아니라, ' + S.tag + ' 쪽 결이 먼저 손을 뻗는 그 순간을 한 번 멈추는 것이네.') +
-      evToggle(c, '비어 있는 오행과 십성 개수, 그리고 지난 10년의 흐름을 겹쳐 보았네.');
+    var body = teacherFig(c, '그림으로 보면 이렇네. 약한 일은 남에게 기대고, 잘하는 일은 혼자 밀어붙이네.') + P(open) +
+      '<p class="v29-block-k">' + card.tag + ' — 돈이 새는 장면 셋</p>' +
+      U.doList([habit, rep, past]) +
+      P(lack.act + ' 아끼는 양을 늘리기보다, 돈이 나가는 순서를 바꾸는 게 먼저일세.') +
+      evToggle(c, '지난 십 년 흐름과 지금 반복되는 지출 장면을 겹쳐 보았네.');
     return v31Ch(2, title, sub, body);
   }
   var W_SITU_SCENE = {
@@ -625,14 +635,14 @@
     var keys = Object.keys(W_SITU_SCENE);
     var firstKey = situ.split(' · ')[0];
     var scene1 = W_SITU_SCENE[firstKey] || W_SITU_SCENE[keys[Math.abs(c.seed) % keys.length]];
-    var a1 = scene1.a + ' ' + card.tag + ' 쪽인 자네는 ' + S.bestP.m + '월에 들어온 돈을 그 달에 다 쓰지 말고 ' + S.badP.m + '월 전에 묶어 두게.';
+    var a1 = scene1.a + ' 자네는 ' + S.bestP.m + '월에 들어온 돈을 그 달에 다 쓰지 말고 ' + S.badP.m + '월 전에 묶어 두게.';
     R.add(a1);
     var a2, k2, q2;
-    if (sp.bi >= 2) { k2 = '카톡으로'; q2 = '“이번엔 내가 쏠게.”'; a2 = '채팅에는 시원하게 보내 놓고 결제 버튼 앞에서 3초 멈추게. ' + card.tag + ' 쪽은 사람에게 먼저 쓰는 결이라, 처음부터 “반반 하자”를 꺼내면 그 3초가 사라지네.'; }
-    else if (sp.sik >= 2) { k2 = '새 물건을 볼 때'; q2 = '“이거 사면 쓸 데가 있어.”'; a2 = '만드는 쪽 결이라 새것을 보면 먼저 쓸 그림이 그려지네. 사기 전에 쓸 날을 하루만 적어 보게. 그 날이 없으면 사지 않게.'; }
-    else { k2 = '회식·약속'; q2 = '“오늘은 내가 낼게.”'; a2 = '그날은 기분 좋게 쓰고 다음 날 아침에 후회하는 쪽이네. ' + card.tag + ' 쪽은 기분이 돈을 정하게 두면 안 되네. 한 달 사람 몫을 미리 정해 두게.'; }
+    if (sp.bi >= 2) { k2 = '카톡으로'; q2 = '“이번엔 내가 쏠게.”'; a2 = '채팅에는 시원하게 보내 놓고 결제 버튼 앞에서 3초 멈추게. 사람 앞에서는 먼저 내겠다고 말하는 버릇이라, 처음부터 “반반 하자”를 꺼내면 그 3초가 사라지네.'; }
+    else if (sp.sik >= 2) { k2 = '새 물건을 볼 때'; q2 = '“이거 사면 쓸 데가 있어.”'; a2 = '새것을 보면 먼저 쓸 그림부터 그려지네. 사기 전에 쓸 날을 하루만 적어 보게. 그 날이 없으면 사지 않게.'; }
+    else { k2 = '회식·약속'; q2 = '“오늘은 내가 낼게.”'; a2 = '그날은 기분 좋게 쓰고 다음 날 아침에 후회하네. 기분이 돈을 정하게 두면 안 되네. 한 달 사람 몫을 미리 정해 두게.'; }
     R.add(a2);
-    var salRel = S.sal ? '자네에게 걸린 ' + SAL_META[S.sal.name].plain + '는 사람 앞에서 결제가 빨라지는 자리일세.' : (S.rel ? '자네 사주에서 ' + (REL_META[S.rel.kind] || { plain: '두 자리가 맞물리는 자리' }).plain + '가 그 자리에서 먼저 드러나네.' : '자네 결은 ' + card.j + ' — 그 결이 결제 순서에도 그대로 나오네.');
+    var salRel = S.sal ? '사람들 앞에서는 자네 결제가 유난히 빨라지네. 보는 눈이 있을 때 지갑이 먼저 열리는 것일세.' : (S.rel ? '가까운 사람과 엮일수록 돈이 먼저 나가네. 거절 한마디가 늦어지는 만큼 지출이 늘어나는 것일세.' : '평소 습관이 결제 순서에도 그대로 나오네. 통장을 보기 전에 카드부터 꺼내는 순서부터 바꾸게.');
     var a3 = salRel + ' ' + S.badP.m + '월에는 큰 결제를 하루 미루고, ' + S.bestP.m + '월에는 들어온 돈을 먼저 따로 옮겨 두게.';
     R.add(a3);
     var body = typeTag(card.tag) + scenes('상황별 돈이 나가는 순서 세 장면', [
@@ -642,7 +652,7 @@
     ]) +
       grid([
         ['지금 형편', situ || '적지 않음'],
-        ['새는 쪽', S.lack + ' 자리'],
+        ['돈이 새는 순간', (W_LACK_SCENE[S.lackKey] || W_LACK_SCENE.to).t],
         ['일이 풀리는 달', S.bestP.m + '월'],
         ['막히는 달', S.badP.m + '월']
       ]) +
@@ -660,7 +670,7 @@
     R.add(dirLine);
     var tg1 = '오늘 ' + S.badP.m + '월 카드 명세서를 열어 이름 없는 지출 한 줄에 동그라미를 치게.';
     var tg2 = '오늘 ' + c.name + ' 님 자동이체 목록 세 개만 적고 그중 하나를 끊을 날짜를 정하게.';
-    var tg3 = '오늘 ' + card.tag + ' 쪽 재주로 만든 것 하나에 값을 붙여 적어 두게.';
+    var tg3 = '오늘 자네가 만든 것 하나에 값을 붙여 적어 두게.';
     R.add(tg1); R.add(tg2); R.add(tg3);
     var body = typeTag(card.tag) +
       '<div class="v31-goodbad"><div><span>가장 좋은 달</span><b>' + ym(S.best) + '</b></div><div><span>조심할 달</span><b>' + ym(S.bad) + '</b></div></div>' +
@@ -883,8 +893,13 @@
   function lHit(c, S) {
     return lCall(c) + ', ' + signalScene(c, S) + '. 마음도 그 순서로 움직여요. ' + S.bestP.m + '월에는 한 번은 먼저 말하고, ' + S.badP.m + '월 밤에는 긴 문자를 보내지 마세요.';
   }
-  var L_LACK_PLAIN = {
-    mok: '새로 시작하는 설렘', hwa: '드러내고 표현하는 쪽', to: '오래 붙어 있는 안정', geum: '선을 긋고 정리하는 쪽', su: '흘려보내며 기다리는 쪽'
+  /* v35 — 부족한 오행(lackKey)을 생활 장면으로 번역한 은행 */
+  var L_LACK_SCENE = {
+    mok: { t: '먼저 연락해 주는 사람에게 유난히 약한 이유', open: '먼저 다가와 주는 사람 앞에서는 마음이 유난히 빨리 열려요. 내가 시작하는 게 서툴러서, 먼저 손 내미는 사람이 실제보다 더 크게 보이는 거예요.', act: '다음번엔 먼저 연락해 준 고마움과, 그 사람을 정말 좋아하는 마음을 따로 적어 봐요. 둘은 다른 거예요.' },
+    hwa: { t: '“좋아해”를 먼저 말해 주는 사람에게 약한 이유', open: '좋아한다는 말을 듣는 날이면 그 사람 단점이 잘 안 보여요. 내 마음을 말로 꺼내는 게 서툴러서, 대신 말해 주는 사람에게 마음이 먼저 기우는 거예요.', act: '확인받고 싶은 날일수록 답장을 바로 보내지 말고, 내 마음을 한 문장으로 먼저 적어 봐요.' },
+    to: { t: '매일 같은 시간에 연락하는 사람에게 마음이 가는 이유', open: '매일 같은 시간에 안부가 오는 사람 앞에서는 마음이 금방 편해져요. 관계가 흔들릴까 봐 불안한 만큼, 꾸준한 연락이 사랑보다 크게 느껴지는 거예요.', act: '연락이 꾸준한지와, 만났을 때 내가 편한지를 따로 봐요. 꾸준함만으로 오래 가지는 않아요.' },
+    geum: { t: '애매한 관계를 먼저 끊어 주는 사람에게 끌리는 이유', open: '애매하게 끄는 관계를 스스로 정리하는 게 어려워요. 그래서 분명하게 선을 긋는 사람을 보면, 그 단호함까지 매력으로 보이는 거예요.', act: '상대가 정리해 주길 기다리지 말고, 내가 원하는 답을 날짜까지 정해서 물어봐요.' },
+    su: { t: '답을 재촉하지 않는 사람 앞에서만 편해지는 이유', open: '답장이 늦으면 혼자 결론부터 내는 편이에요. 그래서 재촉하지 않고 기다려 주는 사람 앞에서는, 그 여유까지 사랑으로 느껴지는 거예요.', act: '답이 늦은 날에는 휴대폰을 다른 방에 두고 한 시간만 내 일을 해요. 기다림을 연습하는 거예요.' }
   };
   function lFree1(c, S, R) {
     var call = lCall(c), card = S.card, title = hookTitle(c, 'love'), sub = earlySub(c, S);
@@ -905,38 +920,41 @@
     return v31Ch(1, title, sub, body);
   }
   function lFree2(c, S, R) {
-    var sp = S.sp, card = S.card, call = lCall(c);
-    var title = card.tag + ' — 혼자서는 약한 쪽';
-    var sub = card.tag + ' — 끌린 게 아니라 약한 쪽에 끌렸어요';
+    var sp = S.sp, card = S.card, call = lCall(c), lack = L_LACK_SCENE[S.lackKey] || L_LACK_SCENE.to;
+    var title = lack.t;
+    var sub = card.tag + ' — 끌리는 사람에게 공통으로 있는 한 가지';
     R.add(title); R.add(sub);
-    var open = call + ', 자꾸 흔들리는 건 성격이 약해서가 아니에요. ' + L_LACK_PLAIN[S.lackKey] + '이 약해서, 그걸 가진 사람한테 설명 없이 끌려요. 그 사람 말 한마디가 유난히 크게 들리는 거죠.';
-    var empty = '쉽게 말하면, ' + (sp.sik>=2?'좋아하면 티가 먼저 나서 확인 못 받으면 서운함이 커져요':sp.gwan>=2?'좋아해도 티를 끝까지 안 내서 상대가 몰라요':sp.inp>=2?'상대가 조금만 비어도 내가 다 채우려 들어요':'표현과 참음이 반반이라 한 번 쥐면 놓지를 못해요') + '. 그게 반복을 만들어요.';
-    var rep = (sp.sik >= 2 ? '답장이 짧아진 날 밤에 소설을 세 편 쓰고, 아침에 “바빴어?” 한 줄을 지우고 다시 쓰는 장면이 ' : sp.inp >= 2 ? '상대가 조금만 힘들다고 하면 내 하루를 다 내주고, 정작 나는 아무에게도 말 못 하는 장면이 ' : '먼저 연락 안 하겠다고 다짐하고 새벽 두 시에 지우개질하는 장면이 ') + S.bestP.m + '월에도 또 나와요. ' + card.tag + ' 쪽은 그 장면이 나올 때 손을 멈추고 하루를 재 봐요.';
-    var past = S.past.text + '였어요. 그때도 같은 자리에서 마음을 먼저 주고 혼자 정리했을 거예요. 그 시기를 기억해 두면 이번엔 덜 아파요.';
-    R.add(open); R.add(empty); R.add(rep); R.add(past);
-    var body = teacherFig(c, '그림으로 보면 이래요. 약한 쪽은 남한테 기대고, 강한 쪽은 혼자 밀어붙여요.') + P(open) +
-      '<p class="v29-block-k">' + S.tag + ' — 빈자리 하나, 반복 장면 하나, 지난 시기 하나</p>' +
-      U.doList([empty, rep, past]) +
-      P('끌리는 건 취향이 아니라 내가 약한 쪽이에요. 그걸 먼저 알고 채우면 덜 다쳐요. ' + call + ', 그 한 가지만 기억해 두세요.') +
-      evToggle(c, '비어 있는 오행과 식상·관성·인성의 개수, 지난 십 년의 흐름을 겹쳐 보았어요.');
+    var open = call + ', ' + lack.open;
+    var habit = sp.sik >= 2 ? '마음이 움직이면 연락부터 빨라져요. 확인받지 못한 서운함이 쌓이면, 짧은 답장 하나에도 밤새 의미를 붙이게 돼요.'
+      : sp.gwan >= 2 ? '좋아해도 티를 끝까지 안 내요. 상대가 먼저 알아주길 기다리다가, 정작 기회는 다른 사람에게 넘어가는 장면이 반복돼요.'
+      : sp.inp >= 2 ? '상대가 힘들다고 하면 내 하루를 다 내줘요. 챙겨 주는 건 잘하는데, 내가 힘들 때는 말 한마디를 못 꺼내요.'
+      : '먼저 연락하지 않겠다고 다짐하고도 새벽에 휴대폰을 다시 봐요. 마음과 행동이 따로 노는 게 제일 지치는 부분이에요.';
+    var rep = (sp.sik >= 2 ? '답장이 짧아진 날 밤에 소설을 세 편 쓰고, 아침에 “바빴어?” 한 줄을 지우고 다시 쓰는 장면이 ' : sp.inp >= 2 ? '상대가 조금만 힘들다고 하면 내 하루를 다 내주고, 정작 나는 아무에게도 말 못 하는 장면이 ' : '먼저 연락 안 하겠다고 다짐하고 새벽 두 시에 지우개질하는 장면이 ') + S.bestP.m + '월에도 또 나와요. 그 장면이 나오면 손을 멈추고 하루만 재 봐요.';
+    var past = S.past.from + '년에서 ' + S.past.to + '년 무렵에도 마음을 먼저 주고 혼자 정리한 일이 있었을 거예요. 그때와 지금, 상대가 아니라 내 반응이 같은지 봐요.';
+    R.add(open); R.add(habit); R.add(rep); R.add(past);
+    var body = teacherFig(c, '그림으로 보면 이래요. 약한 일은 남에게 기대고, 잘하는 일은 혼자 밀어붙여요.') + P(open) +
+      '<p class="v29-block-k">' + card.tag + ' — 마음이 기우는 장면 셋</p>' +
+      U.doList([habit, rep, past]) +
+      P(lack.act + ' ' + call + ', 끌리는 이유를 알면 덜 흔들려요. 어머, 그 정도는 이제 아시겠죠.') +
+      evToggle(c, '지난 십 년 흐름과 지금 반복되는 연락 장면을 겹쳐 보았어요.');
     return v31Ch(2, title, sub, body);
   }
   function lFree3(c, S, R) {
-    var card = S.card, call = lCall(c), stage = S.situ || '지금 자리';
+    var card = S.card, call = lCall(c), stage = S.situ || '지금 단계';
     var title = card.tag + ' — 마음이 움직이는 세 장면';
     var sub = '상황별 반응 세 장면 · ' + stage + ' · ' + card.tag;
     R.add(title); R.add(sub);
-    var a1 = call + ', 지금 자리는 ' + stage + '이에요. ' + (c.situ && c.situ.stage === 0 ? '비워 둔 자리가 있어야 인연이 먼저 들어와요. ' + card.tag + ' 쪽은 서두르면 오히려 빈자리가 닫힌다는 걸 기억해요.' : c.situ && c.situ.stage === 1 ? '좋아하는 마음은 보이되 먼저 다가가는 건 한 번까지만 해요. ' + S.bestP.m + '월에 그 한 번을 꺼내 보세요.' : c.situ && c.situ.stage === 2 ? '애매하게 오래 끄는 구간이 제일 불리해요. ' + S.bestP.m + '월에 한 번은 정의를 물어봐요.' : c.situ && c.situ.stage >= 3 ? '감정보다 생활이 먼저 보이는 구간이에요. ' + S.badP.m + '월에 나온 불편한 말은 넘기지 마세요.' : '마음의 자리를 먼저 확인하는 게 순서예요.');
-    var a2 = '연락은 글자 수보다 간격이 먼저 보여요. ' + card.tag + ' 쪽은 답장이 늦으면 결론부터 내는 결이라, ' + S.bestP.m + '월에는 “바쁘면 이따 답해도 돼” 한 줄로 간격을 두고 기다려 보세요.';
-    var a3 = S.sal ? '눈에 띄는 자리에서 사람들이 먼저 말을 걸어요. ' + SAL_META[S.sal.name].plain + '가 ' + card.tag + ' 쪽 마음에 붙어 있어, ' + S.badP.m + '월에는 그 시선을 전부 인연으로 받지 말고 한 사람만 남겨 두세요.' : (S.rel ? '가까운 자리에서 ' + (REL_META[S.rel.kind] || { plain: '두 자리가 맞물리는 자리' }).plain + '가 마음에 먼저 붙어요. ' + S.badP.m + '월에는 그 자리에서 나온 서운함을 그날 안에 한 문장으로 말해 보세요.' : '마음이 움직이는 자리는 정해져 있어요. ' + S.bestP.m + '월에 머물지 말고 자리를 옮겨 보세요.');
+    var a1 = call + ', 지금 단계는 ' + stage + '이에요. ' + (c.situ && c.situ.stage === 0 ? '혼자 보내는 시간을 먼저 채워야 새 사람이 들어와요. 서두르면 오히려 마음이 닫힌다는 걸 기억해요.' : c.situ && c.situ.stage === 1 ? '좋아하는 마음은 보이되 먼저 다가가는 건 한 번까지만 해요. ' + S.bestP.m + '월에 그 한 번을 꺼내 보세요.' : c.situ && c.situ.stage === 2 ? '애매하게 오래 끄는 구간이 제일 불리해요. ' + S.bestP.m + '월에 한 번은 정의를 물어봐요.' : c.situ && c.situ.stage >= 3 ? '감정보다 생활이 먼저 보이는 구간이에요. ' + S.badP.m + '월에 나온 불편한 말은 넘기지 마세요.' : '지금 내 마음이 어디쯤인지 먼저 확인하는 게 순서예요.');
+    var a2 = '연락은 글자 수보다 간격이 먼저 보여요. 답장이 늦으면 결론부터 내는 버릇이라, ' + S.bestP.m + '월에는 “바쁘면 이따 답해도 돼” 한 줄로 간격을 두고 기다려 보세요.';
+    var a3 = S.sal ? '모임에 나가면 사람들이 먼저 말을 걸어요. ' + S.badP.m + '월에는 그 관심을 전부 인연으로 받지 말고 한 사람만 남겨 두세요.' : (S.rel ? '가까운 사람일수록 서운함이 먼저 올라와요. ' + S.badP.m + '월에는 그 서운함을 그날 안에 한 문장으로 말해 보세요.' : '마음은 익숙한 곳보다 새로운 모임에서 먼저 움직여요. ' + S.bestP.m + '월에는 늘 가던 곳 말고 다른 모임에 나가 보세요.');
     R.add(a1); R.add(a2); R.add(a3);
     var body = typeTag(card.tag) + scenes('상황별 반응 세 장면', [
-      { k: '지금 자리', q: '“지금 내 마음은 어디쯤일까요?”', a: a1 },
+      { k: '지금 단계', q: '“지금 내 마음은 어디쯤일까요?”', a: a1 },
       { k: '연락이 늦을 때', q: '“읽씹 두 시간.”', a: a2 },
       { k: '사람이 들어올 때', q: '“먼저 말 걸어도 돼요?”', a: a3 }
     ]) +
       grid([
-        ['지금 자리', stage],
+        ['지금 단계', stage],
         ['마음이 열리는 달', S.bestP.m + '월'],
         ['말을 아낄 달', S.badP.m + '월'],
         ['내 유형', card.tag]
@@ -953,7 +971,7 @@
     var dirLine = '질문 「' + dir.q + '」에 대한 방향은 「' + dir.label + '」이에요. ' + dir.reason;
     var tg1 = '오늘 ' + S.badP.m + '월에 쓴 긴 문자를 하나 골라 다음 날 아침까지 보내지 말고 지워 두세요.';
     var tg2 = '오늘 ' + c.name + ' 님 마음을 움직인 순간 하나를 ‘언제, 어디서, 뭐라고 했는지’ 세 가지로 적어 보세요.';
-    var tg3 = '오늘 ' + card.tag + ' 쪽 마음이 먼저 움직인 사람에게 한 문장만 보내 보세요. 길게 쓰면 안 돼요.';
+    var tg3 = '오늘 마음이 먼저 움직인 사람에게 한 문장만 보내 보세요. 길게 쓰면 안 돼요.';
     R.add(months); R.add(dirLine); R.add(tg1); R.add(tg2); R.add(tg3);
     var body = typeTag(card.tag) +
       '<div class="v31-goodbad"><div><span>마음이 열리는 달</span><b>' + ym(S.best) + '</b></div><div><span>말을 아낄 달</span><b>' + ym(S.bad) + '</b></div></div>' +
@@ -1177,7 +1195,14 @@
   function rHit(c, S) {
     return signalScene(c, S) + '. 사람 사이에서도 그 장면이 먼저 나와요. ' + S.bestP.m + '월에는 먼저 안부를 전하고, ' + S.badP.m + '월에는 “괜찮아요”부터 하지 마세요.';
   }
-  var R_LACK_PLAIN = { mok: '새로운 사람과 자리를 같이 하는 쪽', hwa: '기분을 드러내고 밝히는 쪽', to: '자리를 잡고 오래 머무는 쪽', geum: '선을 긋고 정리하는 쪽', su: '흘려보내고 말없이 기다리는 쪽' };
+  /* v35 — 부족한 오행(lackKey)을 생활 장면으로 번역한 은행 */
+  var R_LACK_SCENE = {
+    mok: { t: '먼저 초대해 주는 사람에게 기대게 되는 이유', open: '새로운 모임에 먼저 들어가 말을 거는 일이 당신에게는 쉽지 않아요. 그래서 먼저 초대하고 챙겨 주는 사람에게 마음이 크게 기대게 된답니다.', act: '다음 모임에서는 초대받기만 기다리지 말고, 한 사람에게 먼저 안부를 건네 보세요.' },
+    hwa: { t: '내 기분을 대신 말해 주는 사람에게 기대게 되는 이유', open: '서운한 마음을 그때 말로 꺼내는 일이 쉽지 않아요. 그래서 내 기분을 먼저 알아차리고 대신 말해 주는 사람에게 기대게 된답니다.', act: '서운한 날에는 집에 오기 전에 한 문장만 말해 보세요. “아까 그 말은 조금 서운했어요.” 그 한 문장이면 돼요.' },
+    to: { t: '약속을 꾸준히 지키는 사람에게 마음이 가는 이유', open: '사람이 자주 바뀌는 모임에서는 마음이 쉽게 지쳐요. 그래서 약속한 시간에 늘 나타나는 사람에게 신뢰가 먼저 쌓인답니다.', act: '오래 볼 사람은 말보다 약속을 지키는 횟수로 골라 보세요.' },
+    geum: { t: '대신 “아니요”라고 말해 주는 사람에게 기대게 되는 이유', open: '거절해야 할 때에도 웃으며 넘기는 일이 잦아요. 그래서 분명하게 선을 그어 주는 사람을 보면 마음이 놓이고, 그 사람에게 기대게 된답니다.', act: '다음 부탁에는 바로 답하지 말고 “확인하고 알려 드릴게요”라고 먼저 말해 보세요.' },
+    su: { t: '서운함을 오래 안고 있다가 한 번에 터지는 이유', open: '마음에 걸린 말을 그날 흘려보내지 못하고 오래 안고 있어요. 그래서 작은 서운함이 쌓이다가, 어느 날 예상 못 한 순간에 한 번에 터진답니다.', act: '걸린 말이 있으면 그날 밤 메모에 한 줄만 적어 두세요. 적어 두면 다음 날에는 크기가 작아져요.' }
+  };
   function rFree1(c, S, R) {
     var card = S.card, title = hookTitle(c, 'relation'), sub = earlySub(c, S);
     R.add(title); R.add(sub);
@@ -1196,26 +1221,29 @@
     return v31Ch(1, title, sub, body);
   }
   function rFree2(c, S, R) {
-    var sp = S.sp, card = S.card, dir = S.dir;
-    var title = card.tag + ' — 혼자서는 약한 쪽';
-    var sub = card.tag + ' — 왜 같은 사람에게 자꾸 마음을 빼앗기나';
+    var sp = S.sp, card = S.card, dir = S.dir, lack = R_LACK_SCENE[S.lackKey] || R_LACK_SCENE.to;
+    var title = lack.t;
+    var sub = card.tag + ' — 같은 사람에게 자꾸 기대게 되는 까닭';
     R.add(title); R.add(sub);
-    var open = '같은 사람한테 자꾸 마음이 가는 건 우연이 아니에요. ' + R_LACK_PLAIN[S.lackKey] + '이 약해서, 그걸 가진 사람한테 설명 없이 끌리게 돼요. 그 사람 말 한마디가 유난히 크게 들리는 거죠.';
-    var empty = '쉽게 말하면, ' + (sp.bi>=2?'사람을 먼저 챙기고 먼저 기대는 쪽이에요':sp.gwan>=2?'예의와 책임을 먼저 봐서 싫은 말도 웃고 넘겨요':sp.inp>=2?'받아 주는 힘이 커서 상대가 비면 당신이 다 채우려 들어요':'깊게 사귀는 대신 한 사람에게 다 기대게 돼요') + '. 그게 반복을 만들어요.';
-    var rep = (sp.bi >= 2 ? '“괜찮아요” 하고 웃어넘긴 뒤 집에 오는 길에 그 말을 다시 듣는 장면이 ' : sp.gwan >= 2 ? '싫은 말도 예의상 웃으며 넘기고 나서 혼자 속앓이하는 장면이 ' : sp.inp >= 2 ? '상대가 조금만 비어도 내가 다 채우다가 정작 내 얘기는 못 하는 장면이 ' : '가까워질수록 먼저 거리를 재는 장면이 ') + S.bestP.m + '월에도 또 나와요. ' + card.tag + ' 쪽은 그 장면이 나오면 말을 한 박자 늦춰요.';
-    var past = S.past.text + '였어요. 그때도 같은 자리에서 마음을 먼저 빼앗기고 혼자 정리했을 거예요. 그 시기를 기억해 두면 이번엔 덜 지쳐요.';
-    R.add(open); R.add(empty); R.add(rep); R.add(past);
-    var body = teacherFig(c, '그림으로 보면 이래요. 약한 쪽은 남한테 기대고, 강한 쪽은 혼자 밀어붙여요.') + P(open) +
-      '<p class="v29-block-k">' + S.tag + ' — 빈자리 하나, 반복 장면 하나, 지난 시기 하나</p>' +
-      U.doList([empty, rep, past]) +
-      P('그 사람을 바꾸려 하지 마시고, 내가 약한 쪽이 뭔지부터 보세요. 그걸 알고 채우면 덜 다치게 된답니다. 오늘의 질문 방향은 「' + dir.label + '」이에요.') +
-      evToggle(c, '비어 있는 오행과 비겁·관성·인성의 개수, 지난 십 년의 흐름을 겹쳐 보았어요.');
+    var open = lack.open;
+    var habit = sp.bi >= 2 ? '사람들 사이에서는 먼저 챙기고 먼저 내주는 편이에요. 정작 서운한 말은 웃으며 넘기고, 집에 와서 혼자 다시 듣게 돼요.'
+      : sp.gwan >= 2 ? '예의를 지키느라 싫은 말도 웃으며 넘겨요. 그날은 조용히 지나가지만, 속앓이는 며칠씩 이어져요.'
+      : sp.inp >= 2 ? '상대 이야기를 끝까지 들어 주는 편이에요. 그래서 사람들이 기대는데, 정작 당신 이야기는 꺼낼 차례가 잘 오지 않아요.'
+      : '가까워질수록 먼저 거리를 재는 편이에요. 한두 사람에게만 마음을 열고, 그 한 사람에게 기대는 몫이 커져요.';
+    var rep = (sp.bi >= 2 ? '“괜찮아요” 하고 웃어넘긴 뒤 집에 오는 길에 그 말을 다시 듣는 장면이 ' : sp.gwan >= 2 ? '싫은 말도 예의상 웃으며 넘기고 나서 혼자 속앓이하는 장면이 ' : sp.inp >= 2 ? '상대가 조금만 비어도 내가 다 채우다가 정작 내 얘기는 못 하는 장면이 ' : '가까워질수록 먼저 거리를 재는 장면이 ') + S.bestP.m + '월에도 또 나와요. 그 장면이 나오면 말을 한 박자 늦춰 보세요.';
+    var past = S.past.from + '년에서 ' + S.past.to + '년 무렵에도 한 사람에게 마음을 크게 기대고 혼자 정리한 일이 있었을 거예요. 그때와 지금, 내 반응이 같은지 살펴보세요.';
+    R.add(open); R.add(habit); R.add(rep); R.add(past);
+    var body = teacherFig(c, '그림으로 보면 이래요. 약한 일은 남에게 기대고, 잘하는 일은 혼자 밀어붙여요.') + P(open) +
+      '<p class="v29-block-k">' + card.tag + ' — 사람에게 기대는 장면 셋</p>' +
+      U.doList([habit, rep, past]) +
+      P(lack.act + ' 오늘의 질문 방향은 「' + dir.label + '」이에요.') +
+      evToggle(c, '지난 십 년 흐름과 지금 반복되는 사람 사이의 장면을 겹쳐 보았어요.');
     return v31Ch(2, title, sub, body);
   }
   function rFree3(c, S, R) {
     var sp = S.sp, card = S.card, who = S.situ || R_SITU[c.situ && c.situ.who] || '곁에 있는 사람';
     var title = card.tag + ' — 사람 사이 세 장면';
-    var sub = card.tag + ' — 사람 사이의 균형과 가까운 자리, 눈에 띄는 자리로 고른 세 장면';
+    var sub = card.tag + ' — 사람 사이에서 반복되는 세 장면';
     R.add(title); R.add(sub);
     // 1) 균형
     var balA;
@@ -1226,21 +1254,21 @@
     // 2) 일지·월지 합충
     var rels = S.relAll, dayRel = null;
     for (var i = 0; i < rels.length; i++) { if (String(rels[i].at).indexOf('일지') >= 0 || String(rels[i].at).indexOf('월지') >= 0) { dayRel = rels[i]; break; } }
-    var relPlain = dayRel ? (REL_META[dayRel.kind] || { plain: '두 자리가 맞물리는 자리' }).plain : null;
-    var balB = dayRel ? ('특히 ' + posPlain(dayRel.at) + '에서 ' + relPlain + '가 잡혀요. ' + (dayRel.pol === 'hap' ? who + ' 사이에서 한 번 엮이면 오래 가는 대신, 엇갈릴 때 서운함이 오래 남아요.' : dayRel.pol === 'chung' ? who + ' 사이에서 가까울수록 같은 자리에서 부딪혀요. ' + S.badP.m + '월에 그 자리를 피해 가세요.' : who + ' 사이에서 말하지 않은 것이 서로를 시리게 해요. 그 말을 ' + S.bestP.m + '월에 한 문장으로 꺼내 보세요.')) : ('가까운 자리끼리 부딪히는 결은 크지 않지만, ' + S.season + '에 태어난 ' + card.tag + ' 쪽 결이 ' + who + ' 사이에서 먼저 드러나요. ' + S.badP.m + '월에는 그 자리를 피해 가세요.');
+    var relPlain = dayRel ? (REL_META[dayRel.kind] || { plain: '한 번 엮이면 오래 가는 사이' }).plain : null;
+    var balB = dayRel ? (who + '과는 ' + relPlain + '예요. ' + (dayRel.pol === 'hap' ? '한 번 엮이면 오래 가는 대신, 엇갈릴 때 서운함이 오래 남아요.' : dayRel.pol === 'chung' ? '가까울수록 같은 말로 부딪혀요. ' + S.badP.m + '월에는 그 대화를 피해 가세요.' : '말하지 않은 것이 서로를 시리게 해요. 그 말을 ' + S.bestP.m + '월에 한 문장으로 꺼내 보세요.')) : (who + ' 사이에서는 크게 부딪히는 일보다, 말하지 않은 서운함이 오래 남는 편이에요. ' + S.badP.m + '월에는 그 대화를 피해 가세요.');
     // 3) 신살
-    var balC = S.sal ? (posPlain((S.sal.at || []).join(' ')) + '에 ' + SAL_META[S.sal.name].plain + '가 있어 ' + who + ' 사이에서 먼저 드러나요. ' + (R_SAL_BEHAVIOR[S.sal.name] || '') + ' ' + S.bestP.m + '월에는 그 자리를 살려 보세요.') : ('눈에 띄는 자리보다 반복해서 보는 자리에서 ' + who + '이 남아요. ' + card.tag + ' 쪽은 ' + S.bestP.m + '월에 먼저 안부를 전해 보세요.');
+    var balC = S.sal ? (who + ' 사이에서는 ' + SAL_META[S.sal.name].plain + '라는 말이 먼저 나와요. ' + S.bestP.m + '월에는 그 모습을 감추지 말고 그대로 보여 주세요.') : ('한 번의 모임보다 자주 보는 사이에서 ' + who + '이 남아요. ' + S.bestP.m + '월에 먼저 안부를 전해 보세요.');
     R.add(balA); R.add(balB); R.add(balC);
     var body = typeTag(card.tag) + scenes('사람 사이 세 장면', [
       { k: '먼저 주는 쪽', q: '“괜찮아요, 내가 할게요.”', a: balA },
-      { k: '가까운 자리에서', q: '“우리 사이에 무슨 말이 필요해?”', a: balB },
+      { k: '가까운 사람과', q: '“우리 사이에 무슨 말이 필요해?”', a: balB },
       { k: '그 사람에게서 보이는 것', q: '“왜 자꾸 그 사람에게 끌릴까요?”', a: balC }
     ]) +
       grid([
         ['지금 마음 쓰이는 사람', who],
-        ['먼저 주는 힘', sp.bi + '자리'],
-        ['지키는 힘', sp.gwan + '자리'],
-        ['받아 주는 힘', sp.inp + '자리']
+        ['먼저 챙기는 편', sp.bi >= 2 ? '자주 그래요' : sp.bi === 1 ? '가끔 그래요' : '드물어요'],
+        ['예의를 지키는 편', sp.gwan >= 2 ? '자주 그래요' : sp.gwan === 1 ? '가끔 그래요' : '드물어요'],
+        ['이야기를 들어 주는 편', sp.inp >= 2 ? '자주 그래요' : sp.inp === 1 ? '가끔 그래요' : '드물어요']
       ]) +
       evToggle(c, '비겁·관성·인성의 균형과 일지·월지의 합충, 신살을 각각 한 장면씩 나눠 조립했어요.');
     return v31Ch(3, title, sub, body);
@@ -1254,7 +1282,7 @@
     var dirLine = '질문 「' + dir.q + '」에 대한 방향은 「' + dir.label + '」이에요. ' + dir.reason;
     var tg1 = '오늘 ' + S.badP.m + '월에 받은 말 중 마음을 시리게 한 한 마디를 적어 보세요. 그리고 그 말을 옮기지 않기로 정해요.';
     var tg2 = '오늘 ' + c.name + ' 님 곁에서 당신 말을 끝까지 들어 주는 사람 한 명에게 먼저 안부를 전해 보세요.';
-    var tg3 = '오늘 험담을 들으면 “그랬군요”까지만 말하고 내 말은 보태지 마세요. ' + card.tag + ' 쪽 입에서 나온 말은 오래 돌아요.';
+    var tg3 = '오늘 험담을 들으면 “그랬군요”까지만 말하고 내 말은 보태지 마세요. 당신 입에서 나온 말은 오래 돌아요.';
     R.add(months); R.add(dirLine); R.add(tg1); R.add(tg2); R.add(tg3);
     var body = typeTag(card.tag) +
       '<div class="v31-goodbad"><div><span>사람이 들어오는 달</span><b>' + ym(S.best) + '</b></div><div><span>말을 아낄 달</span><b>' + ym(S.bad) + '</b></div></div>' +
@@ -1475,7 +1503,14 @@
     백호살: '기세가 급해 한 번에 지나치는 자리야. 말이 먼저 나가서 다툼이 커져.',
     괴강살: '한번 마음먹으면 안 꺾이는 자리야. 서로 세면 부딪힐 수밖에 없어.'
   };
-  var M_LACK_PLAIN = { mok: '같이 새로 시작해 보는 쪽', hwa: '좋다고 바로 표현해 주는 쪽', to: '가만히 곁을 지켜 주는 쪽', geum: '선을 분명하게 그어 주는 쪽', su: '말없이 기다려 주는 쪽' };
+  /* v35 — 부족한 오행(lackKey)을 생활 장면으로 번역한 은행 */
+  var M_LACK_SCENE = {
+    mok: { t: '먼저 계획 세우는 상대에게 자꾸 확인하게 되는 이유', open: '둘이 뭘 할지 정할 때 너는 시작을 상대에게 맡기는 편이야. 그래서 상대가 계획을 안 세우면, 사랑이 식은 건 아닌지부터 확인하게 돼.', act: '다음 약속은 네가 먼저 날짜와 장소를 하나 정해서 말해 봐. 시작을 맡기지 않으면 확인도 줄어.' },
+    hwa: { t: '“좋아해”를 말로 확인받고 싶어지는 이유', open: '마음을 말로 꺼내는 게 서툴러서, 상대 입에서 확인하는 말을 듣고 싶어져. 답이 짧은 날이면 그 서운함이 바로 싸움으로 번져.', act: '확인받고 싶은 날에는 “오늘은 좋아한다는 말 한 번 듣고 싶어”라고 그대로 말해. 돌려 말하면 상대는 몰라.' },
+    to: { t: '매일 연락이 끊기면 불안해지는 이유', open: '매일 같은 시간에 연락이 와야 마음이 놓이는 편이야. 하루만 연락이 늦어도, 관계 전체가 흔들리는 것처럼 느껴져.', act: '연락이 늦은 날에는 결론 내리기 전에 밥부터 먹고 한 시간만 기다려 봐.' },
+    geum: { t: '싸움을 끝내는 일을 상대에게 맡기게 되는 이유', open: '다툰 뒤에 먼저 선을 긋고 정리하는 게 어려워. 그래서 상대가 사과하길 기다리다가, 기다림 자체가 또 싸움이 돼.', act: '다툰 날에는 “오늘은 여기까지 하고 내일 다시 말하자”라고 네가 먼저 끝을 정해 봐.' },
+    su: { t: '답장 속도를 재다가 싸움이 되는 이유', open: '기다리는 게 어려워서 답장 속도로 마음을 재는 편이야. 상대는 바빴을 뿐인데, 너는 이미 혼자 결론을 내고 있어.', act: '답이 늦으면 휴대폰을 내려놓고 물 한 잔 마시고 와. 그 사이에 결론은 내지 마.' }
+  };
   function mHit(c, S) {
     return signalScene(c, S).replace(/입니다$/, '이야') + '. 둘이 붙으면 그 장면이 먼저 터져. ' + S.bestP.m + '월엔 먼저 말로 꺼내고, ' + S.badP.m + '월엔 밥부터 먹고 말해.';
   }
@@ -1486,9 +1521,9 @@
     var sp = S.sp;
     var parts = [
       { key: 'ilgan', name: '나와 너의 중심', score: Math.max(22, Math.min(92, 58 + (c.pro.singang.score - 50) * 0.2 - chung * 5)), desc: '두 사람의 중심이 서로 밀어 주는지 누르는지' },
-      { key: 'ilji', name: '붙어 사는 자리', score: Math.max(22, Math.min(92, 56 + hap * 12 - chung * 10)), desc: '매일 붙어 사는 자리가 서로 붙는지 부딪히는지' },
-      { key: 'ohaeng', name: '비어 있는 쪽', score: Math.max(22, Math.min(92, 44 + (c.oc[c.lack] === 0 ? 10 : 18) + sp.inp * 4)), desc: '한쪽에 없는 쪽을 다른 쪽이 채워 주는지' },
-      { key: 'yongsin', name: '필요한 쪽', score: Math.max(22, Math.min(92, 50 + sp.jae * 4 + sp.inp * 3)), desc: '각자 필요한 쪽을 상대가 가져다주는지' }
+      { key: 'ilji', name: '같이 있는 시간', score: Math.max(22, Math.min(92, 56 + hap * 12 - chung * 10)), desc: '매일 같이 있을 때 편한지 부딪히는지' },
+      { key: 'ohaeng', name: '서로 못 해 주는 일', score: Math.max(22, Math.min(92, 44 + (c.oc[c.lack] === 0 ? 10 : 18) + sp.inp * 4)), desc: '한 사람이 못하는 일을 다른 사람이 대신 해 주는지' },
+      { key: 'yongsin', name: '서로 바라는 것', score: Math.max(22, Math.min(92, 50 + sp.jae * 4 + sp.inp * 3)), desc: '각자 바라는 것을 상대가 해 주는지' }
     ];
     var sorted = parts.slice().sort(function (a, b) { return b.score - a.score; });
     return { parts: parts, sorted: sorted, best: sorted[0], worst: sorted[sorted.length - 1], overall: Math.round((parts[0].score + parts[1].score + parts[2].score + parts[3].score) / 4), rel: null, dayHap: 0, dayChung: 0, dayOther: 0 };
@@ -1511,39 +1546,42 @@
     return v31Ch(1, title, sub, body);
   }
   function mFree2(c, S, R) {
-    var sp = S.sp, card = S.card;
-    var title = card.tag + ' — 혼자서는 약한 쪽';
-    var sub = card.tag + ' — 같은 자리에서 또 넘어지는 까닭';
+    var sp = S.sp, card = S.card, lack = M_LACK_SCENE[S.lackKey] || M_LACK_SCENE.to;
+    var title = lack.t;
+    var sub = card.tag + ' — 같은 말로 또 싸우는 까닭';
     R.add(title); R.add(sub);
-    var open = '둘이 같은 데서 또 넘어지는 건 성격 때문이 아니야. ' + M_LACK_PLAIN[S.lackKey] + '이 약해서, 그걸 가진 쪽한테 자꾸 확인하고 싶어져. 그 사람이 유난히 커 보이는 거야.';
-    var empty = '쉽게 말하면, ' + (sp.sik>=2?'말이 먼저 터져서 싸움이 커져':sp.gwan>=2?'괜찮은 척 참다가 한 번에 터져':sp.bi>=2?'먼저 챙기다가 혼자 지쳐서 서운해져':'표현과 참음이 반반이라 상대가 네 속을 못 읽어') + '. 그게 싸움을 만들어.';
-    var rep = '“나 안 화났어” 하고 다음 날 또 같은 말로 싸우는 장면이 ' + S.bestP.m + '월에도 또 나와. ' + card.tag + ' 쪽은 화났을 때 말수를 줄이는 대신 “지금 화나 있어” 한 마디를 먼저 꺼내 봐.';
-    var past = S.past.text + '였어. 그때도 같은 자리에서 먼저 지쳤을 거야. 그 시기를 기억해 두면 이번엔 같은 데서 또 넘어지지 않아.';
-    R.add(open); R.add(empty); R.add(rep); R.add(past);
-    var body = teacherFig(c, '그림으로 보면 이래요. 약한 쪽은 남한테 기대고, 강한 쪽은 혼자 밀어붙여요.') + P(open) +
-      '<p class="v29-block-k">' + S.tag + ' — 빈자리 하나, 반복 장면 하나, 지난 시기 하나</p>' +
-      U.doList([empty, rep, past]) +
-      P('둘이 자꾸 같은 데서 부딪히는 건 서로를 너무 똑같이 알기 때문이기도 해. 미워서가 아니라 네가 너무 잘 알아서 먼저 지치는 거야. ' + S.bestP.m + '월에 그 순서를 한 번 바꿔 봐.') +
-      evToggle(c, '비어 있는 오행과 식상·관성·비겁의 개수, 지난 십 년의 흐름을 겹쳐 보았어.');
+    var open = lack.open;
+    var habit = sp.sik >= 2 ? '말이 먼저 나가는 편이야. 화가 나면 바로 다 말해 버리고, 상대는 내용보다 말투에 먼저 다쳐.'
+      : sp.gwan >= 2 ? '참는 힘이 세서 괜찮은 척을 오래 해. 그러다 세 번째 서운함에서 한 번에 터져서, 상대는 이유를 몰라.'
+      : sp.bi >= 2 ? '먼저 챙기고 먼저 맞춰 주는 편이야. 그러다 혼자 지치면 “나는 왜 늘 나만 맞춰”가 한 번에 나와.'
+      : '표현도 참음도 반반이라 상대가 네 속을 못 읽어. 말 안 한 서운함이 쌓이면 어느 날 갑자기 터져.';
+    var rep = '“나 안 화났어” 하고 다음 날 또 같은 말로 싸우는 장면이 ' + S.bestP.m + '월에도 또 나와. 화났을 때 말수를 줄이는 대신 “지금 화나 있어” 한 마디를 먼저 꺼내 봐.';
+    var past = S.past.from + '년에서 ' + S.past.to + '년 무렵에도 비슷한 말로 부딪히고 먼저 지친 일이 있었을 거야. 그때와 지금, 싸우는 순서가 같은지 봐.';
+    R.add(open); R.add(habit); R.add(rep); R.add(past);
+    var body = teacherFig(c, '그림으로 보면 이래. 약한 일은 남에게 기대고, 잘하는 일은 혼자 밀어붙여.') + P(open) +
+      '<p class="v29-block-k">' + card.tag + ' — 둘이 부딪히는 장면 셋</p>' +
+      U.doList([habit, rep, past]) +
+      P(lack.act + ' ' + S.bestP.m + '월에 그 순서를 한 번 바꿔 봐.') +
+      evToggle(c, '지난 십 년 흐름과 지금 반복되는 다툼 장면을 겹쳐 보았어.');
     return v31Ch(2, title, sub, body);
   }
   function mSubConflict(p, c, S) {
     var tag = S.card.tag;
-    if (p.key === 'ilgan') return { k: '말투가 먼저 부딪힐 때', q: '“왜 그렇게 말해?”', a: '중심이 서로 부딪히는 자리라 ' + p.score + '도야. 한쪽은 결론을 먼저 말하고 한쪽은 말투부터 센해져. ' + tag + ' 쪽인 너는 결론 전에 “나 지금 좀 예민해” 한 마디를 먼저 꺼내.' };
-    if (p.key === 'ilji') return { k: '붙어 사는 자리에서', q: '“또 그거야?”', a: '매일 붙어 사는 자리가 서로 어긋나는 자리라 ' + p.score + '도야. ' + (p.desc) + '. ' + S.badP.m + '월에는 같은 공간에서 오래 붙어 있지 말고 각자 시간을 십 분씩 두고 나와.' };
-    if (p.key === 'ohaeng') return { k: '비어 있는 쪽을 채울 때', q: '“네가 왜 그걸 못 해?”', a: '한쪽에 없는 쪽을 다른 쪽이 채워 주는 자리라 ' + p.score + '도야. ' + tag + ' 쪽인 너는 상대가 못 채워 주는 걸 당연하게 여기지 말고 “이건 내가 할게”를 먼저 말해.' };
-    return { k: '필요한 쪽이 엇갈릴 때', q: '“나는 이게 필요한데.”', a: '각자 필요한 쪽을 상대가 가져다주는 자리라 ' + p.score + '도야. 서운함을 “나는 이게 필요해” 한 문장으로 바꿔 말해. ' + S.bestP.m + '월에 그 한 문장을 꺼내.' };
+    if (p.key === 'ilgan') return { k: '말투가 먼저 부딪힐 때', q: '“왜 그렇게 말해?”', a: '말투에서 먼저 부딪히는 사이라 ' + p.score + '도야. 한 사람은 결론을 먼저 말하고 한 사람은 말투부터 세져. 너는 결론 전에 “나 지금 좀 예민해” 한 마디를 먼저 꺼내.' };
+    if (p.key === 'ilji') return { k: '같이 있는 시간이 길 때', q: '“또 그거야?”', a: '같이 있는 시간이 길어지면 부딪히는 사이라 ' + p.score + '도야. ' + S.badP.m + '월에는 같은 공간에서 오래 붙어 있지 말고 각자 시간을 십 분씩 두고 나와.' };
+    if (p.key === 'ohaeng') return { k: '서로 못 해 주는 일이 있을 때', q: '“네가 왜 그걸 못 해?”', a: '한 사람이 못하는 일을 다른 사람이 대신 해야 하는 사이라 ' + p.score + '도야. 너는 상대가 못 해 주는 걸 당연하게 여기지 말고 “이건 내가 할게”를 먼저 말해.' };
+    return { k: '서로 바라는 게 엇갈릴 때', q: '“나는 이게 필요한데.”', a: '각자 바라는 것을 상대가 해 줘야 하는 사이라 ' + p.score + '도야. 서운함을 “나는 이게 필요해” 한 문장으로 바꿔 말해. ' + S.bestP.m + '월에 그 한 문장을 꺼내.' };
   }
   function mFree3(c, S, R) {
     var card = S.card, parts = mParts(c, S);
     var title = card.tag + ' — 부딪힘 시나리오 세 대장';
-    var sub = '궁합 네 갈래 점수에서 가장 낮은 세 자리';
+    var sub = '궁합 네 갈래 점수에서 가장 낮은 세 장면';
     R.add(title); R.add(sub);
     var lows = parts.parts.slice().sort(function (a, b) { return a.score - b.score; }).slice(0, 3);
     var items = lows.map(function (p) { var x = mSubConflict(p, c, S); R.add(x.a); return x; });
-    var v = '둘이 부딪히는 자리는 네 갈래 중 ' + lows.map(function (p) { return p.name + ' ' + p.score + '도'; }).join(', ') + '가 가장 낮아. ' + card.tag + ' 쪽인 너는 이 셋 중 제일 자주 나오는 것 하나만 골라 고쳐 봐.';
+    var v = '둘이 부딪히는 장면은 네 갈래 중 ' + lows.map(function (p) { return p.name + ' ' + p.score + '도'; }).join(', ') + '가 가장 낮아. 너는 이 셋 중 제일 자주 나오는 것 하나만 골라 고쳐 봐.';
     R.add(v);
-    var body = typeTag(card.tag) + P(v) + scenes('싸우는 자리 셋', items) +
+    var body = typeTag(card.tag) + P(v) + scenes('싸우는 장면 셋', items) +
       (c.hasPartner ? grid(parts.parts.map(function (p) { return [p.name, p.score + '도', p.desc]; })) : '') +
       evToggle(c, '일간 상생상극·합, 일지 합충형, 오행 보완·과다, 필요한 쪽 보완 네 갈래를 각각 점수로 쟀어.');
     return v31Ch(3, title, sub, body);
@@ -1556,8 +1594,8 @@
     var months = '둘이 가장 잘 풀리는 달은 ' + ym(S.best) + '이고 ' + ym(S.g2) + '에 한 번 더 열려. 제일 크게 부딪히는 달은 ' + ym(S.bad) + '이야. 그 달에는 “왜 그렇게 말해?” 대신 “오늘은 말 많이 안 해도 돼”라고 해.';
     var dirLine = '질문 「' + dir.q + '」에 대한 방향은 「' + dir.label + '」이야. ' + dir.reason;
     var tg1 = '오늘 ' + S.badP.m + '월에 싸웠던 일 하나를 골라 “나도 그때 그랬어” 한 문장을 적어 둬.';
-    var tg2 = '오늘 ' + c.name + ' 님과 상대 사이에서 가장 낮은 자리 ' + parts.worst.name + ' ' + parts.worst.score + '도를 말로 꺼내 봐.';
-    var tg3 = '오늘 ' + card.tag + ' 쪽인 네가 먼저 “밥 먹었어?” 한 줄 보내. 둘은 밥상에서 풀려.';
+    var tg2 = '오늘 ' + c.name + ' 님과 상대 사이에서 제일 자주 부딪히는 ' + parts.worst.name + ' ' + parts.worst.score + '도를 말로 꺼내 봐.';
+    var tg3 = '오늘 네가 먼저 “밥 먹었어?” 한 줄 보내. 둘은 밥상에서 풀려.';
     R.add(months); R.add(dirLine); R.add(tg1); R.add(tg2); R.add(tg3);
     var body = typeTag(card.tag) +
       '<div class="v31-goodbad"><div><span>잘 풀리는 달</span><b>' + ym(S.best) + '</b></div><div><span>부딪히는 달</span><b>' + ym(S.bad) + '</b></div></div>' +
@@ -1741,7 +1779,14 @@
     백호살: '기세가 급해 한 번에 지나치는 자리라, 급한 결정을 하루만 미뤄 보세요.',
     괴강살: '한번 마음먹으면 안 꺾이는 자리라, 올해는 그 힘을 오래 버티는 데 쓰세요.'
   };
-  var N_LACK_PLAIN = { mok: '새로 시작하는 쪽', hwa: '드러내고 밝히는 쪽', to: '자리를 잡고 머무는 쪽', geum: '끊고 정리하는 쪽', su: '흘려보내고 기다리는 쪽' };
+  /* v35 — 부족한 오행(lackKey)을 생활 장면으로 번역한 은행 */
+  var N_LACK_SCENE = {
+    mok: { t: '“다음 주부터” 하다가 봄을 보내는 버릇', open: '새로 시작하는 일을 자꾸 다음 주로 미루는 편이에요. 준비가 부족해서가 아니라, 첫날을 정하지 않아서 시작이 늦어지는 거예요.', act: '2027년 첫 목표는 날짜부터 정하세요. 잘하는 것보다 시작하는 날이 먼저예요.' },
+    hwa: { t: '혼자 준비만 하다가 보여 줄 때를 놓치는 버릇', open: '만든 것을 남에게 보여 주는 일이 늦는 편이에요. 다듬는 시간이 길어질수록, 정작 사람들이 볼 기회는 뒤로 밀려요.', act: '완성도가 여덟 할쯤 되면 한 사람에게 먼저 보여 주세요. 반응을 보고 고치는 편이 빨라요.' },
+    to: { t: '계획을 자주 바꿔서 쌓이는 게 없는 버릇', open: '한 가지 일을 오래 붙잡고 쌓는 게 어려운 편이에요. 계획이 자주 바뀌면 열심히 해도 연말에 남는 게 적어져요.', act: '올해는 목표를 하나로 줄이고, 석 달은 바꾸지 않고 그대로 가 보세요.' },
+    geum: { t: '벌인 일을 정리하지 못해 책상이 쌓이는 버릇', open: '끝내야 할 일을 정리하는 게 늦는 편이에요. 벌인 일이 쌓이면 새 일을 시작할 힘까지 거기에 묶여요.', act: '새 일을 벌이기 전에, 미뤄 둔 일 하나를 끝내거나 버리는 것부터 하세요.' },
+    su: { t: '쉬지 못하고 붙잡다가 한 번에 지치는 버릇', open: '하던 일을 중간에 놓고 쉬는 게 어려운 편이에요. 그래서 버티다가 한 번에 지치고, 회복하는 데 시간이 오래 걸려요.', act: '쉬는 날을 일정에 먼저 적어 두세요. 쉬는 것도 계획에 넣어야 지켜져요.' }
+  };
   function nHit(c, S) {
     return signalScene(c, S) + '. 2027년에도 그 순서로 풀려요. ' + S.bestP.m + '월에 먼저 움직이고, ' + S.badP.m + '월에는 큰 결정을 미뤄 두세요.';
   }
@@ -1763,30 +1808,33 @@
     return v31Ch(1, title, sub, body);
   }
   function nFree2(c, S, R) {
-    var sp = S.sp, card = S.card;
-    var title = card.tag + ' — 혼자서는 약한 쪽';
-    var sub = card.tag + ' — 올해 약한 쪽, 채우는 법';
+    var sp = S.sp, card = S.card, lack = N_LACK_SCENE[S.lackKey] || N_LACK_SCENE.to;
+    var title = lack.t;
+    var sub = card.tag + ' — 2027년에 반복될 버릇 하나';
     R.add(title); R.add(sub);
-    var open = '2027년에 흔들리는 건 운이 나빠서가 아니에요. ' + N_LACK_PLAIN[S.lackKey] + '이 약해서, 그걸 잘하는 사람한테 자꾸 기대게 돼요. 그 사람이 흔들리면 내 하루도 같이 흔들리는 거예요.';
-    var empty = '쉽게 말하면, ' + (sp.gwan>=2?'책임을 다 받으려다 먼저 지쳐요':sp.jae>=2?'돈 되는 일이 여러 개 보여서 다 쫓다가 지쳐요':sp.inp>=2?'배울 게 많아 시작만 하고 끝을 못 내요':'자주 보는 사람한테 기대다가 지쳐요') + '. 올해는 그 순서만 바꾸면 돼요.';
-    var rep = (sp.gwan >= 2 ? '“조금 더 준비되면” 하다가 ' + S.badP.m + '월을 보내는 장면이 ' : '“다음 주부터” 하다가 ' + S.bestP.m + '월이 지나고 ' + S.badP.m + '월에야 움직이는 장면이 ') + '2027년에도 또 나와요. ' + card.tag + ' 쪽은 계획을 하루 안에 하나만 적어 두세요.';
-    var past = S.past.text + '였어요. 그때도 같은 자리에서 먼저 지쳤을 거예요. 그 시기를 기억해 두면 올해는 같은 자리를 피할 수 있어요.';
-    R.add(open); R.add(empty); R.add(rep); R.add(past);
-    var body = teacherFig(c, '그림으로 보면 이래요. 약한 쪽은 남한테 기대고, 강한 쪽은 혼자 밀어붙여요.') + P(open) +
-      '<p class="v29-block-k">' + S.tag + ' — 빈자리 하나, 반복 장면 하나, 지난 시기 하나</p>' +
-      U.doList([empty, rep, past]) +
-      P('2027년에 당신이 채워야 할 것은 자주 보는 자리에서 사람을 고르는 눈이에요. ' + ym(S.best) + '에 새로 들어오는 사람을 첫인상으로 지우지 마세요.') +
-      evToggle(c, '비어 있는 오행과 관성·재성·인성의 개수, 지난 십 년의 흐름을 겹쳐 보았어요.');
+    var open = lack.open;
+    var habit = sp.gwan >= 2 ? '맡은 일은 끝까지 책임지는 편이에요. 다만 책임이 늘어날수록 내 일정이 뒤로 밀리고, 연말에 한 번 크게 지쳐요.'
+      : sp.jae >= 2 ? '돈이 오가는 일에는 빠르게 움직여요. 다만 여러 일을 동시에 벌이면, 정작 남는 돈보다 나가는 시간이 많아져요.'
+      : sp.inp >= 2 ? '배우는 속도는 빠른데, 배운 것을 써먹는 단계가 늦어요. 강의 목록은 늘어나는데 결과물은 그만큼 늘지 않아요.'
+      : '사람을 통해 일이 들어오는 편이에요. 그래서 만나는 사람을 고르는 일이, 올해 일정을 지키는 일과 같아져요.';
+    var rep = (sp.gwan >= 2 ? '“조금 더 준비되면” 하다가 ' + S.badP.m + '월을 보내는 장면이 ' : '“다음 주부터” 하다가 ' + S.bestP.m + '월이 지나고 ' + S.badP.m + '월에야 움직이는 장면이 ') + '2027년에도 또 나와요. 계획은 하루에 하나만 적어 두세요.';
+    var past = S.past.from + '년에서 ' + S.past.to + '년 무렵에도 비슷한 버릇으로 먼저 지친 일이 있었을 거예요. 그때와 지금, 미루는 순서가 같은지 살펴보세요.';
+    R.add(open); R.add(habit); R.add(rep); R.add(past);
+    var body = teacherFig(c, '그림으로 보면 이래요. 약한 일은 남에게 기대고, 잘하는 일은 혼자 밀어붙여요.') + P(open) +
+      '<p class="v29-block-k">' + card.tag + ' — 2027년에 반복될 장면 셋</p>' +
+      U.doList([habit, rep, past]) +
+      P(lack.act + ' ' + ym(S.best) + '에 새로 들어오는 사람을 첫인상으로 지우지 마세요.') +
+      evToggle(c, '지난 십 년 흐름과 지금 반복되는 한 해의 장면을 겹쳐 보았어요.');
     return v31Ch(2, title, sub, body);
   }
   var N_WANT_SCENE = {
-    '일·커리어': { k: '일·커리어의 첫 달', q: '“올해 이직할까요?”', a: '2027년 일은 맡은 자리에서 신뢰를 쌓는 쪽이 먼저예요. 이직은 서류보다 사람을 먼저 만나 보세요.' },
+    '일·커리어': { k: '일·커리어의 첫 달', q: '“올해 이직할까요?”', a: '2027년 일은 맡은 일을 끝까지 해내며 신뢰를 쌓는 편이 먼저예요. 이직은 서류보다 사람을 먼저 만나 보세요.' },
     '돈·재물': { k: '돈이 들어오는 달', q: '“올해 돈은 언제 들어와요?”', a: '올해 돈은 한 번에 크게가 아니라 작게 여러 번 들어와 합쳐지는 방식이에요. 들어온 당달에 묶어 두는 쪽이 남아요.' },
-    '연애·결혼': { k: '사람이 오는 달', q: '“올해 인연이 있을까요?”', a: '2027년 사람은 정해지는 해가 아니라 들어오는 해예요. 자리에 나가 있어야 만나요.' },
-    '이사·이직': { k: '자리를 옮기는 달', q: '“언제 옮기는 게 좋아요?”', a: '2027년은 자리를 옮기는 쪽에서 일이 풀려요. 다만 옮기기 전에 한 달 재고 보는 쪽이 남아요.' },
+    '연애·결혼': { k: '사람이 오는 달', q: '“올해 인연이 있을까요?”', a: '2027년 사람은 정해지는 해가 아니라 들어오는 해예요. 모임에 나가 있어야 만나요.' },
+    '이사·이직': { k: '옮기는 달', q: '“언제 옮기는 게 좋아요?”', a: '2027년은 이사나 이직처럼 환경을 바꾸는 일에서 일이 풀려요. 다만 옮기기 전에 한 달 재고 보는 편이 남아요.' },
     '건강': { k: '지치는 달', q: '“올해 몸은 어때요?”', a: '2027년에는 지치는 달이 정해져 있어요. 그 달에 무리하지 않는 것만으로 절반은 지켜요. 잠과 물, 허리 쪽을 먼저 챙기세요.' },
     '공부·시험': { k: '시험 보는 달', q: '“시험은 언제가 좋아요?”', a: '2027년은 배운 것을 밖으로 꺼내는 해예요. 머리보다 손으로 풀어 쓰는 쪽이 붙어요.' },
-    '인간관계': { k: '사람이 오는 자리', q: '“올해 사람은 어때요?”', a: '2027년 사람은 우연이 아니라 자주 보는 자리에서 들어와요. 자리에 나가 있어야 만나요.' }
+    '인간관계': { k: '사람이 오는 모임', q: '“올해 사람은 어때요?”', a: '2027년 사람은 우연이 아니라 자주 보는 모임에서 들어와요. 모임에 나가 있어야 만나요.' }
   };
   function nFree3(c, S, R) {
     var card = S.card, wants = [], raw = (c.situ && c.situ.want) || [];
@@ -1801,7 +1849,7 @@
     R.add(title); R.add(sub);
     var items = wants.map(function (w) {
       var base = N_WANT_SCENE[w];
-      var a = base.a + ' ' + card.tag + ' 쪽인 당신은 ' + S.bestP.m + '월에 먼저 움직이고 ' + S.badP.m + '월에는 결정을 미뤄 두세요.';
+      var a = base.a + ' 당신은 ' + S.bestP.m + '월에 먼저 움직이고 ' + S.badP.m + '월에는 결정을 미뤄 두세요.';
       R.add(a);
       return { k: base.k, q: base.q, a: a };
     });
@@ -1820,11 +1868,11 @@
     var title = S.bestP.m + '월에 일이 풀리고 ' + S.badP.m + '월에 막히는 한 해';
     var sub = card.tag + ' — 좋은 달·조심할 달·질문 방향·오늘 할 일·목차';
     R.add(title); R.add(sub);
-    var months = '2027년에 가장 좋은 달은 ' + ym(S.best) + '이고 ' + ym(S.g2) + '에 한 번 더 열려요. 조심할 달은 ' + ym(S.bad) + '이고요. ' + card.tag + ' 쪽인 당신은 좋은 달에 시작하고 조심할 달에 정리하세요.';
+    var months = '2027년에 가장 좋은 달은 ' + ym(S.best) + '이고 ' + ym(S.g2) + '에 한 번 더 열려요. 조심할 달은 ' + ym(S.bad) + '이고요. 당신은 좋은 달에 시작하고 조심할 달에 정리하세요.';
     var dirLine = '질문 「' + dir.q + '」에 대한 방향은 「' + dir.label + '」이에요. ' + dir.reason;
     var tg1 = '오늘 ' + S.badP.m + '월에 미뤄 둔 일 하나를 적고 그 일은 ' + S.bestP.m + '월로 넘겨 두세요.';
     var tg2 = '오늘 ' + c.name + ' 님 올해 가장 하고 싶은 것 하나만 종이에 적고 나머지는 접어 두세요.';
-    var tg3 = '오늘 ' + card.tag + ' 쪽 장점인 “' + card.s + '”를 오늘 한 번만 해 보세요.';
+    var tg3 = '오늘 당신의 장점인 “' + card.s + '”를 한 번만 해 보세요.';
     R.add(months); R.add(dirLine); R.add(tg1); R.add(tg2); R.add(tg3);
     var body = typeTag(card.tag) +
       '<div class="v31-goodbad"><div><span>가장 좋은 달</span><b>' + ym(S.best) + '</b></div><div><span>조심할 달</span><b>' + ym(S.bad) + '</b></div></div>' +
@@ -2010,13 +2058,13 @@
   function S_of(c) { return prep(c); }
   var TOC_META = {
     wealth: [
-      [5, '새는 구멍 세 곳', function (c) { var s = S_of(c); return s.tag + ' 쪽 통장에서 먼저 새는 세 자리, ' + ym(s.bad) + '에 메우는 달'; }, '돈이 어디서 새고 무엇부터 막아야 하나'],
+      [5, '새는 구멍 세 곳', function (c) { var s = S_of(c); return '통장에서 먼저 새는 세 곳, ' + ym(s.bad) + '에 메우는 달'; }, '돈이 어디서 새고 무엇부터 막아야 하나'],
       [6, '버는 재주', function (c) { var s = S_of(c); return s.tag + ' 쪽은 ' + (s.sp.sik >= 2 ? '만들어서 파는' : s.sp.jae >= 2 ? '사고팔아 남기는' : s.sp.gwan >= 2 ? '맡은 자리에서 받아 내는' : s.sp.inp >= 2 ? '배워서 값 받는' : s.sp.bi >= 2 ? '사람을 통해 들어오는' : '한 우물에서 꺼내는') + ' 재주로 돈을 버네'; }, '나는 어떤 방식으로 돈을 버는 데 강한가'],
       [7, '돈이 들어오는 달', function (c) { var s = S_of(c); return ym(s.best) + '에 일이 풀리고 ' + ym(s.bad) + '에 막히는 열두 달'; }, '돈이 들어오는 달과 미뤄야 할 달은 언제인가'],
-      [8, '크게 잃는 자리', function (c) { var s = S_of(c); return c.age + '세 ' + s.tag + ' 쪽이 크게 잃는 자리 셋'; }, '큰돈을 잃지 않으려면 무엇을 피해야 하나'],
+      [8, '크게 잃는 순간', function (c) { var s = S_of(c); return '한 번에 크게 잃는 세 가지 장면과 피하는 법'; }, '큰돈을 잃지 않으려면 무엇을 피해야 하나'],
       [9, '두 번째 통장', function (c) { var s = S_of(c); return ym(s.g2) + '에 시작할 ' + s.tag + ' 쪽 두 번째 통장'; }, '부업은 무엇으로 언제 시작해야 하나'],
-      [10, '사람에게 쓰는 돈', function (c) { var s = S_of(c); return s.tag + ' 쪽 사람 몫은 ' + s.sp.bi + '자리와 ' + s.sp.jae + '자리 사이에서 정하게'; }, '사람에게 쓰는 돈을 어디까지 정해 두어야 하나'],
-      [11, '10년마다 바뀌는 판', function (c) { var s = S_of(c); return c.age + '세 ' + s.tag + ' 쪽 판, ' + c.dwNextAge + '세에 바뀌는 판'; }, '판이 바뀌는 때와 옮길 사람과 버릴 것은 무엇인가'],
+      [10, '사람에게 쓰는 돈', function (c) { var s = S_of(c); return '밥값·경조사·선물, 사람에게 쓸 돈의 한도를 정하는 법'; }, '사람에게 쓰는 돈을 어디까지 정해 두어야 하나'],
+      [11, '10년 흐름이 바뀌는 때', function (c) { var s = S_of(c); return c.dwNextAge + '세부터 달라지는 돈의 흐름, 지금 버릴 것과 챙길 것'; }, '판이 바뀌는 때와 옮길 사람과 버릴 것은 무엇인가'],
       [12, '마지막 한마디', function (c) { var s = S_of(c); return ym(s.best) + '의 흐름과 ' + ym(s.bad) + '의 버팀을 한 줄로'; }, '내 돈에 대해 결국 무엇을 기억하면 되는가']
     ],
     love: [
@@ -2026,37 +2074,37 @@
       [8, '끝까지 갈 수 있을까', function (c) { var s = S_of(c); return s.sub ? (eun(s.sub.best.name) + ' 살고 ' + eun(s.sub.worst.name) + ' 맞출 자리') : (s.tag + ' 쪽이 오래 가는 조건'); }, '이 사람과 오래 가려면 무엇을 바꿔야 하나'],
       [9, '관계를 바꾸는 한마디', function (c) { var s = S_of(c); return ym(s.best) + '에 꺼낼 한 문장 셋'; }, '어떤 문장으로 언제 말해야 하나'],
       [10, '이 유형과는 연애도 사업도 말게요', function (c) { var s = S_of(c); return s.tag + ' 쪽 온도를 빼앗는 세 유형'; }, '어떤 사람과는 거리를 두어야 하나'],
-      [11, '10년마다 바뀌는 판', function (c) { var s = S_of(c); return c.age + '세 ' + s.tag + ' 쪽 판, ' + c.dwNextAge + '세에 바뀌는 사람 보는 눈'; }, '사람 보는 눈이 바뀌는 때는 언제인가'],
+      [11, '10년 흐름이 바뀌는 때', function (c) { var s = S_of(c); return c.dwNextAge + '세부터 달라지는 사람 보는 눈'; }, '사람 보는 눈이 바뀌는 때는 언제인가'],
       [12, '마지막 한마디', function (c) { var s = S_of(c); return ym(s.best) + '의 마음과 ' + md(s.bad) + '의 밤을 한 줄로'; }, '이 관계에 대해 결국 무엇을 기억하면 되는가']
     ],
     relation: [
       [5, '나를 살리는 사람', function (c) { var s = S_of(c); return s.tag + ' 쪽 곁에 두면 든든한 사람과 반 걸음 거리'; }, '누가 내 편이고 누구에게 거리를 둬야 하나'],
-      [6, '사람이 머무는 자리', function (c) { var s = S_of(c); return s.tag + ' 쪽에 사람이 머무는 힘과 위로 보이는 얼굴'; }, '내 인덕은 얼마나 되고 누가 남아 주는가'],
+      [6, '곁에 남는 사람', function (c) { var s = S_of(c); return '힘들 때 누가 남아 주고, 누가 먼저 떠나는지'; }, '내 인덕은 얼마나 되고 누가 남아 주는가'],
       [7, '구설이 도는 달', function (c) { var s = S_of(c); return ym(s.bad) + '에 말을 아끼고 ' + ym(s.best) + '에 마음을 전하는 달'; }, '구설이 도는 달과 말이 통하는 달은 언제인가'],
       [8, '피해야 할 유형', function (c) { var s = S_of(c); return s.tag + ' 쪽 곁에 두면 닳는 세 사람'; }, '곁에 두면 닳는 사람은 누구인가'],
       [9, '의외의 손길', function (c) { var s = S_of(c); return ym(s.g2) + ', ' + ({ mok: '새로 배우는 자리', hwa: '사람이 모이는 자리', to: '오래 이어온 일터', geum: '일과 실무의 자리', su: '이동 중의 자리' }[c.lack] || '가까운 자리') + '에서 오는 손길'; }, '손을 잡아 주는 사람은 어디서 언제 오는가'],
       [10, '말을 거두는 법', function (c) { var s = S_of(c); return ym(s.best) + '에 꺼낼 한 문장 셋, ' + s.sp.sik + '자리 표현의 결'; }, '어떤 말로 언제 말을 거둬야 하나'],
-      [11, '10년마다 바뀌는 판', function (c) { var s = S_of(c); return c.age + '세 ' + s.tag + ' 쪽 판, ' + c.dwNextAge + '세에 바뀌는 곁의 사람'; }, '곁에 남는 사람이 바뀌는 때는 언제인가'],
+      [11, '10년 흐름이 바뀌는 때', function (c) { var s = S_of(c); return c.dwNextAge + '세부터 곁에 남는 사람이 달라지는 이유'; }, '곁에 남는 사람이 바뀌는 때는 언제인가'],
       [12, '마지막 한마디', function (c) { var s = S_of(c); return ym(s.best) + '의 말과 ' + md(s.bad) + '의 한마디를 한 줄로'; }, '사람에 대해 결국 무엇을 기억하면 되는가']
     ],
     match: [
-      [5, '부딪히는 지점', function (c) { var s = S_of(c); var pn_ = c.hasPartner ? (c.pLabel || '상대') : '상대'; return s.card.tag + ' 쪽과 ' + josa(pn_, '이/가') + ' 부딪히는 세 자리'; }, '둘은 어디서 싸우고 누가 먼저 우나'],
-      [6, '네 갈래로 본 궁합', function (c) { var s = S_of(c); return s.sub ? (s.sub.overall + '점, ' + josa(s.sub.worst.name, '이/가') + ' 가장 약한 자리') : (s.card.tag + ' 쪽 네 갈래'); }, '우리 궁합은 어느 자리가 강하고 약한가'],
+      [5, '부딪히는 지점', function (c) { var s = S_of(c); var pn_ = c.hasPartner ? (c.pLabel || '상대') : '상대'; return '둘은 어디서 싸우고, 누가 먼저 우는지 세 장면'; }, '둘은 어디서 싸우고 누가 먼저 우나'],
+      [6, '네 갈래로 본 궁합', function (c) { var s = S_of(c); return s.sub ? (s.sub.overall + '점, ' + josa(s.sub.worst.name, '이/가') + ' 가장 약한 부분') : (s.card.tag + ' 쪽 네 갈래'); }, '우리 궁합은 어느 자리가 강하고 약한가'],
       [7, '말하지 않는 것', function (c) { var s = S_of(c); return (s.pcard ? s.pcard.tag : s.card.tag) + ' 쪽이 숨기는 한 가지'; }, '그 사람이 말하지 않는 것은 무엇인가'],
       [8, '생활 궁합', function (c) { var s = S_of(c); return s.card.tag + ' 쪽과 돈·시간·가족'; }, '생활에서 무엇을 먼저 정해야 하나'],
       [9, '결혼으로 갈 수 있나', function (c) { var s = S_of(c); return s.sub ? (s.sub.overall + '점, ' + ym(s.g3) + ' 갈림의 달') : (s.card.tag + ' 쪽이 오래 가는 조건'); }, '결혼까지 갈 수 있는지 조건은 무엇인가'],
       [10, '이 둘 사이를 깨는 제3자 유형', function (c) { var s = S_of(c); return s.card.tag + ' 쪽 둘 사이를 깨는 세 유형'; }, '둘 사이를 깨는 제3자는 누구인가'],
-      [11, '10년마다 바뀌는 판', function (c) { var s = S_of(c); return c.age + '세 ' + s.card.tag + ' 쪽 판, ' + c.dwNextAge + '세에 바뀌는 둘의 리듬'; }, '둘의 리듬이 바뀌는 때는 언제인가'],
+      [11, '10년 흐름이 바뀌는 때', function (c) { var s = S_of(c); return c.dwNextAge + '세부터 둘의 생활 리듬이 달라지는 지점'; }, '둘의 리듬이 바뀌는 때는 언제인가'],
       [12, '마지막 한마디', function (c) { var s = S_of(c); return ym(s.bad) + '의 부딪힘과 밥상의 화해를 한 줄로'; }, '둘에 대해 결국 무엇을 기억하면 되는가']
     ],
     newyear: [
-      [5, '2027년, 오는 판', function (c) { var s = S_of(c); return '2027년 ' + s.tag + ' 쪽에 오는 흐름, ' + ym(s.best) + '에 일이 풀려요'; }, '2027년은 어떤 한 해인가'],
+      [5, '2027년, 어떤 해인가', function (c) { var s = S_of(c); return '2027년 한 해 흐름, ' + ym(s.best) + '에 일이 풀려요'; }, '2027년은 어떤 한 해인가'],
       [6, '열두 달 등급표 · 상반기', function (c) { var s = S_of(c); return '1월~6월 별점, ' + s.tag + ' 쪽 상반기'; }, '상반기 어느 달이 좋고 어느 달을 피해야 하는가'],
       [7, '열두 달 등급표 · 하반기', function (c) { var s = S_of(c); return '7월~12월 별점, ' + s.tag + ' 쪽 하반기'; }, '하반기 어느 달이 좋고 어느 달을 피해야 하는가'],
       [8, '돈·사람·조심할 달 정리', function (c) { var s = S_of(c); return '2027년 돈·사람·조심할 달, ' + ym(s.bad) + '의 버팀'; }, '2027년 돈과 사람, 조심할 달은 어떻게 정리되는가'],
       [9, '움직여도 되는 달', function (c) { var s = S_of(c); return '2027년 이직·이사·시험 달, ' + s.tag + ' 쪽 순서'; }, '이직·이사·시험은 어느 달에 움직여야 하는가'],
       [10, '올해 조심할 유형과 거리', function (c) { var s = S_of(c); return s.tag + ' 쪽 2027년에 가까이 두면 새는 사람'; }, '2027년에 어떤 사람에게 거리를 둬야 하는가'],
-      [11, '10년마다 바뀌는 판', function (c) { var s = S_of(c); return c.age + '세 ' + s.tag + ' 쪽 판, ' + c.dwNextAge + '세에 바뀌는 2027년의 자리'; }, '2027년이 놓인 큰 판은 무엇인가'],
+      [11, '10년 흐름이 바뀌는 때', function (c) { var s = S_of(c); return '2027년이 내 10년 흐름에서 어디쯤인지, ' + c.dwNextAge + '세 전환까지'; }, '2027년이 놓인 큰 판은 무엇인가'],
       [12, '마지막 한마디', function (c) { var s = S_of(c); return ym(s.best) + '의 흐름과 ' + ym(s.bad) + '의 버팀을 한 줄로'; }, '2027년에 대해 결국 무엇을 기억하면 되는가']
     ]
   };
