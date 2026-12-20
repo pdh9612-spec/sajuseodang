@@ -2998,3 +2998,52 @@ body{background:#0B0907}
 .res-card .rc-kw{display:block;margin:8px 4px 0;font-size:12.8px;line-height:1.55;text-align:center}
 .res-card .rc-kw span{display:inline;padding:0;border:0;border-radius:0;background:none;font-family:var(--serif);font-size:1em;font-weight:700;color:#74592E;white-space:normal}
 .res-card .rc-kw span + span::before{content:"·";margin:0 5px;color:#A98A4F;font-weight:400}
+
+/* ============================================================
+   v42 (2026-12-20) — 가독성(폰트·호흡 줄바꿈) · 표지 카드 사진 축소 + 사주 포인트
+   · Muse 상의: 본문 p 15.5px/행간 1.75, 장 제목 22px, 소제목 16px 명조,
+     공유 한 줄 16px/1.65·대가 14px 유지, 한 문단 안 span.v42-c 블록(1~2문장 호흡).
+   · 카드: 9:16 유지 → 5:8로 살짝 낮춰 사진을 줄이고, 키워드 아래 얇은 먹선 +
+     라벨 11px 흐린 색 · 값 14px 명조 두 항목(시기 · 행운의 색). 지수 한 줄은 삭제.
+   · 본문 요약(#v42-points)에 4개 항목(시기·행운의 색·피할 것·잘 통하는 상대)을 2×2로.
+   ============================================================ */
+
+/* ---------- 1. 본문 가독성 ---------- */
+#result-body .ch-title{font-size:22px;line-height:1.32}
+.ch-body p{font-size:15.5px;line-height:1.75;margin-bottom:15px}
+.v29-scenes .scn-q{font-size:16px;line-height:1.5}
+.v29-scenes .scn-a{font-size:15.5px;line-height:1.75}
+.v42-c{display:block}
+.v42-c + .v42-c{margin-top:.42em}
+.dolist li{font-size:15.5px;line-height:1.75}
+.sum-list li{font-size:15.5px;line-height:1.78}
+.pull{line-height:1.75}
+.v39-exc{font-size:16px;line-height:1.75}
+.v31-hit p{line-height:1.72}
+.tl-cap{font-size:13px;line-height:1.7}
+
+/* ---------- 2. 표지 카드 — 사진 축소 + 사주 포인트 2개 ---------- */
+.res-card .rc-scroll{aspect-ratio:5/8}
+.res-card .rc-pts{display:flex;align-items:stretch;justify-content:center;margin:7px 2px 0;padding-top:6px;border-top:1px solid rgba(74,56,32,.32)}
+.res-card .rc-pt{flex:1 1 0;min-width:0;text-align:center}
+.res-card .rc-pt + .rc-pt{border-left:1px solid rgba(74,56,32,.22)}
+.res-card .rc-pt-k{display:block;font-family:var(--sans);font-size:11px;line-height:1.25;letter-spacing:.02em;color:#6F6250;white-space:nowrap}
+.res-card .rc-pt-v{display:inline-flex;align-items:center;justify-content:center;gap:4px;margin-top:2px;font-family:var(--serif);font-size:14px;font-weight:700;line-height:1.25;color:var(--ink-text);letter-spacing:-.01em;white-space:nowrap}
+.res-card .rc-pt-dot{display:inline-block;flex:0 0 auto;width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.22)}
+.res-card .rc-pts + .rc-foot{margin-top:6px}
+.res-card.is-unrolling .rc-pts{opacity:0;transform:translateY(5px)}
+.res-card.is-unrolling.is-open .rc-pts{opacity:1;transform:none;transition:opacity .32s ease var(--d,.5s),transform .32s ease var(--d,.5s)}
+@media (prefers-reduced-motion:reduce){.res-card.is-unrolling.is-open .rc-pts{transition-duration:.16s}}
+@media (max-width:360px){.res-card .rc-pt-k{font-size:10.5px}.res-card .rc-pt-v{font-size:13.5px}}
+
+/* ---------- 3. 본문 요약 — 사주 포인트 4개 ---------- */
+.v42-points{margin:0 0 26px;padding:14px 0 0;border-top:1px solid rgba(237,227,209,.14)}
+.v42-k{display:block;font-family:var(--sans);font-size:11.5px;font-weight:500;letter-spacing:.12em;color:#9A8D79}
+.v42-lead{margin:6px 0 12px;font-family:var(--serif);font-size:16.5px;line-height:1.6;color:#F1E4C8;letter-spacing:-.02em;word-break:keep-all;font-weight:700}
+.v42-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;row-gap:12px;margin:0}
+.v42-grid > div{min-width:0;padding:8px 0 0;border-top:1px solid rgba(237,227,209,.12)}
+.v42-grid dt{font-family:var(--sans);font-size:11px;letter-spacing:.04em;color:#8E8270;line-height:1.3}
+.v42-grid dd{margin:3px 0 0;font-family:var(--serif);font-size:15.5px;font-weight:700;color:#F2E5CA;letter-spacing:-.02em;line-height:1.35;word-break:keep-all}
+.v42-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.v42-tag{display:inline-block;margin-left:5px;font-style:normal;font-family:var(--sans);font-size:11px;font-weight:500;color:#9A8D79;letter-spacing:0}
+.v42-points .v31-ev{margin-top:12px}

@@ -1859,6 +1859,8 @@
     /* v12 — 결과 첫 화면은 한 장의 카드. v29: 카드 아래 결제 유도는 없다(결제 지점은 봉인 두루마리 한 곳) */
     html += resultCard(c, freshEntry);
     html += '<p class="res-say"><span class="rs-mark">書</span>' + esc(c.tone.first(c)) + '</p>';
+    /* v42 — 본문 요약 영역: 사주 포인트 4개(시기·행운의 색·피할 것·잘 통하는 상대) */
+    if (C.v42 && C.v42.pointsBlock) html += C.v42.pointsBlock(c);
 
     html += '<details class="res-more">' +
       '<summary><span>내 사주 원국 자세히 보기</span><em>' + esc(c.sjWord + ' · ' + ig.ko) + '</em></summary>' +
@@ -2075,6 +2077,8 @@
       '<h1 class="rc-h">' + esc(cl.title) + '</h1>' +
       '<p class="rc-punch">' + (function () { var sp = punchSplit(cl.punch); return sp ? esc(sp[0]) + '<br>' + esc(sp[1]) : esc(cl.punch); })() + '</p>' +
       '<div class="rc-kw">' + kw.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>' +
+      /* v42 — 표지 카드 안 사주 포인트 2개(시기·행운의 색) */
+      (C.v42 && C.v42.cardPointsHtml ? C.v42.cardPointsHtml(c) : '') +
       '<div class="rc-foot">' +
       '<span class="rc-who"><b>' + esc(c.name) + '</b>' +
       '<em>' + dateStr(c.sj.solar.y, c.sj.solar.m, c.sj.solar.d) + ' ' + (STATE.cal === 'solar' ? '양력' : '음력') +
@@ -2084,7 +2088,8 @@
       '<span class="rc-rod rc-rod-bot" aria-hidden="true"><i></i><i></i><b></b></span>' +
       '</div></section>' +
       '<div class="rc-under">' +
-      '<p class="rc-funline"><span>' + esc(f.label) + '</span><b>' + f.value + '<i>/100</i></b><em>' + esc(f.cap) + '</em></p>' +
+      /* v42 — 근거 없는 지수(재미 지수) 한 줄은 사주 포인트로 대체(Muse) */
+      (C.v42 ? '' : '<p class="rc-funline"><span>' + esc(f.label) + '</span><b>' + f.value + '<i>/100</i></b><em>' + esc(f.cap) + '</em></p>') +
       '<div class="rc-links">' +
       '<button type="button" class="rc-link" data-card-share>공유하기</button>' +
       '<i aria-hidden="true"></i>' +
@@ -2168,7 +2173,7 @@
             for (k = 0; k < 22; k++) { mid = (lo + hi) / 2; if (ease(mid) < frac) lo = mid; else hi = mid; }
             return ((lo + hi) / 2) * D;
           };
-          var sels = ['.rc-head', '.rc-art', '.rc-h', '.rc-punch', '.rc-kw', '.rc-foot'];
+          var sels = ['.rc-head', '.rc-art', '.rc-h', '.rc-punch', '.rc-kw', '.rc-pts', '.rc-foot'];
           var last = -1;
           sels.forEach(function (sel, idx) {
             var el = card.querySelector(sel); if (!el) return;
