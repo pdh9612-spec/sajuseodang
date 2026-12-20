@@ -78,7 +78,8 @@
     partner: { raw: '', y: null, m: null, d: null, set: false, skipped: false, hour: null, hourSet: false },
     question: '', questionSet: false,
     questionNote: '', qError: '', nameError: '',
-    situ: {}, situSet: false
+    situ: {}, situSet: false,
+    reuse: false, profileOk: false   /* v44 — 저장된 사주 재사용(두 번째 주제부터 확인 1회) */
   };
   var CTX = null;
   var CARD_UNROLLED = false;   /* v29 — 족자 펼침은 첫 진입에만. 해금·재진입 때는 다시 펼치지 않는다 */
@@ -300,7 +301,8 @@
     var wantsPartner = !!prod.partner;
     var hasPartner = !!(wantsPartner && STATE.partner.y && STATE.partner.m && STATE.partner.d);
     var partnerSj = hasPartner ? E.makeSaju({ y: STATE.partner.y, m: STATE.partner.m, d: STATE.partner.d, hour: pHourValue() }) : null;
-    var seed = hash([STATE.name, sj.solar.y, sj.solar.m, sj.solar.d, STATE.hour, STATE.menu,
+    /* v44 — 시드에서 이름을 뺀다: 이름만 바꾸면 카드 유형 태그·본문이 바뀌던 문제 */
+    var seed = hash([sj.solar.y, sj.solar.m, sj.solar.d, STATE.hour, STATE.menu,
       STATE.situ[prod.situ.key], STATE.question, STATE.partner.y, STATE.partner.m, pHourValue()].join('|'));
     var meEl = E.elOfStem(sj.dayStem);
     var rel = hasPartner ? E.relation(meEl, E.elOfStem(partnerSj.dayStem)) : null;
@@ -421,7 +423,7 @@
     /* v29 — 결과 화면은 renderResult가 첫 진입 때만 reveal을 건다(해금 재렌더 때 이미 본 장이 다시 떠오르지 않게) */
     if (view !== 'chat' && view !== 'loading' && view !== 'result') initReveal($('#view-' + view));
     /* v29 — 봉인 바는 결과 화면에서만. 다른 화면으로 가면 내린다 */
-    if (view !== 'result') { var sbar = $('#seal-bar'); if (sbar) { sbar.classList.remove('is-on'); } }
+    if (view !== 'result') { var sbar = $('#seal-bar'); if (sbar) { sbar.classList.remove('is-on'); } document.body.style.paddingBottom = ''; }
   }
   function hashFor(v, key) {
     if (v === 'home') return '#/';
@@ -669,25 +671,25 @@
         }
       }
       if (startBtn) {
+        /* v44 — 라벨 글자가 실제로 바뀌는 순간에만 data-start/data-lp 를 같이 바꾼다
+           (보이는 선생과 진입 선생이 140ms 엇갈리던 창 제거) */
         var key0 = FAN_KEYS[FAN_ACTIVE];
-        startBtn.setAttribute('data-start', key0);
-        swapLabel(startBtn, FAN_BTN[key0] || '상담 시작하기');
+        swapLabel(startBtn, FAN_BTN[key0] || '상담 시작하기', function () { startBtn.setAttribute('data-start', key0); });
         var moreBtn = wrap.querySelector('#fan-more');
         if (moreBtn) {
-          moreBtn.setAttribute('data-lp', key0);
-          swapLabel(moreBtn, C.PRODUCTS[key0].name + ' 구성·가격 안내');
+          swapLabel(moreBtn, C.PRODUCTS[key0].name + ' 구성·가격 안내', function () { moreBtn.setAttribute('data-lp', key0); });
         }
       }
     }
     /* v25.2 — CTA 문구가 뚝 바뀌지 않게: 옛 문구 140ms 페이드아웃 → 새 문구 200ms 페이드인 */
-    function swapLabel(el, text) {
+    function swapLabel(el, text, apply) {
       if (!el) return;
       var span = el.querySelector('.fan-lbl');
-      if (!span) { el.textContent = text; return; }
-      if (span.textContent === text) return;
+      if (!span) { el.textContent = text; if (apply) apply(); return; }
+      if (span.textContent === text) { if (apply) apply(); return; }
       clearTimeout(span._sw);
       span.classList.add('is-out');
-      span._sw = setTimeout(function () { span.textContent = text; span.classList.remove('is-out'); }, 140);
+      span._sw = setTimeout(function () { span.textContent = text; span.classList.remove('is-out'); if (apply) apply(); }, 140);
     }
 
     /* v25 — 다음 선생 카드로 자동 스와이프. 손대면 잠시 멈췄다가 다시 돌고, 홈을 떠나면 타이머를 끈다.
@@ -705,8 +707,12 @@
         }, { threshold: 0.05 }).observe(fan);
       } catch (err) { }
     }
+    var fanStopped = false;
     function stopAuto() { if (FAN_AUTO) { clearInterval(FAN_AUTO); FAN_AUTO = null; } }
+    /* v44 — 사용자가 홈 카드·탭·버튼을 만지는 순간 자동 회전을 멈춘다(터치 직후 다른 선생으로 튀던 문제) */
+    function stopAutoForGood() { fanStopped = true; stopAuto(); if (FAN_AUTO_RESUME) { clearTimeout(FAN_AUTO_RESUME); FAN_AUTO_RESUME = null; } }
     function startAuto(delay) {
+      if (fanStopped) return;
       if (FAN_AUTO_RESUME) clearTimeout(FAN_AUTO_RESUME);
       FAN_AUTO_RESUME = setTimeout(function () {
         stopAuto();
@@ -714,7 +720,7 @@
         FAN_AUTO = setInterval(stepAuto, AUTO_MS);
       }, delay == null ? AUTO_FIRST_MS : delay);
     }
-    function pauseAuto() { stopAuto(); startAuto(AUTO_PAUSE_MS); }
+    function pauseAuto() { if (fanStopped) return; stopAuto(); startAuto(AUTO_PAUSE_MS); }
     function stepAuto() {
       if (!document.body.contains(fan)) { stopAuto(); return; }
       if (document.hidden) return;
@@ -794,7 +800,8 @@
     fan.addEventListener('pointerdown', function (e) {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       pauseAuto();
-      if (anim) stopAnim();
+      /* v44 — 넘어가는 중에 잡으면 가장 가까운 카드로 즉시 고정한 뒤, 그 카드를 기준으로 탭을 판정한다 */
+      if (anim) { stopAnim(); var nearP = Math.round(pos); pos = nearP; finishAnim(nearP); }
       downActive = FAN_ACTIVE;   /* 누른 순간의 앞 카드 — 애니메이션 중 탭이 상담으로 튀지 않게 */
       drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, axis: null, moved: false, t: performance.now(), samples: [], base: pos };
       lastDown = { x: e.clientX, y: e.clientY, t: performance.now() };
@@ -895,6 +902,9 @@
       pauseAuto();
       goTo(idxOf(t.getAttribute('data-fan-pick')));
     });
+    /* v44 — 부채 영역(카드·탭·시작 버튼)을 만지는 순간 자동 회전 정지 */
+    wrap.addEventListener('pointerdown', stopAutoForGood, true);
+    wrap.addEventListener('touchstart', stopAutoForGood, { passive: true, capture: true });
     /* 첫 렌더 — 카드 자세를 잡고 활성 탭 막대 위치를 계산한 뒤 자동 넘김 시작 */
     sync();
     paint(pos, 0);
@@ -1256,12 +1266,15 @@
 
   function buildAsks() {
     var p = C.PRODUCTS[STATE.menu], t = C.expertFor(STATE.menu), a = t.ask;
-    var asks = [
+    /* v44 — 저장된 내 사주가 있으면 이름·성별·생년월일·시간은 ‘확인 1회’로 건너뛴다 */
+    var asks = [];
+    if (STATE.reuse) asks.push({ id: 'profile', bubbles: ['지난번에 넣어 주신 사주 그대로 이어서 볼게요. 바뀐 게 없으면 그대로 펴면 돼요.'] });
+    asks = asks.concat([
       { id: 'name', bubbles: [t.hello[0], t.hello[1], a.name] },
       { id: 'gender', bubbles: [a.gender] },
       { id: 'birth', bubbles: [a.birth] },
       { id: 'hour', bubbles: [a.hour] }
-    ];
+    ]);
     var situBubble = p.situ.ask || (p.situ.label + '?');
     var situBefore = p.situ.before === 'partner';
     if (situBefore) asks.push({ id: 'situ', bubbles: [situBubble] });
@@ -1286,6 +1299,7 @@
   }
   function answered(id) {
     var p = C.PRODUCTS[STATE.menu];
+    if (id === 'profile') return !!STATE.profileOk;
     if (id === 'name') return !!STATE.name;
     if (id === 'gender') return STATE.genderSet;
     if (id === 'birth') return !!(STATE.y && STATE.m && STATE.d);
@@ -1298,6 +1312,7 @@
   }
   function answerText(id) {
     var p = C.PRODUCTS[STATE.menu];
+    if (id === 'profile') return '지난번 사주 그대로';
     if (id === 'name') return esc(STATE.name);
     if (id === 'gender') return STATE.gender === 'm' ? '남자' : '여자';
     if (id === 'birth') return dateStr(STATE.y, STATE.m, STATE.d) + (STATE.cal === 'lunar' ? ' 음력' + (STATE.leap ? ' 윤달' : '') : ' 양력');
@@ -1330,6 +1345,7 @@
     return STATE.partner.hourSet && typeof STATE.partner.hour === 'number' ? STATE.partner.hour : null;
   }
   function clearAnswer(id) {
+    if (id === 'profile') { STATE.profileOk = false; }
     if (id === 'name') { STATE.name = ''; STATE.nameError = ''; }
     if (id === 'gender') { STATE.genderSet = false; }
     if (id === 'birth') { STATE.y = STATE.m = STATE.d = null; STATE.birthRaw = ''; }
@@ -1348,7 +1364,12 @@
     for (var i = 0; i < asks.length; i++) { if (!answered(asks[i].id)) { ci = i; break; } }
     if (ci === -1) ci = asks.length - 1;
     /* 솔로처럼 건너뛰는 단계는 진행 표시(예: 5/7)에서도 빠진다 */
-    var steps = asks.filter(function (a) { return !(situNoPartner(p) && (a.id === 'partner' || a.id === 'phour')); });
+    /* v44 — 저장된 사주 재사용 중에는 이미 답한 이름·성별·생년월일·시간을 진행 단계에서 뺀다(확인 1회 + 상황·질문) */
+    var steps = asks.filter(function (a) {
+      if (situNoPartner(p) && (a.id === 'partner' || a.id === 'phour')) return false;
+      if (STATE.reuse && (a.id === 'name' || a.id === 'gender' || a.id === 'birth' || a.id === 'hour')) return false;
+      return true;
+    });
     var ciV = steps.indexOf(asks[ci]);
     if (ciV < 0) ciV = steps.length - 1;
     var host = $('#view-chat');
@@ -1387,7 +1408,8 @@
     asks[ci].bubbles.forEach(function (b) { plan.push({ kind: 'b', text: b }); });
     plan.push({ kind: 'panel' });
 
-    if (REDUCED) flushLog(log, t, asks[ci], p, plan, 0);
+    /* v44 — 저장된 사주로 다시 들어올 때(두 번째 주제부터)는 타이핑 대기 없이 바로 */
+    if (REDUCED || STATE.reuse) flushLog(log, t, asks[ci], p, plan, 0);
     else playLog(log, t, asks[ci], p, plan);
     return true;
   }
@@ -1405,6 +1427,16 @@
   }
 
   function askPanel(ask, p) {
+    if (ask.id === 'profile') {
+      var pr = profileSummary();
+      return '<div class="panel v44-profile"><div class="v44-prof-card">' +
+        '<span class="v44-prof-k">저장된 내 사주</span>' +
+        '<b class="v44-prof-name">' + esc(pr.name || '이름 없음') + '</b>' +
+        '<p class="v44-prof-line">' + esc(pr.line) + '</p></div>' +
+        '<p class="hint">이 사주 그대로 이어서 볼게요. 바뀐 게 없으면 그대로 펴면 돼요.</p>' +
+        '<button type="button" class="cta cta-main cta-sm" data-profile-ok>이 사주로 볼게요</button>' +
+        '<button type="button" class="cta cta-ghost cta-sm" data-profile-edit>다시 입력할게요</button></div>';
+    }
     if (ask.id === 'name') {
       return '<div class="panel"><input type="text" id="in-name" class="text-in" maxlength="12" placeholder="이름 또는 닉네임" autocomplete="off" value="' + esc(STATE.name) + '" enterkeyhint="done">' +
         (STATE.nameError ? '<p class="hint is-err" id="name-err" role="alert">' + esc(STATE.nameError) + '</p>' : '') +
@@ -1785,6 +1817,7 @@
   function castSaju() {
     var ctx = ctxFromState();
     if (!ctx) { toast('계산 중 문제가 생겼습니다. 입력을 다시 확인해 주십시오.'); return; }
+    profileWrite();     /* v44 — 다음 주제부터 입력 재사용 */
     var sj = ctx.sj;
 
     navigate('loading', { push: false });
@@ -1794,7 +1827,7 @@
     cells.forEach(function (el) { el.textContent = '—'; el.classList.add('is-empty'); });
     var line = $('#load-line'); if (line) line.textContent = '';
     /* 로딩 문구도 캐릭터 말투로 */
-    var nd = C.narr({ tone: ctx.tone });
+    var nd = C.narr(ctx);   /* v44 — 상황(솔로·짝사랑)별 로딩 문구 분기 */
     var cap = $('.load-cap'); if (cap) cap.textContent = nd.loadingCap;
     $$('#load-steps li').forEach(function (li, i) { if (nd.loadingSteps[i]) li.textContent = nd.loadingSteps[i]; });
 
@@ -1843,6 +1876,16 @@
       '<button type="button" class="cta cta-sub cta-sm" data-invite-copy data-invite-url="' + esc(inviteUrl(c)) + '">친구는 무슨 유형?</button>' +
       '</div>';
   }
+  /* v44 — 무료 구간 공유 권유는 04장 끝 1회만 */
+  function freeSharePrompt(c) {
+    var line = (C.v44 && C.v44.freeShare) ? C.v44.freeShare(c) : '';
+    if (!line) return '';
+    return '<div class="v44-share" id="v44-share">' +
+      '<p class="v44-share-k">친구한테 보여줄 한 줄</p>' +
+      '<p class="v44-share-line">“' + esc(line) + '”</p>' +
+      '<button type="button" class="cta cta-sub cta-sm" data-invite-copy data-invite-url="' + esc(inviteUrl(c)) + '">친구는 무슨 유형?</button>' +
+      '</div>';
+  }
   function renderResult(opts) {
     opts = opts || {};
     var c = CTX, host = $('#view-result');
@@ -1884,15 +1927,17 @@
     /* 첫 네 장 — 무료 구간에는 결제 유도를 두지 않는다 */
     c.free = C.freeCards(c);
     html += '<div class="sec" id="free-zone">';
-    c.free.forEach(function (ch) {
+    var freeN = c.free.length;
+    c.free.forEach(function (ch, fi) {
       var parts = String(ch.body).split('<!--more-->');
       var more = parts.slice(1).join('');
+      /* v44 — 무료 4장 제목 옆 진행 표시(텍스트만) · 공유 권유는 04장 끝 1회 */
       html += '<article class="ch-card" data-ch-no="' + ch.no + '"><div class="ch-head"><span class="ch-no">' + chOrd(ch.no) + '</span>' +
-        '<b class="ch-title">' + esc(ch.title) + '</b></div>' +
+        '<b class="ch-title">' + esc(ch.title) + '</b><span class="ch-prog" aria-label="무료 ' + (fi + 1) + ' / ' + freeN + '">' + (fi + 1) + '/' + freeN + '</span></div>' +
         '<p class="ch-sub">' + esc(ch.sub) + '</p><div class="ch-body">' + parts[0] +
         (more ? '<details class="ch-more"><summary>더 읽기</summary>' + more + '</details>' : '') +
         '</div></article>';
-      if (ch.no === 1) html += inviteRow(c);
+      if (fi === freeN - 1) html += freeSharePrompt(c);
     });
     html += '</div>';
 
@@ -1983,7 +2028,8 @@
   }
 
   function lackComment(c) {
-    return C.narr(c).lack[c.lack];
+    var L = (C.v44 && C.v44.lackSay) ? C.v44.lackSay(c) : C.narr(c).lack;
+    return L[c.lack];
   }
 
   /* ---------- v12 — 결과 첫 화면 카드 ---------- */
@@ -2211,11 +2257,11 @@
     var qa = C.questionAnswer(c);
     return '<div class="sec"><div class="ans-card">' +
       '<span class="ans-stamp">答</span>' +
-      '<p class="seal-kicker">내 질문 1줄 직답 · 전체 해금에 포함</p>' +
+      '<p class="seal-kicker">' + (qa.hasQ ? '내 질문 1줄 직답 · 전체 해금에 포함' : '묻지 않으셨지만 먼저 짚는 한 가지') + '</p>' +
       '<p class="seal-quote' + (qa.hasQ ? '' : ' is-noq') + '">' + (qa.hasQ ? '「' + esc(qa.q) + '」' : esc(c.tone.sealNoTitle)) + '</p>' +
       '<p class="ans-line">' + esc(qa.line) + '</p>' +
       (qa.basis ? '<p class="ans-basis">' + esc(qa.basis) + '</p>' : '') +
-      '<p class="seal-desc">' + (qa.hasQ ? '물어본 것에 한 줄로 답함. 왜 그런지는 앞 장부터' : '질문을 안 적어서, 지금 제일 급한 한 가지로 답함') + '</p>' +
+      '<p class="seal-desc">' + (qa.hasQ ? '물어본 것에 한 줄로 답함. 왜 그런지는 앞 장부터' : '질문을 적지 않으셔서, 지금 제일 급한 한 가지를 먼저 짚었어요') + '</p>' +
       '</div></div>';
   }
 
@@ -2347,11 +2393,30 @@
       '</div>' +
       (credit >= singlePr * 2 && !cap && ui.saveNote ? '<p class="sb-save">' + ui.saveNote(c, credit, left) + '</p>' : '');
   }
+  /* v44 — 봉인 바: 고르기 전에도 봉인 구역이 화면에 들어오면 보인다.
+     바 높이만큼 body 하단 패딩을 동적으로 확보해 부적·본문을 가리지 않게 한다 */
+  var SEAL_BOUND = false, SEAL_PAD = false;
+  function sealBarShown() {
+    var zone = $('#sealed-zone'); if (!zone) return false;
+    var r = zone.getBoundingClientRect(), vh = window.innerHeight || 800;
+    return r.top < vh - 96 && r.bottom > 140;
+  }
+  function setSealBarOn(on) {
+    var bar = $('#seal-bar'); if (!bar) return;
+    bar.classList.toggle('is-on', !!on);
+    if (on) {
+      var h = bar.offsetHeight || 0;
+      if (h > 0) { document.body.style.paddingBottom = (h + 26) + 'px'; SEAL_PAD = true; }
+    } else if (SEAL_PAD) {
+      document.body.style.paddingBottom = ''; SEAL_PAD = false;
+    }
+  }
   function syncSealBar() {
     var c = CTX, bar = $('#seal-bar'); if (!bar) return;
-    if (!c || !$('#sealed-zone')) { bar.innerHTML = ''; bar.classList.remove('is-on'); if (SEAL_IO) { try { SEAL_IO.disconnect(); } catch (e) { } SEAL_IO = null; } return; }
+    if (!c || !$('#sealed-zone')) { bar.innerHTML = ''; setSealBarOn(false); return; }
     bar.innerHTML = sealBarHtml(c);
     bindSealBar();
+    setSealBarOn(sealBarShown());
   }
   function paidZone(c) {
     var full = isOpen(c, 'full');
@@ -2369,26 +2434,21 @@
     h += sealedZone(c);
     return h;
   }
-  /* v29 — 봉인 바는 화면 아래 고정. 봉인 목록이 화면에 걸쳐 있는 동안만 띄운다 */
+  /* v44 — 봉인 구역(#sealed-zone)이 화면에 걸쳐 있는 동안 바를 띄운다(스크롤·리사이즈마다 판정) */
   function bindSealBar() {
-    if (SEAL_IO) { try { SEAL_IO.disconnect(); } catch (e) { } SEAL_IO = null; }
-    var bar = $('#seal-bar'), list = $('#seal-list');
-    if (!bar || !list) { if (bar) bar.classList.remove('is-on'); return; }
-    if (!('IntersectionObserver' in window)) { bar.classList.add('is-on'); return; }
-    var check = function (r, vh) { return r.bottom > 72 && r.top < vh - 16; };
-    try {
-      var lr = list.getBoundingClientRect();
-      if (!check(lr, window.innerHeight)) bar.classList.remove('is-on');
-    } catch (e) { }
-    SEAL_IO = new IntersectionObserver(function (ents) {
-      ents.forEach(function (en) {
-        /* v38 — rootBounds는 rootMargin(-6%)만큼 줄어든 높이라 그것으로 check를 하면 +16px 구간에서 어긋났다. 창 높이로 판정 */
-        var r = en.boundingClientRect, vh = window.innerHeight;
-        var on = en.isIntersecting && check(r, vh);
-        bar.classList.toggle('is-on', !!on);
+    if (SEAL_BOUND) return;
+    SEAL_BOUND = true;
+    var ticking = false;
+    function onScroll() {
+      if (ticking) return; ticking = true;
+      requestAnimationFrame(function () {
+        ticking = false;
+        if (CTX && $('#sealed-zone') && $('#view-result') && $('#view-result').classList.contains('is-active')) setSealBarOn(sealBarShown());
+        else setSealBarOn(false);
       });
-    }, { root: null, rootMargin: '0px 0px -6% 0px', threshold: 0 });
-    SEAL_IO.observe(list);
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
   }
   /* 선택만 바뀌었을 때 — 봉인 구역만 다시 그린다(이미 본 장은 손대지 않는다) */
   function rerenderSealed() {
@@ -2517,20 +2577,20 @@
       if (leak >= 58 || bi >= 2 || jae === 0) {
         return {
           key: 'sonjae',
-          why: '돈 새는 지수 ' + leak + ' · 비겁 ' + bi + '개' + (jae === 0 ? ' · 재성 없음' : ' · 재성 ' + jae + '개') +
-            ' — 새는 자리를 먼저 막아야 남습니다'
+          why: '돈 새는 지수 ' + leak + ' — 주변에 쓰는 마음 ' + bi + '칸' + (jae === 0 ? ' · 모으는 몫이 비어 있음' : ' · 모으는 몫 ' + jae + '칸') +
+            '이라 새는 자리를 먼저 막아야 남습니다'
         };
       }
       if (sik >= 2 && jae >= 2) {
         return {
           key: 'yeongeop',
-          why: '돈 새는 지수 ' + leak + ' · 식상 ' + sik + '개 · 재성 ' + jae + '개 — 만나서 트는 사주라 영업 쪽이 맞습니다'
+          why: '돈 새는 지수 ' + leak + ' — 표현하는 재주 ' + sik + '칸 · 모으는 몫 ' + jae + '칸이라 만나서 트는 쪽이 맞습니다'
         };
       }
       if (gwan >= 2 && jae >= 2) {
         return {
           key: 'saeop',
-          why: '관성 ' + gwan + '개 · 재성 ' + jae + '개 — 판을 키워 남기는 구조라 사업 쪽으로 잡았습니다'
+          why: '규율 ' + gwan + '칸 · 모으는 몫 ' + jae + '칸 — 판을 키워 남기는 구조라 사업 쪽으로 잡았습니다'
         };
       }
       if (leak >= 44) {
@@ -2541,8 +2601,8 @@
       }
       return {
         key: 'jaesu',
-        why: '돈 새는 지수 ' + leak + ' · 재성 ' + jae + '개 · 식상 ' + sik +
-          '개 — 들어오는 문이 열려 있어 그릇을 키우는 쪽입니다'
+        why: '돈 새는 지수 ' + leak + ' — 모으는 몫 ' + jae + '칸 · 표현하는 재주 ' + sik +
+          '칸이라 들어오는 문이 열려 있습니다'
       };
     }
 
@@ -2554,41 +2614,41 @@
         if (cc.score < 60 || (cc.dayChung && cc.dayChung.length)) {
           return {
             key: 'gwirae',
-            why: '두 사람 합 ' + hapN + ' · 충 ' + chungN + ' · 궁합 ' + cc.score + '점 — 지금 붙잡지 않으면 흩어지는 쪽입니다'
+            why: '이어지는 자리 ' + hapN + '곳 · 부딪히는 자리 ' + chungN + '곳 · 궁합 ' + cc.score + '점 — 지금 붙잡지 않으면 흩어지는 쪽입니다'
           };
         }
         if (hasDohwa && chungN >= 2) {
           return {
             key: 'baram',
-            why: '도화·홍염에 충 ' + chungN + '개 — 밖에서 들어오는 인연을 막는 쪽으로 잡았습니다'
+            why: '눈에 띄는 기운에 부딪히는 자리 ' + chungN + '곳 — 밖에서 들어오는 인연을 막는 쪽으로 잡았습니다'
           };
         }
         return {
           key: 'inyeon',
-          why: '두 사람 합 ' + hapN + ' · 충 ' + chungN + ' · 궁합 ' + cc.score + '점 — 이어지는 인연을 굳히는 쪽입니다'
+          why: '이어지는 자리 ' + hapN + '곳 · 부딪히는 자리 ' + chungN + '곳 · 궁합 ' + cc.score + '점 — 이어지는 인연을 굳히는 쪽입니다'
         };
       }
       if (hasDohwa) {
         return {
           key: 'inyeon',
-          why: '도화·홍염이 걸려 사람이 붙는 사주 · 관성 ' + gwan + '개 — 들어오는 인연을 세우는 쪽입니다'
+          why: '눈에 띄는 기운이 걸려 사람이 붙는 사주 · 규율 ' + gwan + '칸 — 들어오는 인연을 세우는 쪽입니다'
         };
       }
       if (inp >= 3) {
         return {
           key: 'sarang',
-          why: '인성 ' + inp + '개 · 도화 없음 — 마음은 깊은데 말이 늦는 사주입니다'
+          why: '받아들이는 몫 ' + inp + '칸 · 눈에 띄는 기운은 없음 — 마음은 깊은데 말이 늦는 사주입니다'
         };
       }
       if (gwan === 0) {
         return {
           key: 'gwiin',
-          why: '관성 없음 · 도화 없음 — 연이 아니라 사람 복으로 인연이 들어오는 사주입니다'
+          why: '규율이 비어 있고 눈에 띄는 기운도 없음 — 연이 아니라 사람 복으로 인연이 들어오는 사주입니다'
         };
       }
       return {
         key: 'inyeon',
-        why: '도화가 없어 인연이 늦게 드는 사주 · 관성 ' + gwan + '개 — 들어오는 인연을 세우는 쪽입니다'
+        why: '눈에 띄는 기운이 없어 인연이 늦게 드는 사주 · 규율 ' + gwan + '칸 — 들어오는 인연을 세우는 쪽입니다'
       };
     }
 
@@ -2602,18 +2662,18 @@
       if (cm.score < 61 || (cm.dayChung && cm.dayChung.length)) {
         return {
           key: 'ibyeol',
-          why: '부딪힘 지수 ' + fiV + ' · 충·형·원진 ' + clashN + '개 · 궁합 ' + cm.score + '점 — 갈라서는 자리를 눌러야 합니다'
+          why: '부딪힘 지수 ' + fiV + ' — 두 사주에서 어긋나는 자리 ' + clashN + '곳 · 궁합 ' + cm.score + '점이라 갈라서는 쪽을 눌러야 합니다'
         };
       }
       if (hasDohwa && clashN >= 2) {
         return {
           key: 'baram',
-          why: '도화에 부딪힘 ' + clashN + '개 · 궁합 ' + cm.score + '점 — 바깥으로 새는 자리를 막는 쪽입니다'
+          why: '눈에 띄는 기운에 어긋남 ' + clashN + '곳 · 궁합 ' + cm.score + '점 — 바깥으로 새는 자리를 막는 쪽입니다'
         };
       }
       return {
         key: 'hwahap',
-        why: '부딪힘 지수 ' + fiV + ' · 합 ' + (cm.hap || []).length + ' · 궁합 ' + cm.score + '점 — 맞물리는 기운을 굳히는 쪽입니다'
+        why: '부딪힘 지수 ' + fiV + ' · 이어지는 자리 ' + (cm.hap || []).length + '곳 · 궁합 ' + cm.score + '점 — 맞물리는 부분을 굳히는 쪽입니다'
       };
     }
 
@@ -2622,18 +2682,18 @@
       if (sik >= 3 || hasDohwa) {
         return {
           key: 'guseol',
-          why: '식상 ' + sik + '개' + (hasDohwa ? ' · 도화·홍염' : '') + ' — 말이 먼저 나가는 자리라 구설을 막는 쪽으로 잡았습니다'
+          why: '표현하는 재주 ' + sik + '칸' + (hasDohwa ? ' · 눈에 띄는 기운' : '') + ' — 말이 먼저 나가는 자리라 구설을 막는 쪽으로 잡았습니다'
         };
       }
       if ((sip.inp || 0) <= 1) {
         return {
           key: 'gwiin',
-          why: '인성 ' + (sip.inp || 0) + '개 — 기댈 사람이 얇은 자리라 귀인이 붙는 쪽으로 잡았습니다'
+          why: '받아들이는 몫 ' + (sip.inp || 0) + '칸 — 기댈 사람이 얇은 자리라 귀인이 붙는 쪽으로 잡았습니다'
         };
       }
       return {
         key: 'guseol',
-        why: '인성 ' + (sip.inp || 1) + '개 · 식상 ' + sik + '개 — 말을 다스리는 쪽이 먼저입니다'
+        why: '받아들이는 몫 ' + (sip.inp || 1) + '칸 · 표현하는 재주 ' + sik + '칸 — 말을 다스리는 쪽이 먼저입니다'
       };
     }
 
@@ -2649,24 +2709,24 @@
     if (fiV >= 74 || chN27 >= 2) {
       return {
         key: 'samjae',
-        why: '변동운 지수 ' + fiV + ' · 세운 충 ' + chN27 + '개 — 자리가 크게 흔들리는 해입니다'
+        why: '변동운 지수 ' + fiV + ' — 2027년과 부딪히는 자리 ' + chN27 + '곳이라 한 해가 크게 흔들립니다'
       };
     }
     if (sik >= 3 && gwan >= 1) {
       return {
         key: 'guseol',
-        why: '식상 ' + sik + '개 — 말이 먼저 나가는 사주라 구설을 막는 쪽으로 잡았습니다'
+        why: '표현하는 재주 ' + sik + '칸 — 말이 먼저 나가는 사주라 구설을 막는 쪽으로 잡았습니다'
       };
     }
     if (jae >= 3 && bi <= 1) {
       return {
         key: 'jaesu',
-        why: '재성 ' + jae + '개 · 비겁 ' + bi + '개 — 들어온 것을 지키는 쪽이 급한 해입니다'
+        why: '모으는 몫 ' + jae + '칸 · 주변에 쓰는 마음 ' + bi + '칸 — 들어온 것을 지키는 쪽이 급한 해입니다'
       };
     }
     return {
       key: 'mansa',
-      why: '변동운 지수 ' + fiV + ' · 세운 충 ' + chN27 + '개 — 크게 흔들리지 않는 해라 길을 트는 쪽으로 잡았습니다'
+      why: '변동운 지수 ' + fiV + ' — 2027년과 부딪히는 자리 ' + chN27 + '곳이라 크게 흔들리지 않는 해예요. 길을 트는 쪽으로 잡았습니다'
     };
   }
 
@@ -2698,21 +2758,23 @@
     '<path d="M8.2 10.4V7.7a3.8 3.8 0 0 1 7.6 0v2.7"/></svg>';
   /* mini — 부적소 목록 카드용 작은 자물쇠만(카드 모서리에 '잠금' 라벨이 따로 있음)
      그 외 — 상세·결과지용 '잠금됨' 안내 */
-  function lockBadgeHtml(price, mini) {
+  function lockBadgeHtml(price, mini, bare) {
     if (mini) return '<span class="lock-tag is-mini">' + LOCK_ICON + '</span>';
+    if (bare) return '<span class="lock-tag">' + LOCK_ICON + '<b>잠금됨</b><em>결제하면 열림</em></span>';
     return '<span class="lock-tag">' + LOCK_ICON + '<b>잠금됨</b>' +
       '<em>' + won(price) + ' 결제 시 열림</em></span>';
   }
 
   /* 미리 그린 부적 이미지 — 잠금이면 블러 + 가운데 잠금 안내 + 封 도장 */
-  function talImg(a, on) {
+  function talImg(a, on, bare) {
     /* v24 — 9:16 원본 그대로(확대 없이). 잠김은 블러 + 자물쇠 안내 + 封 도장, 열리면 선명하게 */
+    /* v44 — 결과지 부적(bare)의 잠금 안내에는 가격을 넣지 않는다(가격은 버튼 1곳만) */
     return '<div class="tal-frame' + (on ? ' is-open' : ' is-locked') + '">' +
       '<img class="tal-img bj-img" src="' + esc(a.img) + '" alt="' + esc(a.ko + ' 붓글씨 부적') + '" loading="lazy" decoding="async">' +
       '<span class="bj-ph" aria-hidden="true"><span class="bj-ph-han">' + esc(a.main || '') + '</span>' +
       '<span class="bj-ph-nm">' + esc(a.ko) + '</span><span class="bj-ph-now">그리는 중</span></span>' +
       (on ? '<span class="bj-open-mark">열림</span>'
-        : lockBadgeHtml(CONFIG.PRICING.talisman.price) + '<span class="bj-seal" aria-label="잠김">封</span>') +
+        : lockBadgeHtml(CONFIG.PRICING.talisman.price, false, !!bare) + '<span class="bj-seal" aria-label="잠김">封</span>') +
       '</div>';
   }
 
@@ -2735,13 +2797,14 @@
       '고민으로 고르는 스무 장은 부적소에 있습니다. ' +
       '<a class="tal-link" href="#/bujeok/' + esc(a.key) + '">이 부적 설명</a></p>';
     return '<div class="sec talisman-sec" id="talisman-zone">' +
-      '<div class="sec-top"><h3>내 사주 맞춤 부적</h3><span>' + (on ? (esc(a.ko) + ' · 열림') : won(CONFIG.PRICING.talisman.price)) + '</span></div>' +
+      '<div class="sec-top"><h3>내 사주 맞춤 부적</h3><span>' + (on ? (esc(a.ko) + ' · 열림') : '봉인됨') + '</span></div>' +
       lead +
       '<div class="tal-wrap' + (on ? ' is-open' : ' is-locked') + '">' +
-      talImg(a, on) +
+      talImg(a, on, true) +
       '<p class="tal-name"><b>' + esc(a.ko) + '</b></p>' +
       (on ? '<p class="tal-paid"><b>결제 완료</b> · ' + won(CONFIG.PRICING.talisman.price) + ' · 모의 결제(실제 청구 없음)</p>' : '') +
       '<p class="tal-why"><i>왜 이 부적 · ' + esc(who) + '</i>' + esc(a.why) + '</p>' +
+      (C.v44 && C.v44.funBasis ? '<p class="tal-why-basis">' + esc(C.v44.funBasis(c)) + '</p>' : '') +
       '<p class="tal-cap">' + esc(a.cap) + (on ? '. ' + esc(a.origin) : '.') + '</p>' +
       talVoiceLine(c.menu) +
       (on
@@ -4375,8 +4438,50 @@
   /* ---------------------------------------------------------
      16. 이벤트
      --------------------------------------------------------- */
+  /* v44 — 입력 재사용: 이름·성별·생년월일·시간을 이 기기에 저장하고 두 번째 주제부터 확인 1회로 건너뛴다 */
+  var PROFILE_KEY = 'sajuseodang.profile.v44';
+  function profileRead() {
+    try {
+      var raw = localStorage.getItem(PROFILE_KEY); if (!raw) return null;
+      var p = JSON.parse(raw);
+      if (!p || !p.y || !p.m || !p.d) return null;
+      return p;
+    } catch (e) { return null; }
+  }
+  function profileWrite() {
+    try {
+      if (!(STATE.y && STATE.m && STATE.d)) return;
+      localStorage.setItem(PROFILE_KEY, JSON.stringify({
+        name: STATE.name || '', gender: STATE.gender === 'm' ? 'm' : 'f',
+        y: STATE.y, m: STATE.m, d: STATE.d, cal: STATE.cal || 'solar', leap: !!STATE.leap,
+        hour: (typeof STATE.hour === 'number') ? STATE.hour : null,
+        hourSet: !!STATE.hourSet, hourAcc: STATE.hourAcc || 'exact'
+      }));
+    } catch (e) { }
+  }
+  function profileApply() {
+    var p = profileRead();
+    if (!p) return false;
+    STATE.name = p.name || '';
+    STATE.gender = p.gender === 'm' ? 'm' : 'f'; STATE.genderSet = true;
+    STATE.y = p.y; STATE.m = p.m; STATE.d = p.d;
+    STATE.birthRaw = pad2(p.y % 100) + pad2(p.m) + pad2(p.d);
+    STATE.cal = p.cal === 'lunar' ? 'lunar' : 'solar'; STATE.leap = !!p.leap;
+    STATE.hour = (typeof p.hour === 'number') ? p.hour : null;
+    STATE.hourSet = p.hourSet !== false; STATE.hourAcc = p.hourAcc || 'exact';
+    STATE.reuse = true; STATE.profileOk = false;
+    return true;
+  }
+  function profileSummary() {
+    var parts = [];
+    parts.push(STATE.gender === 'm' ? '남자' : '여자');
+    parts.push(dateStr(STATE.y, STATE.m, STATE.d) + (STATE.cal === 'lunar' ? ' 음력' + (STATE.leap ? ' 윤달' : '') : ' 양력'));
+    parts.push(STATE.hourSet ? (STATE.hour === null ? '태어난 시간 모름' : hourLabel(STATE.hour)) : '태어난 시간 모름');
+    return { name: STATE.name, line: parts.join(' · ') };
+  }
   function resetInputs() {
     STATE.name = ''; STATE.gender = 'f'; STATE.genderSet = false;
+    STATE.reuse = false; STATE.profileOk = false;
     STATE.y = STATE.m = STATE.d = null; STATE.birthRaw = '';
     STATE.cal = 'solar'; STATE.leap = false;
     STATE.hour = null; STATE.hourSet = false; STATE.hourAcc = 'exact';
@@ -4388,6 +4493,7 @@
   function startFunnel(key) {
     if (key) { STATE.menu = key; STATE.lpKey = key; }
     resetInputs();
+    profileApply();     /* v44 — 저장된 내 사주가 있으면 확인 1회로 건너뛰고 상황·질문만 묻는다 */
     STATE.step = 1;
     renderChat();
     navigate('chat');
@@ -4416,7 +4522,8 @@
         '[data-seal-pick],[data-seal-buy],[data-seal-all],' +
         '[data-v38-line],[data-v38-q],[data-order-open],[data-order-del],' +
         '[data-bujeok-go],[data-bj-cat],[data-bj-tag],[data-bj-open],[data-bj-list],[data-bj-one],[data-bj-three],' +
-        '[data-bj-save],[data-bj-lock-save],[data-bj-gift],[data-bj-copy],[data-bj-receive],[data-bj-cat-go],[data-bj-tag-go]');
+        '[data-bj-save],[data-bj-lock-save],[data-bj-gift],[data-bj-copy],[data-bj-receive],[data-bj-cat-go],[data-bj-tag-go],' +
+        '[data-profile-ok],[data-profile-edit]');
       if (!t) return;
 
       if (t.hasAttribute('data-bujeok-go')) { bjGo(null); return; }
@@ -4458,6 +4565,12 @@
         clearAnswer(asks[prev].id);
         renderChat();
         return;
+      }
+      if (t.hasAttribute('data-profile-ok')) { STATE.profileOk = true; renderChat(); return; }
+      if (t.hasAttribute('data-profile-edit')) {
+        STATE.reuse = false; STATE.profileOk = false;
+        clearAnswer('name'); clearAnswer('gender'); clearAnswer('birth'); clearAnswer('hour');
+        renderChat(); return;
       }
       if (t.hasAttribute('data-edit')) { clearAnswer(t.getAttribute('data-edit')); renderChat(); return; }
       if (t.hasAttribute('data-gender')) {

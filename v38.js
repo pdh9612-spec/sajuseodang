@@ -78,7 +78,8 @@
         잠금·블러 없이 「무엇을 더 받는지」만 또렷하게 보여 준다.
      ------------------------------------------------------------ */
   function tocRows(c) {
-    var meta = (C.v31 && C.v31.tocMeta && C.v31.tocMeta[c.menu]) || [];
+    /* v44 — 솔로 연애운은 전용 목차(C.v44.tocRowsFor)를 먼저 본다 */
+    var meta = (C.v44 && C.v44.tocRowsFor) ? C.v44.tocRowsFor(c) : ((C.v31 && C.v31.tocMeta && C.v31.tocMeta[c.menu]) || []);
     var rows = [];
     meta.forEach(function (m, i) {
       if (i > 2) return;
@@ -95,7 +96,7 @@
   function freeEnd(c) {
     if (!c || !MENUS[c.menu]) return '';
     if (c.open && (c.open.full || (c.open.single && c.open.single.length))) return '';
-    var d = V38[c.menu];
+    var d = (C.v44 && C.v44.freeEndVariant && C.v44.freeEndVariant(c)) || V38[c.menu];
     var rows = tocRows(c);
     if (!rows.length) return '';
     var list = rows.map(function (r) {

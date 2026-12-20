@@ -3072,3 +3072,28 @@ body{background:#0B0907}
 /* v43.1 — 결과지 '왜 이 부적' 줄바꿈을 낱말 단위로 고정 (무료 결과에서도 부적 추천 노출) */
 .talisman-sec .tal-why{word-break:keep-all;overflow-wrap:anywhere}
 .talisman-sec .tal-lead{word-break:keep-all}
+
+/* ============================================================
+   v44 — 통합 개선
+   · 무료 장 제목 옆 진행 표시(1/4~4/4) · 04장 끝 공유 1회 블록
+   · 부적 지수 근거 한 줄 · 입력 재사용(저장된 내 사주 확인 카드)
+   ============================================================ */
+#free-zone .ch-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+#free-zone .ch-no{flex:0 0 100%}
+#free-zone .ch-title{flex:1 1 auto;min-width:0}
+#free-zone .ch-prog{align-self:center;margin-left:auto}
+.ch-prog{flex:0 0 auto;padding:2px 6px 1px;border:1px solid rgba(216,178,106,.28);border-radius:2px;
+  font-family:var(--sans);font-size:10.5px;font-weight:500;letter-spacing:.02em;line-height:1.2;color:#B79F6E;white-space:nowrap}
+.v44-share{margin:14px 0 4px;padding:14px 14px 12px;border:1px solid rgba(216,178,106,.24);border-radius:2px;
+  background:linear-gradient(180deg,rgba(216,178,106,.06),rgba(216,178,106,.02))}
+.v44-share-k{margin:0 0 6px;font-size:11px;letter-spacing:.12em;color:#B08F55;font-weight:600}
+.v44-share-line{margin:0 0 12px;font-family:var(--serif);font-size:15px;line-height:1.66;color:#F1E4CB;letter-spacing:-.02em;word-break:keep-all}
+.v44-share .cta{width:100%;margin-top:0}
+.tal-why-basis{margin:6px 0 0;font-size:11.5px;line-height:1.6;color:#8F8474;letter-spacing:-.01em;word-break:keep-all}
+.v44-save-cta{display:block;width:100%;margin:10px 0 0}
+.v44-profile .v44-prof-card{padding:13px 14px;border:1px solid rgba(216,178,106,.26);border-radius:2px;
+  background:rgba(216,178,106,.05);margin-bottom:10px}
+.v44-prof-k{display:block;font-size:11px;letter-spacing:.14em;color:#A5854F}
+.v44-prof-name{display:block;margin-top:4px;font-family:var(--serif);font-size:19px;color:#FBF0DA;letter-spacing:-.03em;font-weight:800}
+.v44-prof-line{margin:6px 0 0;font-size:13px;line-height:1.6;color:#D9C9AC;letter-spacing:-.01em}
+.v44-profile .cta.cta-ghost{margin-top:8px}
