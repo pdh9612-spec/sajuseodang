@@ -1006,7 +1006,8 @@
   };
   C.util.keyTags = function (c) {
     if (!c || !MN[c.menu]) return [];
-    var dayNick = (C.ILGAN_NICK && C.ILGAN_NICK[c.sj.dayStem]) || '차분한 사람';
+    var IN = (C.util && C.util.ILGAN_NICK) || {};
+    var dayNick = IN[c.sj.dayStem] || '차분한 사람';
     var pool = KW40[c.menu].filter(function (x) { return x !== dayNick; });
     var s = (c.seed >>> 0) + 13, out = [dayNick], used = {}; used[dayNick] = 1;
     for (var k = 0; k < 2 && out.length < 3; k++) {
