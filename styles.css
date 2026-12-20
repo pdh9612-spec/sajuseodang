@@ -3068,3 +3068,7 @@ body{background:#0B0907}
 
 /* v43 — 부적소 고민 유형 칩은 390px에서 두 줄로 펼쳐 한눈에 보이게 */
 .bj-filter{flex-wrap:wrap;overflow-x:visible;padding:12px 20px 0;gap:6px;-webkit-mask-image:none;mask-image:none}
+
+/* v43.1 — 결과지 '왜 이 부적' 줄바꿈을 낱말 단위로 고정 (무료 결과에서도 부적 추천 노출) */
+.talisman-sec .tal-why{word-break:keep-all;overflow-wrap:anywhere}
+.talisman-sec .tal-lead{word-break:keep-all}

@@ -1902,8 +1902,8 @@
     /* 05장부터 — 한 장씩 펼친 장 + 봉인 두루마리(또는 전체 열림) */
     html += '<div id="paid-zone">' + paidZone(c) + '</div>';
 
-    /* v29 — 맞춤 부적은 해금 영역 밖, 다 읽은 뒤 맨 끝 기념품 한 곳(전체 해금 때만) */
-    if (isOpen(c, 'full')) html += talismanZone(c);
+    /* v43.1 — 맞춤 부적은 해금 영역 밖: 무료 4장 + 무료 끝 + 봉인 목록 뒤, 전체 해금 때도 같은 자리 한 번 */
+    html += talismanZone(c);
 
     /* 공유 */
     html += shareZone(c);
@@ -2490,7 +2490,7 @@
       var m = q.match(TAL_Q[i][0]);
       if (m) {
         return {
-          key: TAL_Q[i][1],
+          key: TAL_Q[i][1], byQ: true,
           why: '질문에 적으신 “' + m[0] + '” — 그 자리에 맞춰 스무 장 중에서 골랐습니다'
         };
       }
@@ -2675,7 +2675,7 @@
     var t = TAL8[p.key] || TAL8.mansa;
     return {
       key: p.key, ko: t.ko, main: t.hanja, hanja: t.hanja, label: t.ko,
-      img: t.img, cap: t.cap, origin: t.origin, why: p.why,
+      img: t.img, cap: t.cap, origin: t.origin, why: p.why, byQ: !!p.byQ,
       el: EL_TAL[c.pro.lack || c.lack] || '安泰土旺',
       elHan: E.EL_HAN[c.lack] || '土',
       elKo: E.EL_KO[c.lack],
@@ -2728,30 +2728,32 @@
   }
 
   function talismanZone(c) {
-    var a = talOf(c), on = talismanUnlocked(c);
+    var a = talOf(c), on = talismanUnlocked(c), who = c.tone.name;
+    /* v43.1 — 고른 선생이 이 고민·사주를 보고 한 장을 골랐다는 점을 안내와 '왜 이 부적'에 잇는다 */
+    var lead = '<p class="tal-lead">' + esc(C.util.i(who)) + ' ' + esc(c.name) + ' 님의 ' +
+      (a.byQ ? '고민과 사주' : '사주') + '를 보고 한 장을 골랐습니다. ' +
+      '고민으로 고르는 스무 장은 부적소에 있습니다. ' +
+      '<a class="tal-link" href="#/bujeok/' + esc(a.key) + '">이 부적 설명</a></p>';
     return '<div class="sec talisman-sec" id="talisman-zone">' +
       '<div class="sec-top"><h3>내 사주 맞춤 부적</h3><span>' + (on ? (esc(a.ko) + ' · 열림') : won(CONFIG.PRICING.talisman.price)) + '</span></div>' +
-      '<p class="tal-lead">풀이를 다 읽고 나서 보시는 기념품입니다. 이름과 사주로 고른 한 장이고, 고민으로 고르는 스무 장은 부적소에 있습니다. ' +
-      '<a class="tal-link" href="#/bujeok/' + esc(a.key) + '">이 부적 설명</a></p>' +
+      lead +
       '<div class="tal-wrap' + (on ? ' is-open' : ' is-locked') + '">' +
       talImg(a, on) +
       '<p class="tal-name"><b>' + esc(a.ko) + '</b></p>' +
+      (on ? '<p class="tal-paid"><b>결제 완료</b> · ' + won(CONFIG.PRICING.talisman.price) + ' · 모의 결제(실제 청구 없음)</p>' : '') +
+      '<p class="tal-why"><i>왜 이 부적 · ' + esc(who) + '</i>' + esc(a.why) + '</p>' +
+      '<p class="tal-cap">' + esc(a.cap) + (on ? '. ' + esc(a.origin) : '.') + '</p>' +
+      talVoiceLine(c.menu) +
       (on
-        ? '<p class="tal-paid"><b>결제 완료</b> · ' + won(CONFIG.PRICING.talisman.price) + ' · 모의 결제(실제 청구 없음)</p>' +
-        '<p class="tal-why"><i>왜 이 부적</i>' + esc(a.why) + '</p>' +
-        '<p class="tal-cap">' + esc(a.cap) + '. ' + esc(a.origin) + '</p>' +
-        talVoiceLine(c.menu) +
-        '<div class="tal-acts"><button type="button" class="cta cta-main cta-sm is-wide" data-talisman-lock>잠금화면에 걸어 두기</button>' +
-        '<button type="button" class="cta cta-sub cta-sm" data-talisman-save>9:16 배경화면 저장</button>' +
-        '<button type="button" class="cta cta-sub cta-sm" data-talisman-share>공유하기</button></div>' +
-        talGuideLine() +
-        '<button type="button" class="cta cta-ghost cta-sm" data-bujeok-go>부적소에서 스무 장 더 보기</button>' +
-        '<p class="pw-note">잠금화면용은 상단 1/3을 비운 1080×1920 PNG라 시계·위젯에 가리지 않습니다</p>'
-        : '<p class="tal-cap">' + esc(a.cap) + '. 여덟 글자와 2027 세운을 보고 스무 장 중에서 골랐습니다.</p>' +
-        talVoiceLine(c.menu) +
-        '<button type="button" class="cta cta-main" data-talisman>내 사주 맞춤 ' + esc(a.ko) + ' 풀기 · ' + won(CONFIG.PRICING.talisman.price) + '</button>' +
-        '<button type="button" class="cta cta-ghost cta-sm" data-bujeok-go>부적소에서 스무 장 구경하기</button>' +
-        '<p class="pw-note">결제하면 봉인이 풀리고 잠금화면·배경화면으로 저장하고 보낼 수 있습니다 · 지금은 모의 결제라 실제 청구는 없어요</p>') +
+        ? '<div class="tal-acts"><button type="button" class="cta cta-main cta-sm is-wide" data-talisman-lock>잠금화면에 걸어 두기</button>' +
+          '<button type="button" class="cta cta-sub cta-sm" data-talisman-save>9:16 배경화면 저장</button>' +
+          '<button type="button" class="cta cta-sub cta-sm" data-talisman-share>공유하기</button></div>' +
+          talGuideLine() +
+          '<button type="button" class="cta cta-ghost cta-sm" data-bujeok-go>부적소에서 스무 장 더 보기</button>' +
+          '<p class="pw-note">잠금화면용은 상단 1/3을 비운 1080×1920 PNG라 시계·위젯에 가리지 않습니다</p>'
+        : '<button type="button" class="cta cta-main" data-talisman>내 사주 맞춤 ' + esc(a.ko) + ' 풀기 · ' + won(CONFIG.PRICING.talisman.price) + '</button>' +
+          '<button type="button" class="cta cta-ghost cta-sm" data-bujeok-go>부적소에서 스무 장 구경하기</button>' +
+          '<p class="pw-note">결제하면 봉인이 풀리고 잠금화면·배경화면으로 저장하고 보낼 수 있습니다 · 지금은 모의 결제라 실제 청구는 없어요</p>') +
       '<canvas id="talisman-canvas" width="1080" height="1920" style="display:none"></canvas>' +
       '</div></div>';
   }
