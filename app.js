@@ -13,26 +13,26 @@
   var CONFIG = {
     PRICING: {
       freeChapters: 4,
-      /* v29 — 상품은 한 장 990원 · 전체 4,990원 두 가지. 1,990원 직답 상품은 폐지(전체 해금 마지막 장에 포함).
+      /* v29 — 상품은 한 장 990원 · 전체 6,900원(v43) 두 가지. 1,990원 직답 상품은 폐지(전체 해금 마지막 장에 포함).
          아래 intro는 v28 이하(재회·인연) 호환용으로만 남겨 두고 화면에는 쓰지 않는다 */
       intro: { price: 1990, chapters: 1 },
       /* 한 장 해금 가격 — 낸 만큼 전체 금액에서 전액 차감 */
       snack: { price: 990 },
       products: {
-        /* v29 — 전체 해금 4,990원(4,900 → 4,990). 5종목 모두 12장(무료 4 + 유료 8) */
-        wealth:  { was: 29900, price: 4990, chapters: 12 },
-        love:    { was: 29900, price: 4990, chapters: 12 },
-        match:   { was: 29900, price: 4990, chapters: 12 },
-        newyear: { was: 29900, price: 4990, chapters: 12 },
-        relation: { was: 29900, price: 4990, chapters: 12 },
-        reunion: { was: 29900, price: 4990, chapters: 12 },
-        destiny: { was: 29900, price: 4990, chapters: 10 }
+        /* v43 — 전체 해금 6,900원(4,990 → 6,900). 5종목 모두 12장(무료 4 + 유료 8), 한 장 990원은 그대로 */
+        wealth:  { was: 29900, price: 6900, chapters: 12 },
+        love:    { was: 29900, price: 6900, chapters: 12 },
+        match:   { was: 29900, price: 6900, chapters: 12 },
+        newyear: { was: 29900, price: 6900, chapters: 12 },
+        relation: { was: 29900, price: 6900, chapters: 12 },
+        reunion: { was: 29900, price: 6900, chapters: 12 },
+        destiny: { was: 29900, price: 6900, chapters: 10 }
       },
       addQuestions: { count: 3, price: 990 },
-      /* v13 — 사주 맞춤 부적 (결과지 안에서 따로 판다) */
-      talisman: { price: 1990 },
-      /* v18 — 부적소(단독 도감). 한 장 · 고민 3장 묶음 */
-      bujeok: { one: 1990, three: 3900 }
+      /* v13 — 사주 맞춤 부적 (결과지 안에서 따로 판다) · v43 단일 9,900원 */
+      talisman: { price: 9900 },
+      /* v18 — 부적소(단독 도감) · v43 고민별 부적 한 장 단일 9,900원(3장 묶음·등급 구분 없음) */
+      bujeok: { one: 9900 }
     },
     /* 오프라인 상담 시중 통상 가격대 — 막대 길이 계산에만 쓴다 */
     ANCHORS: [
@@ -111,7 +111,7 @@
   }
   function chaptersOf(key) { return P[key].chapters; }
   /* v29 — 해금 상태: 한 장씩 연 번호(c.open.single[])와 전체 열림(c.open.full).
-     한 장 990원 결제할 때마다 그대로 전액 차감한다(credit = 990 × 연 장 수, 잔액 = 4,990 − 990n) */
+     한 장 990원 결제할 때마다 그대로 전액 차감한다(credit = 990 × 연 장 수, 잔액 = 6,900 − 990n) */
   function singleNosOf(c) { return (c && c.open && c.open.single) ? c.open.single : []; }
   function snackOf(c) { return C.snackFor(c.menu, !!(c && c.wantsPartner && !c.hasPartner)); }
   function snackNo(c) { return isOpen(c, 'snack') ? snackOf(c).no : 0; }
@@ -961,7 +961,7 @@
     return '<section class="block bj-banner-block"><button type="button" class="bj-banner" data-bujeok-go aria-label="부적소 — 부적 20종 도감 열기">' +
       '<span class="bj-banner-art">' + picks.map(function (id, i) { return bjMini(id, i); }).join('') + '</span>' +
       '<span class="bj-banner-txt"><b>부적소</b>' +
-      '<u>스무 장의 부적, 고민 하나 골라 한 장 받아 가세요<em>한 장 ' + won(bjPr().one) + ', 세 장 묶음 ' + won(bjPr().three) + '</em></u></span>' +
+      '<u>스무 장의 부적, 고민 하나 골라 한 장 받아 가세요<em>고민에 맞는 부적 한 장 · ' + won(bjPr().one) + '</em></u></span>' +
       '</button></section>';
   }
   function bjMini(id, i) {
@@ -1094,7 +1094,7 @@
           '<span class="toc-t">' + esc(c[0]) + '</span><span class="toc-p">' + esc(c[1]) + '</span>' +
           '<span class="toc-badge">열림</span></li>';
       }).join('') +
-      '<li class="toc-head"><span>' + esc(p.name) + ' 본편 · ' + pad2(free + 1) + '~' + pad2(pr.chapters) + '장</span><em>한 장 990원 · 전부 4,990원</em></li>' +
+      '<li class="toc-head"><span>' + esc(p.name) + ' 본편 · ' + pad2(free + 1) + '~' + pad2(pr.chapters) + '장</span><em>한 장 ' + won(snPr) + ' · 전부 ' + won(pr.price) + '</em></li>' +
       paidChs.map(function (c, i) {
         return '<li class="is-locked"><span class="toc-no">' + pad2(free + i + 1) + '</span>' +
           '<span class="toc-t">' + esc(c[0]) + '</span><span class="toc-p">' + esc(c[1]) + '</span>' +
@@ -2311,7 +2311,7 @@
         '<span class="sc-lock">봉인 · ' + won(CONFIG.PRICING.snack.price) + '</span><span class="sc-stamp" aria-hidden="true">' + (sel ? '選' : '封') + '</span>' +
       '</span></button>';
   }
-  /* 세 장을 한 장씩 펼치면 그 뒤로는 '남은 전부'만 — 끝까지 한 장씩 열면 7,920원으로 전체(4,990원)보다 비싸진다(Muse 검토) */
+  /* 세 장을 한 장씩 펼치면 그 뒤로는 '남은 전부'만 — 정가 6,900원(v43) 기준 */
   function singleCapReached(c) { return singleNosOf(c).length >= 3; }
   function sealedZone(c) {
     var locked = lockedNos(c);
@@ -2718,27 +2718,41 @@
 
   function talismanUnlocked(c) { return !!(c.open && c.open.talisman); }
 
+  /* v43 — 선생 말투 한 줄 + 잠금화면 설정 안내 한 줄 (Muse) */
+  function talVoiceLine(menuKey, isCat) {
+    var v = (C.v43 && C.v43.talVoice) ? C.v43.talVoice(menuKey, !!isCat) : { who: '산군 선생', line: '폰 열 때마다 보게 걸어 두게' };
+    return '<p class="tal-voice"><em>' + esc(v.who) + '</em><span>“' + esc(v.line) + '”</span></p>';
+  }
+  function talGuideLine() {
+    return '<p class="tal-guide">아이폰은 사진 앱에서 사진을 길게 눌러 ‘배경화면으로 설정’, 갤럭시는 갤러리에서 사진을 연 뒤 ‘배경화면으로 설정’을 누르세요.</p>';
+  }
+
   function talismanZone(c) {
     var a = talOf(c), on = talismanUnlocked(c);
     return '<div class="sec talisman-sec" id="talisman-zone">' +
-      '<div class="sec-top"><h3>내 사주 맞춤 부적</h3><span>' + (on ? '열림' : won(CONFIG.PRICING.talisman.price)) + '</span></div>' +
+      '<div class="sec-top"><h3>내 사주 맞춤 부적</h3><span>' + (on ? (esc(a.ko) + ' · 열림') : won(CONFIG.PRICING.talisman.price)) + '</span></div>' +
       '<p class="tal-lead">풀이를 다 읽고 나서 보시는 기념품입니다. 이름과 사주로 고른 한 장이고, 고민으로 고르는 스무 장은 부적소에 있습니다. ' +
       '<a class="tal-link" href="#/bujeok/' + esc(a.key) + '">이 부적 설명</a></p>' +
       '<div class="tal-wrap' + (on ? ' is-open' : ' is-locked') + '">' +
       talImg(a, on) +
       '<p class="tal-name"><b>' + esc(a.ko) + '</b></p>' +
       (on
-        ? '<p class="tal-why"><i>왜 이 부적</i>' + esc(a.why) + '</p>' +
+        ? '<p class="tal-paid"><b>결제 완료</b> · ' + won(CONFIG.PRICING.talisman.price) + ' · 모의 결제(실제 청구 없음)</p>' +
+        '<p class="tal-why"><i>왜 이 부적</i>' + esc(a.why) + '</p>' +
         '<p class="tal-cap">' + esc(a.cap) + '. ' + esc(a.origin) + '</p>' +
-        '<div class="tal-acts"><button type="button" class="cta cta-main cta-sm" data-talisman-save>부적 저장</button>' +
+        talVoiceLine(c.menu) +
+        '<div class="tal-acts"><button type="button" class="cta cta-main cta-sm is-wide" data-talisman-lock>잠금화면에 걸어 두기</button>' +
+        '<button type="button" class="cta cta-sub cta-sm" data-talisman-save>9:16 배경화면 저장</button>' +
         '<button type="button" class="cta cta-sub cta-sm" data-talisman-share>공유하기</button></div>' +
+        talGuideLine() +
         '<button type="button" class="cta cta-ghost cta-sm" data-bujeok-go>부적소에서 스무 장 더 보기</button>' +
-        '<p class="pw-note">내 사주로 고른 부적입니다. 화면을 길게 눌러 저장해도 됩니다</p>'
+        '<p class="pw-note">잠금화면용은 상단 1/3을 비운 1080×1920 PNG라 시계·위젯에 가리지 않습니다</p>'
         : '<p class="tal-cap">' + esc(a.cap) + '. 여덟 글자와 2027 세운을 보고 스무 장 중에서 골랐습니다.</p>' +
+        talVoiceLine(c.menu) +
         '<button type="button" class="cta cta-main" data-talisman>내 사주 맞춤 ' + esc(a.ko) + ' 풀기 · ' + won(CONFIG.PRICING.talisman.price) + '</button>' +
         '<button type="button" class="cta cta-ghost cta-sm" data-bujeok-go>부적소에서 스무 장 구경하기</button>' +
-        '<p class="pw-note">결제하면 봉인이 풀리고 저장하고 보낼 수 있습니다. 지금은 결제 없이 바로 열려요</p>') +
-      '<canvas id="talisman-canvas" width="720" height="1280" style="display:none"></canvas>' +
+        '<p class="pw-note">결제하면 봉인이 풀리고 잠금화면·배경화면으로 저장하고 보낼 수 있습니다 · 지금은 모의 결제라 실제 청구는 없어요</p>') +
+      '<canvas id="talisman-canvas" width="1080" height="1920" style="display:none"></canvas>' +
       '</div></div>';
   }
 
@@ -2809,7 +2823,7 @@
     scrollPaid();
   }
   /* 990원 스낵 — 가장 궁금한 한 장만 연다 */
-  /* 1,990원 부적 — 시안에서는 결제 즉시 잠금 해제 (실서비스는 PG 결제 후 같은 플래그를 켠다) */
+  /* 9,900원 부적 — 시안에서는 결제 즉시 잠금 해제 (실서비스는 PG 결제 후 같은 플래그를 켠다) */
   function unlockTalisman() {
     var c = CTX; if (!c) return;
     if (talismanUnlocked(c)) return;
@@ -2818,7 +2832,7 @@
     orderSave(c);
     renderResult();
     window.scrollTo(0, y);
-    toast(won(CONFIG.PRICING.talisman.price) + ' 부적을 열었습니다. 저장하거나 보내 보세요');
+    toast(won(CONFIG.PRICING.talisman.price) + ' · 부적을 열었습니다. 잠금화면에 걸어 두세요');
   }
   function unlockSnack() {
     var c = CTX; if (!c) return;
@@ -3510,27 +3524,38 @@
     } catch (e) { finish(null); }
     setTimeout(function () { finish(null); }, 8000);
   }
+  /* v43 — 부적 PNG 내보내기 공통: 9:16 배경화면(일반) · 잠금화면(상단 1/3 비움) */
+  function talCanvasBlob(id, name, wish, opts, cb) {
+    bjImage(id, function () {
+      var cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920;
+      try { bjPaint(cv, id, name, wish, opts); } catch (e) { cb(null); return; }
+      try { cv.toBlob(function (b) { cb(b); }, 'image/png'); } catch (e) { cb(null); }
+    });
+  }
+  function downloadTalismanPng(id, name, wish, opts, fileOf, okMsg) {
+    var t = TAL8[id]; if (!t) return;
+    var run = function () {
+      talCanvasBlob(id, name, wish, opts, function (blob) {
+        if (!blob) { toast('이미지를 만들지 못했습니다. 화면을 새로 고친 뒤 다시 시도해 주십시오'); return; }
+        var url = URL.createObjectURL(blob);
+        var el = document.createElement('a');
+        el.href = url; el.download = fileOf(t);
+        document.body.appendChild(el); el.click();
+        setTimeout(function () { URL.revokeObjectURL(url); el.remove(); }, 5000);
+        toast(bjIOS() ? okMsg + ' · 파일 앱 > 다운로드에서 확인하십시오' : okMsg + ' · 내려받기 폴더에서 확인하십시오');
+      });
+    };
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(run); else run();
+  }
   function saveTalisman() {
     var c = CTX; if (!c) return;
     var a = talOf(c);
-    var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    talBlob(a, function (blob) {
-      if (!blob) {
-        var l = document.createElement('a');
-        l.href = a.img; l.download = '사주서당_' + a.ko + '.webp';
-        document.body.appendChild(l); l.click(); l.remove();
-        toast(a.ko + ' 이미지를 저장했습니다');
-        return;
-      }
-      var url = URL.createObjectURL(blob);
-      var el = document.createElement('a');
-      el.href = url; el.download = '사주서당_' + a.ko + '.jpg';
-      document.body.appendChild(el); el.click();
-      setTimeout(function () { URL.revokeObjectURL(url); el.remove(); }, 4000);
-      toast(ios
-        ? a.ko + '을 저장했습니다. (iPhone은 파일 앱 > 다운로드에서 확인하십시오)'
-        : a.ko + '을 저장했습니다. (내려받기 폴더에서 확인하십시오)');
-    });
+    downloadTalismanPng(a.key, c.name, '', { lock: false }, function (t) { return '사주서당_' + t.ko + '_배경화면.png'; }, a.ko + ' 배경화면을 저장했습니다');
+  }
+  function saveTalismanLock() {
+    var c = CTX; if (!c) return;
+    var a = talOf(c);
+    downloadTalismanPng(a.key, c.name, '', { lock: true }, function (t) { return '사주서당_' + t.ko + '_잠금화면.png'; }, a.ko + ' 잠금화면을 저장했습니다');
   }
   function shareTalisman() {
     var c = CTX; if (!c) return;
@@ -3621,15 +3646,17 @@
 
   function bjCard(id) {
     var t = TAL8[id], on = bjHas(id);
-    return '<button type="button" class="bj-card' + (on ? ' is-open' : '') + '" data-bj-open="' + esc(id) + '"' +
+    var hit = (BJ.tag && (t.gomin || []).indexOf(BJ.tag) >= 0) ? BJ.tag : '';
+    return '<button type="button" class="bj-card' + (on ? ' is-open' : '') + (hit ? ' is-hit' : '') + '" data-bj-open="' + esc(id) + '"' +
       ' aria-label="' + esc(t.ko + (on ? ' 열림, 눌러서 보기' : ' 잠금, 눌러서 보기')) + '">' +
       '<span class="bj-art">' + bjArt(t, on, 'mini') + '</span>' +
-      '<span class="bj-card-txt"><b>' + esc(t.ko) + '</b></span></button>';
+      '<span class="bj-card-txt"><b>' + esc(t.ko) + '</b>' + (hit ? '<i class="bj-card-hit">' + esc(hit) + '</i>' : '') + '</span></button>';
   }
 
   function bjListHtml() {
     var cat = BJ.cat || 'all';
-    var chips = [{ key: 'all', ko: '전체' }].concat(TAL_CATS).map(function (c) {
+    var cats = C.v43 && C.v43.cats ? C.v43.cats : TAL_CATS;
+    var chips = [{ key: 'all', ko: '전체' }].concat(cats).map(function (c) {
       var on = cat === c.key;
       return '<button type="button" class="bj-chip' + (on ? ' is-on' : '') + '" data-bj-cat="' + esc(c.key) + '"' +
         ' aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(c.ko) + '<i>' + bjCount(c.key) + '</i></button>';
@@ -3640,18 +3667,20 @@
     else bjIds(cat, '').forEach(function (id) {
       (TAL8[id].gomin || []).forEach(function (g) { if (pool.indexOf(g) < 0) pool.push(g); });
     });
-    pool = pool.slice(0, 6);
+    pool = pool.slice(0, 8);
     var tags = pool.map(function (g) {
       return '<button type="button" class="bj-tagchip' + (BJ.tag === g ? ' is-on' : '') + '" data-bj-tag="' + esc(g) + '">' + esc(g) + '</button>';
     }).join('');
 
+    var catLead = (cat !== 'all' && C.v43 && C.v43.catLead) ? C.v43.catLead(cat) : '고민 유형을 고르면 그 고민에 맞는 부적만 골라 걸러 드립니다.';
     var ids = bjIds(cat, BJ.tag);
     var h = '<header class="subbar"><button type="button" class="icon-btn" data-back="home" aria-label="홈으로">←</button>' +
       '<span class="subbar-title">부적소</span><span class="tag-free">' + TAL_ORDER.length + '종</span></header>' +
       '<div class="bj-hero"><h1 class="bj-hero-h">부적소</h1>' +
       '<p class="bj-hero-l">스무 장의 부적을 벽에 걸어 두었습니다. 고민을 고르면 그 자리에 맞는 부적을 내어 드립니다.</p>' +
-      '<p class="bj-hero-n">한 장 ' + won(bjPr().one) + ', 세 장 묶음 ' + won(bjPr().three) + '</p></div>' +
-      '<div class="bj-filter" role="group" aria-label="고민 분류">' + chips + '</div>' +
+      '<p class="bj-hero-n">고민에 맞는 부적 한 장 · ' + won(bjPr().one) + '</p></div>' +
+      '<div class="bj-filter" role="group" aria-label="고민 유형">' + chips + '</div>' +
+      '<p class="bj-cat-lead">' + esc(catLead) + '</p>' +
       '<div class="bj-tagrow" role="group" aria-label="고민으로 찾기"><span class="bj-tagrow-k">고민으로 찾기</span>' + tags + '</div>' +
       '<p class="bj-count">' + ids.length + '장' + (BJ.tag ? ' · “' + esc(BJ.tag) + '”' : (cat === 'all' ? '' : ' · ' + esc(bjCatKo(cat)))) + '</p>' +
       '<div class="bj-grid">' + ids.map(bjCard).join('') + '</div>' +
@@ -3673,38 +3702,49 @@
   }
   function bjThreeNames(id) { return bjThreePicks(id).map(function (k) { return TAL8[k].ko; }); }
 
-  function bjNakHtml(t) {
+  function bjNakHtml(id) {
+    var t = TAL8[id];
     var m = bjNak();
     var nm = m.name || (CTX && CTX.name) || '';
     var ws = m.wish || '';
+    var hasCtxMenu = !!(CTX && CTX.menu && (C.v43 && C.v43.voices && C.v43.voices[CTX.menu]));
     return '<div class="bj-nak" id="bj-nak">' +
-      '<div class="bj-sec-top"><h3>낙관 각인</h3><span>이름 · 소원 한 줄</span></div>' +
-      '<p class="bj-nak-lead">이름과 소원을 넣으면 부적 아래에 붉은 도장으로 찍어 9:16 폰 배경화면으로 만들어 드립니다.</p>' +
+      '<p class="tal-paid"><b>결제 완료</b> · ' + won(bjPr().one) + ' · 모의 결제(실제 청구 없음)</p>' +
+      '<div class="bj-sec-top"><h3>낙관 각인 · 잠금화면</h3><span>이름 · 소원 한 줄</span></div>' +
+      '<p class="bj-nak-lead">이름과 소원을 넣으면 부적 아래에 붉은 도장으로 찍어 폰 배경화면으로 만들어 드립니다. 상단 1/3을 비운 잠금화면용으로도 저장할 수 있습니다.</p>' +
       '<div class="bj-prev-wrap"><canvas id="bj-prev" class="bj-prev" width="1080" height="1920" aria-label="배경화면 미리보기"></canvas></div>' +
       '<label class="bj-field"><span>이름 (내 이름 또는 친구 이름)</span>' +
       '<input id="bj-name" type="text" maxlength="8" autocomplete="off" placeholder="동글" value="' + esc(nm) + '"></label>' +
       '<label class="bj-field"><span>소원 한 줄</span>' +
       '<input id="bj-wish" type="text" maxlength="24" autocomplete="off" placeholder="올해는 돈이 남게" value="' + esc(ws) + '"></label>' +
+      talVoiceLine(t.cat, true) +
       '<div class="bj-acts">' +
-      '<button type="button" class="cta cta-main cta-sm" data-bj-save>배경화면 저장</button>' +
-      '<button type="button" class="cta cta-sub cta-sm" data-bj-gift>친구에게 보내기</button>' +
+      '<button type="button" class="cta cta-main cta-sm" data-bj-lock-save>잠금화면에 걸어 두기</button>' +
+      '<button type="button" class="cta cta-sub cta-sm" data-bj-save>9:16 배경화면 저장</button>' +
+      '<button type="button" class="cta cta-ghost cta-sm" data-bj-gift>친구에게 보내기</button>' +
       '<button type="button" class="cta cta-ghost cta-sm" data-bj-copy>링크 복사</button>' +
       '</div>' +
-      '<p class="pw-note">PNG 1080×1920 · 이 기기에서만 만들어지고 서버로 보내지 않습니다</p>' +
+      talGuideLine() +
+      '<p class="pw-note">잠금화면용 PNG 1080×1920 · 상단 1/3 비움(시계·위젯 가림 방지) · 이 기기에서만 만들어지고 서버로 보내지 않습니다</p>' +
       '</div>';
   }
 
   function bjDetailHtml(id) {
     var t = TAL8[id]; if (!t) return '';
     var on = bjHas(id), idx = TAL_ORDER.indexOf(id) + 1;
+    var fitTag = (BJ.tag && (t.gomin || []).indexOf(BJ.tag) >= 0) ? BJ.tag : '';
+    var hasCtxMenu = !!(CTX && CTX.menu && (C.v43 && C.v43.voices && C.v43.voices[CTX.menu]));
     var h = '<header class="subbar"><button type="button" class="icon-btn" data-bj-list aria-label="부적소로">←</button>' +
       '<span class="subbar-title">' + esc(t.ko) + '</span><span class="tag-free">' + idx + ' / ' + TAL_ORDER.length + '</span></header>' +
       '<div class="bj-detail">' +
       '<div class="bj-art-big' + (on ? ' is-open' : '') + '">' + bjArt(t, on) + '</div>' +
       '<h1 class="bj-h1">' + esc(t.ko) + '</h1>' +
       '<p class="bj-lead">' + esc(t.cap) + '</p>' +
+      (fitTag ? '<div class="bj-fit"><b>고르신 고민 · ' + esc(fitTag) + '</b>' +
+        '<p>이 부적이 왜 맞나면 — ' + esc(t.eff) + '.</p>' +
+        '<em>' + esc(t.keep) + '.</em></div>' : '') +
       '<div class="bj-gomin">' + (t.gomin || []).map(function (g) {
-        return '<button type="button" class="bj-tagchip" data-bj-tag-go="' + esc(g) + '">' + esc(g) + '</button>';
+        return '<button type="button" class="bj-tagchip' + (g === fitTag ? ' is-on' : '') + '" data-bj-tag-go="' + esc(g) + '">' + esc(g) + '</button>';
       }).join('') + '</div>' +
       '<ul class="bj-facts">' +
       '<li><i>전통 효능</i><b>' + esc(t.eff) + '</b></li>' +
@@ -3713,18 +3753,12 @@
       '<p class="bj-origin">' + esc(t.origin) + '</p>';
     if (!on) {
       h += '<div class="bj-buy">' +
+        talVoiceLine(t.cat, true) +
         '<button type="button" class="cta cta-main" data-bj-one="' + esc(id) + '">이 부적 한 장 풀기 · ' + won(bjPr().one) + '</button>' +
-        '<button type="button" class="cta cta-sub bj-three" data-bj-three="' + esc(id) + '">' +
-        '<span class="bj3-k">고민 3장 묶음 · ' + won(bjPr().three) + '</span>' +
-        '<span class="bj3-thumbs">' + bjThreePicks(id).map(function (k) {
-          return '<img src="' + esc(TAL8[k].img) + '" alt="' + esc(TAL8[k].ko) + '" loading="lazy" decoding="async">';
-        }).join('') + '</span>' +
-        '<span class="bj3-save">한 장씩 사면 ' + won(bjPr().one * 3) + ' → ' + won(bjPr().three) + '</span>' +
-        '<em>' + esc(bjThreeNames(id).join(' · ')) + '</em></button>' +
         '<button type="button" class="cta cta-ghost cta-sm" data-bj-gift>친구에게 이 부적 보내기</button>' +
-        '<p class="pw-note">결제 연동 준비 중 · 지금은 결제 없이 바로 열립니다</p></div>';
+        '<p class="pw-note">결제하면 봉인이 풀리고 잠금화면·배경화면으로 저장할 수 있습니다 · 결제 연동 준비 중, 지금은 모의 결제로 바로 열립니다</p></div>';
     } else {
-      h += bjNakHtml(t);
+      h += bjNakHtml(id);
     }
     h += '<button type="button" class="cta cta-ghost cta-sm bj-more" data-bj-cat-go="' + esc(t.cat) + '">' +
       esc(bjCatKo(t.cat)) + ' 부적 더 보기</button>';
@@ -3858,14 +3892,16 @@
     }
     g.restore();
   }
-  function bjPaint(cv, id, name, wish) {
+  function bjPaint(cv, id, name, wish, opts) {
     var t = TAL8[id]; if (!t || !cv) return;
+    opts = opts || {};
     var W = cv.width, H = cv.height, g = cv.getContext('2d');
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, W, H);
     var bg = g.createLinearGradient(0, 0, 0, H);
     bg.addColorStop(0, '#120D13'); bg.addColorStop(0.55, '#0C0910'); bg.addColorStop(1, '#070509');
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    if (opts.lock) { bjPaintLock(g, W, H, id, t, name, wish); return; }
     var rg = g.createRadialGradient(W / 2, H * 0.34, 24, W / 2, H * 0.34, H * 0.62);
     rg.addColorStop(0, 'rgba(169,53,43,.34)'); rg.addColorStop(1, 'rgba(169,53,43,0)');
     g.fillStyle = rg; g.fillRect(0, 0, W, H);
@@ -3927,6 +3963,54 @@
     if (cached === undefined) { draw(null); bjImage(id, function (im) { draw(im); }); }
     else draw(cached || null);
   }
+  /* v43 — 잠금화면용 1080×1920: 상단 1/3(640px)은 비워 둔다(시계·위젯 가림 방지).
+     부적과 낙관·이름·소원은 아래쪽 2/3에만 둔다. */
+  function bjPaintLock(g, W, H, id, t, name, wish) {
+    var rg = g.createRadialGradient(W / 2, H * 0.62, 24, W / 2, H * 0.62, H * 0.5);
+    rg.addColorStop(0, 'rgba(169,53,43,.30)'); rg.addColorStop(1, 'rgba(169,53,43,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, W, H);
+    var iw = 549, ih = 976, ix = (W - iw) / 2, iy = 640;
+    var draw = function (img) {
+      if (img) g.drawImage(img, ix, iy, iw, ih);
+      else bjPaper(g, t, ix, iy, iw, ih);
+      g.strokeStyle = 'rgba(244,227,190,.5)'; g.lineWidth = 2; g.strokeRect(ix - 1, iy - 1, iw + 2, ih + 2);
+      var by = iy + ih;   /* 1616 */
+      var hasName = !!String(name || '').trim();
+      var nm = hasName ? String(name).trim() : '사주서당';
+      var ws = String(wish || '').trim();
+      g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+      g.fillStyle = 'rgba(201,169,108,.92)';
+      g.font = '600 22px "Noto Sans KR", sans-serif';
+      g.fillText(t.ko + ' · ' + t.hanja, ix, by + 38);
+      var fsN = 40;
+      g.fillStyle = '#F4E3BE';
+      g.font = '700 ' + fsN + 'px "Nanum Myeongjo", serif';
+      while (g.measureText(nm).width > 360 && fsN > 22) { fsN -= 2; g.font = '700 ' + fsN + 'px "Nanum Myeongjo", serif'; }
+      g.fillText(nm, ix, by + 92);
+      if (hasName) {
+        var nmW = g.measureText(nm).width;
+        g.fillStyle = 'rgba(154,140,121,.92)';
+        g.font = '400 20px "Noto Sans KR", sans-serif';
+        g.fillText('님의 부적', ix + nmW + 10, by + 92);
+      }
+      if (ws) {
+        g.fillStyle = '#E8D8B6';
+        g.font = 'italic 400 30px "Gowun Batang", "Nanum Myeongjo", serif';
+        wrapLines(g, '“' + ws + '”', 500).slice(0, 2).forEach(function (ln, i) { g.fillText(ln, ix, by + 142 + i * 42); });
+      }
+      bjStamp(g, ix + iw - 88, by + 20, 80, nm);
+      g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+      g.fillStyle = 'rgba(154,140,121,.92)';
+      g.font = '400 22px "Noto Sans KR", sans-serif';
+      g.fillText('사주서당 · 부적소', W / 2, H - 74);
+      g.fillStyle = 'rgba(126,118,116,.85)';
+      g.font = '400 18px "Noto Sans KR", sans-serif';
+      g.fillText(bjToday(), W / 2, H - 40);
+    };
+    var cached = BJ_IMG[id];
+    if (cached === undefined) { draw(null); bjImage(id, function (im) { draw(im); }); }
+    else draw(cached || null);
+  }
   function bjPaintPreview() {
     var cv = $('#bj-prev');
     if (!cv || !BJ.id) return;
@@ -3938,25 +4022,14 @@
     var t = TAL8[id];
     var nm = bjVal('#bj-name'), ws = bjVal('#bj-wish');
     bjSetNak({ name: nm, wish: ws });
-    var run = function () {
-      bjImage(id, function () {
-        var cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920;
-        bjPaint(cv, id, nm, ws);
-        var done = function (blob) {
-          if (!blob) { toast('배경화면을 만들지 못했습니다. 화면을 새로 고친 뒤 다시 시도해 주십시오'); return; }
-          var url = URL.createObjectURL(blob);
-          var a = document.createElement('a');
-          a.href = url; a.download = '사주서당_' + t.ko + '_배경화면.png';
-          document.body.appendChild(a); a.click();
-          setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 5000);
-          toast(bjIOS()
-            ? t.ko + ' 배경화면을 저장했습니다 · 파일 앱 > 다운로드에서 확인하십시오'
-            : t.ko + ' 배경화면을 저장했습니다 · 내려받기 폴더를 확인하십시오');
-        };
-        try { cv.toBlob(done, 'image/png'); } catch (e) { toast('이 브라우저에서는 저장이 안 됩니다. 미리보기를 길게 눌러 저장하십시오.'); }
-      });
-    };
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(run); else run();
+    downloadTalismanPng(id, nm, ws, { lock: false }, function (tt) { return '사주서당_' + tt.ko + '_배경화면.png'; }, t.ko + ' 배경화면을 저장했습니다');
+  }
+  function bjSaveLock() {
+    var id = BJ.id; if (!id) return;
+    var t = TAL8[id];
+    var nm = bjVal('#bj-name'), ws = bjVal('#bj-wish');
+    bjSetNak({ name: nm, wish: ws });
+    downloadTalismanPng(id, nm, ws, { lock: true }, function (tt) { return '사주서당_' + tt.ko + '_잠금화면.png'; }, t.ko + ' 잠금화면을 저장했습니다');
   }
 
   function bjGiftUrl(id, from, msg) {
@@ -4011,13 +4084,13 @@
     if (bjHas(id)) return;
     bjOpenIds([id]);
     renderBujeok({ id: id });
-    toast(won(bjPr().one) + ' · ' + TAL8[id].ko + ' 봉인을 풀었습니다');
+    toast(won(bjPr().one) + ' · ' + TAL8[id].ko + ' 봉인을 풀었습니다. 잠금화면에 걸어 두세요');
   }
   function bjBuyThree(id) {
     var picks = bjThreePicks(id);
     bjOpenIds(picks);
     renderBujeok({ id: id });
-    toast(won(bjPr().three) + ' · 세 장을 풀었습니다 — ' + picks.map(function (k) { return TAL8[k].ko; }).join(' · '));
+    toast(won(bjPr().three || bjPr().one * 3) + ' · 세 장을 풀었습니다 — ' + picks.map(function (k) { return TAL8[k].ko; }).join(' · '));
   }
   function bjReceive(id) {
     if (!TAL8[id]) return;
@@ -4030,8 +4103,11 @@
   /* 부적소 해시 라우트 — #/bujeok · #/bujeok/jaesu · #/bujeok?gift=jaesu&from=..&msg=.. */
   function bjRoute() {
     var h = location.hash || '';
-    if (h.indexOf('#/bujeok') !== 0) return null;
-    var rest = h.slice(8);
+    var pref = '';
+    if (h.indexOf('#/bujeok') === 0) pref = '#/bujeok';
+    else if (h.indexOf('#/talisman') === 0) pref = '#/talisman';
+    if (!pref) return null;
+    var rest = h.slice(pref.length);
     if (rest.charAt(0) === '?') {
       var q = {};
       rest.slice(1).split('&').forEach(function (kv) {
@@ -4334,11 +4410,11 @@
     document.addEventListener('click', function (e) {
       var t = e.target.closest('[data-start],[data-switch],[data-lp],[data-tab],[data-tab-go],[data-back],[data-chat-back],[data-edit],[data-gender],[data-next],[data-skip],[data-cast],[data-intro],[data-unlock],[data-unlock-jump],[data-rc-jump],[data-rc-free],[data-card],[data-copy],[data-daily-card],[data-del],' +
         '[data-snack],[data-snack-more],[data-amulet],[data-amulet-card],[data-amulet-share],[data-share-native],[data-invite-copy],[data-invite-go],' +
-        '[data-talisman],[data-talisman-save],[data-talisman-share],[data-card-share],' +
+        '[data-talisman],[data-talisman-save],[data-talisman-lock],[data-talisman-share],[data-card-share],' +
         '[data-seal-pick],[data-seal-buy],[data-seal-all],' +
         '[data-v38-line],[data-v38-q],[data-order-open],[data-order-del],' +
         '[data-bujeok-go],[data-bj-cat],[data-bj-tag],[data-bj-open],[data-bj-list],[data-bj-one],[data-bj-three],' +
-        '[data-bj-save],[data-bj-gift],[data-bj-copy],[data-bj-receive],[data-bj-cat-go],[data-bj-tag-go]');
+        '[data-bj-save],[data-bj-lock-save],[data-bj-gift],[data-bj-copy],[data-bj-receive],[data-bj-cat-go],[data-bj-tag-go]');
       if (!t) return;
 
       if (t.hasAttribute('data-bujeok-go')) { bjGo(null); return; }
@@ -4420,6 +4496,7 @@
       if (t.hasAttribute('data-copy')) { copyShare(t); return; }
       if (t.hasAttribute('data-talisman')) { unlockTalisman(); return; }
       if (t.hasAttribute('data-talisman-save')) { saveTalisman(); return; }
+      if (t.hasAttribute('data-talisman-lock')) { saveTalismanLock(); return; }
       if (t.hasAttribute('data-talisman-share')) { shareTalisman(); return; }
       /* v18 — 부적소 */
       if (t.hasAttribute('data-bj-cat')) { BJ.cat = t.getAttribute('data-bj-cat'); BJ.tag = ''; renderBujeok({}); return; }
@@ -4440,6 +4517,7 @@
       if (t.hasAttribute('data-bj-one')) { bjBuyOne(t.getAttribute('data-bj-one')); return; }
       if (t.hasAttribute('data-bj-three')) { bjBuyThree(t.getAttribute('data-bj-three')); return; }
       if (t.hasAttribute('data-bj-save')) { bjSave(); return; }
+      if (t.hasAttribute('data-bj-lock-save')) { bjSaveLock(); return; }
       if (t.hasAttribute('data-bj-gift')) { bjSend(); return; }
       if (t.hasAttribute('data-bj-copy')) { bjCopyLink(); return; }
       if (t.hasAttribute('data-bj-receive')) { bjReceive(t.getAttribute('data-bj-receive')); return; }

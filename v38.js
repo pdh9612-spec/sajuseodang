@@ -110,7 +110,7 @@
       '<div class="v39-toc"><p class="v39-k">' + esc(d.nextLabel) + '</p>' + list +
       '<p class="v39-sample"><span class="v39-sample-cap">' + SA + '</span>' + esc((d.sampleLead || '') + (d.sampleLine || '')) + '</p>' +
       '</div>' +
-      '<p class="v38-price v39-price">한 장 990원부터, 낸 만큼 빼고 전부 4,990원.<br>1회 결제(자동 결제 없음) · 지금은 모의 결제라 실제 청구는 없어요.</p>' +
+      '<p class="v38-price v39-price">한 장 990원부터, 낸 만큼 빼고 전부 6,900원.<br>1회 결제(자동 결제 없음) · 지금은 모의 결제라 실제 청구는 없어요.</p>' +
       '</section>';
   }
 

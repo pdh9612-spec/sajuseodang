@@ -328,10 +328,11 @@
       evToggle(c, b.ev01 + (sig ? ' ' + sig : ''));
     out.push(v40Ch(1, t1, b.sub01, body1));
 
-    /* 02 — 이유·반복 */
+    /* 02 — 이유·반복 (v43 — 과거 10년 통째 표현 제거: 최근 3년 중 강한 1년 + 현재 패턴 + 확인 질문) */
     var lack = b.lack[S.lackKey] || b.lack.to;
-    var yrs = pastYears(c);
-    var past = b.past.replace('{from}', yrs.from).replace('{to}', yrs.to);
+    var past;
+    if (C.v43 && C.v43.past) past = C.v43.past(c, menu);
+    else { var yrs = pastYears(c); past = b.past.replace('{from}', yrs.from).replace('{to}', yrs.to); }
     var spKey = topSp(c);
     var list2 = [card.f + FLAW_TAIL[menu], b.sp[spKey], past];
     var body2 = teacherFig(c, b.fig02) + P(lack.s) +
