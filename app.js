@@ -2261,6 +2261,7 @@
       '<span class="ans-stamp">答</span>' +
       '<p class="seal-kicker">' + (qa.hasQ ? '내 질문 1줄 직답 · 전체 해금에 포함' : '묻지 않으셨지만 먼저 짚는 한 가지') + '</p>' +
       '<p class="seal-quote' + (qa.hasQ ? '' : ' is-noq') + '">' + (qa.hasQ ? '「' + esc(qa.q) + '」' : esc(c.tone.sealNoTitle)) + '</p>' +
+      (qa.kwHtml ? qa.kwHtml : '') +
       '<p class="ans-line">' + esc(qa.line) + '</p>' +
       (qa.basis ? '<p class="ans-basis">' + esc(qa.basis) + '</p>' : '') +
       '<p class="seal-desc">' + (qa.hasQ ? '물어본 것에 한 줄로 답함. 왜 그런지는 앞 장부터' : '질문을 적지 않으셔서, 지금 제일 급한 한 가지를 먼저 짚었어요') + '</p>' +
