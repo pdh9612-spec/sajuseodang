@@ -2721,9 +2721,9 @@ body{font-size:15px}
 .scn-fix b{color:#E7C98B}
 
 /* v29.1 (Muse 코드 검토 반영) — 세 장 이후 개별 펼치기 닫힘 · 저장 비교 줄만큼 여백 확보 */
-.v29-sealed.is-cap .seal-card{filter:brightness(.8)}
-.v29-sealed.is-cap .seal-card .sc-stamp{opacity:.55}
-.v29-sealed.is-cap .sc-axis::before,.v29-sealed.is-cap .sc-axis::after{opacity:.55}
+.v29-sealed.is-done .seal-card{filter:brightness(.8)}
+.v29-sealed.is-done .seal-card .sc-stamp{opacity:.55}
+.v29-sealed.is-done .sc-axis::before,.v29-sealed.is-done .sc-axis::after{opacity:.55}
 .v29-sealed.has-save{padding-bottom:212px}
 
 /* ============================================================
@@ -2788,7 +2788,7 @@ body{font-size:15px}
 .seal-card.is-sel .sc-paper{background:rgba(216,178,106,.05);box-shadow:none}
 .seal-card.is-sel .sc-sub{-webkit-line-clamp:2}
 .sc-stamp{right:2px;width:32px;height:32px;font-size:16px}
-.v29-sealed.is-cap .seal-card{filter:none;opacity:.55}
+.v29-sealed.is-done .seal-card{filter:none;opacity:.55}
 
 /* v34 — 잠긴 장 한지 액자 카드 + 선생 그림 */
 .v34-fig{margin:6px 0 14px;display:flex;gap:12px;align-items:center}
@@ -2804,7 +2804,7 @@ body{font-size:15px}
 .sc-stamp{right:14px;width:38px;height:38px;font-size:19px;opacity:.92}
 .seal-card.is-sel{border-color:rgba(232,196,120,.95);box-shadow:0 0 26px rgba(216,178,106,.42),inset 0 0 0 3px rgba(216,178,106,.18);filter:brightness(1.10)}
 .seal-card.is-sel .sc-paper{background:linear-gradient(180deg,rgba(247,241,227,.13),rgba(247,241,227,.04))}
-.v29-sealed.is-cap .seal-card{opacity:.6}
+.v29-sealed.is-done .seal-card{opacity:.6}
 
 /* v36 — 잠긴 장: 배경과 확실히 다른 한지 액자 카드 (리스트로 보이지 않게) */
 .seal-list{gap:14px}

@@ -5625,15 +5625,16 @@
         default: return '<b>여기서부터는 봉인입니다.</b><br>고르신 장만 펼쳐 드립니다.';
       }
     },
-    sealNote: function (c, cap) {
-      if (cap) {
+    /* v48 — 한 장 결제는 한 번뿐. 한 장 펼친 뒤에는 남은 봉인을 누를 수 없고 안내만 띄운다(Muse) */
+    sealNote: function (c, done) {
+      if (done) {
         switch (c.menu) {
-          case 'wealth': return '남은 장은 아래에서 한 번에 펼치게. 한 장씩 더 하면 손해일세.';
-          case 'love': return '남은 건 아래에서 한 번에 펼쳐요. 그게 더 싸요, 어머.';
-          case 'relation': return '남은 장은 아래에서 한 번에 펼쳐 보세요. 그편이 이득이에요.';
-          case 'match': return '남은 건 아래에서 한 번에 펼쳐. 그게 더 싸.';
-          case 'newyear': return '남은 장은 아래에서 한 번에 펼쳐 보세요. 그편이 남아요.';
-          default: return '남은 장은 아래 한 번에 펼치기로 열 수 있습니다.';
+          case 'wealth': return '이 장은 남은 장과 함께 펼쳐지네.';
+          case 'love': return '이 장은 남은 장과 함께 열려요.';
+          case 'relation': return '이 장은 남은 장과 함께 펼쳐져요.';
+          case 'match': return '이 장은 남은 장과 함께 열려.';
+          case 'newyear': return '이 장은 남은 장과 함께 열려요.';
+          default: return '이 장은 남은 장과 함께 열립니다.';
         }
       }
       switch (c.menu) {
@@ -5645,14 +5646,15 @@
         default: return '봉인된 장이에요. 누르면 골라지고, 아래 버튼으로 펼칠 수 있어요.';
       }
     },
+    /* v48 — 한 장 해금 뒤 봉인 구역 머리말(Muse 5선생 문구) */
     sealedMore: function (c) {
       switch (c.menu) {
-        case 'wealth': return '<b>다음 봉인이오.</b><br>하나 더 고르거나, 남은 것을 한 번에 펼치게.';
-        case 'love': return '<b>다음 봉인이에요.</b><br>하나 더 고르거나, 남은 걸 한 번에 펼쳐도 돼요. 어머, 마음이 급하신가요?';
-        case 'relation': return '<b>다음 봉인이에요.</b><br>하나 더 고르시거나, 남은 걸 한 번에 펼쳐 보셔도 돼요.';
-        case 'match': return '<b>다음 봉인이야.</b><br>하나 더 고르거나, 남은 걸 한 번에 펼쳐.';
-        case 'newyear': return '<b>다음 봉인이에요.</b><br>하나 더 고르거나, 남은 걸 한 번에 펼쳐도 돼요.';
-        default: return '<b>다음 봉인입니다.</b><br>하나 더 고르시거나, 남은 것을 한 번에 펼쳐 보십시오.';
+        case 'wealth': return '<b>남은 봉인일세.</b><br>한 장씩은 여기까지고, 남은 것은 한 번에 펼치게.';
+        case 'love': return '<b>여기서부터는 한 장씩 못 열어요.</b><br>남은 건 한 번에 다 보여 드릴게요.';
+        case 'relation': return '<b>남은 장은 한 번에 펼치는 것만 남았어요.</b><br>천천히 고르지 않으셔도 돼요.';
+        case 'match': return '<b>한 장씩은 끝이야.</b><br>남은 건 한 번에 다 여는 거야.';
+        case 'newyear': return '<b>남은 장은 한 번에 펼치는 길만 남았어요.</b><br>낸 돈은 빼고 계산했어요.';
+        default: return '<b>남은 봉인입니다.</b><br>한 장씩은 여기까지이고, 남은 것은 한 번에 펼쳐 보십시오.';
       }
     },
     toastOpen: function (c, no, left) {
@@ -5676,41 +5678,25 @@
         default: return '전체를 열었습니다.';
       }
     },
-    capNote: function (c) {
-      switch (c.menu) {
-        case 'wealth': return '세 장을 펼쳤으니, 남은 장은 한 번에 펼치는 것만 남았네. 한 장씩 더 하면 오히려 손해일세.';
-        case 'love': return '세 장이나 펼치셨네요. 남은 건 한 번에 펼치는 쪽만 남겼어요. 그게 더 싸요.';
-        case 'relation': return '세 장을 펼치셨으니, 남은 장은 한 번에 펼치시는 쪽만 남겨 두었어요. 그편이 이득이에요.';
-        case 'match': return '세 장 펼쳤으니 남은 건 한 번에만 펼칠 수 있어. 그게 더 싸.';
-        case 'newyear': return '세 장을 펼치셨으니, 남은 장은 한 번에 펼치는 쪽만 남겼어요. 그편이 남아요.';
-        default: return '세 장을 펼친 뒤에는 남은 장을 한 번에 펼칩니다.';
-      }
-    },
     barNote: function (c) {
       switch (c.menu) {
-        case 'wealth': return '한 장 990원 · 펼치면 바로 열리네 · 낸 만큼 전액 빼 주네';
-        case 'love': return '한 장 990원 · 펼치면 바로 열려요 · 낸 만큼은 전액 빼 드려요';
-        case 'relation': return '한 장 990원 · 펼치시면 바로 열려요 · 낸 만큼 전액 빼 드려요';
-        case 'match': return '한 장 990원 · 펼치면 바로 열려 · 낸 만큼 다 빼줘';
-        case 'newyear': return '한 장 990원 · 펼치면 바로 열려요 · 낸 만큼 전액 빼요';
-        default: return '한 장 990원 · 결제 즉시 열람 · 낸 만큼 전액 차감';
+        case 'wealth': return '한 장 1,990원 · 펼치면 바로 열리네 · 낸 만큼 전액 빼 주네';
+        case 'love': return '한 장 1,990원 · 펼치면 바로 열려요 · 낸 만큼은 전액 빼 드려요';
+        case 'relation': return '한 장 1,990원 · 펼치시면 바로 열려요 · 낸 만큼 전액 빼 드려요';
+        case 'match': return '한 장 1,990원 · 펼치면 바로 열려 · 낸 만큼 다 빼줘';
+        case 'newyear': return '한 장 1,990원 · 펼치면 바로 열려요 · 낸 만큼 전액 빼요';
+        default: return '한 장 1,990원 · 결제 즉시 열람 · 낸 만큼 전액 차감';
       }
     },
-    saveNote: function (c, credit, left) {
-      /* MuSe 검토 반영 — 비교 대상은 '남은 장을 한 장씩 다 펼쳤을 때'의 값(남은 장 수 × 990)이다 */
-      var paid = Math.max(0, (c.nCh || 12) - 4);
-      var sn = (c.open && c.open.single) ? c.open.single.length : 0;
-      var rem = Math.max(0, paid - sn);
-      var all = rem * 990, save = all - left;
-      if (save <= 0) return '';
-      var comma = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
+    /* v48 — 한 장 해금 뒤 하단 바 안내. 한 장 버튼은 사라지고 남은 장 전부만 남는다(Muse 5선생 문구) */
+    doneNote: function (c) {
       switch (c.menu) {
-        case 'wealth': return '한 장씩 끝까지 펼치면 ' + comma(all) + '원일세. 지금 전부면 ' + comma(left) + '원이니 ' + comma(save) + '원 아끼는 셈이네.';
-        case 'love': return '한 장씩 다 열면 ' + comma(all) + '원이에요. 지금 전부 열면 ' + comma(left) + '원이니, ' + comma(save) + '원은 남아요.';
-        case 'relation': return '한 장씩 다 펼치시면 ' + comma(all) + '원이에요. 지금 전부 펼치시면 ' + comma(left) + '원이니 ' + comma(save) + '원 아끼시는 셈이에요.';
-        case 'match': return '한 장씩 다 펼치면 ' + comma(all) + '원이야. 지금 전부면 ' + comma(left) + '원이니까 ' + comma(save) + '원 아끼는 거지.';
-        case 'newyear': return '한 장씩 다 펼치면 ' + comma(all) + '원이에요. 지금 전부 펼치면 ' + comma(left) + '원이니 ' + comma(save) + '원 아껴요.';
-        default: return '한 장씩 다 열면 ' + comma(all) + '원 · 지금 전부 ' + comma(left) + '원 (' + comma(save) + '원 절약)';
+        case 'wealth': return '한 장씩은 여기까지일세. 남은 장은 한 번에 펼치게.';
+        case 'love': return '여기서부터는 한 장씩 못 열어요. 남은 건 한 번에 다 보여 드려요.';
+        case 'relation': return '남은 장은 한 번에 펼치는 것만 남았어요. 낸 돈은 빼 두었어요.';
+        case 'match': return '한 장씩은 끝이야. 남은 건 한 번에 다 여는 거야.';
+        case 'newyear': return '남은 장은 한 번에 펼치는 길만 남았어요. 낸 돈은 빼고 계산했어요.';
+        default: return '남은 장은 한 번에 펼칩니다. 낸 돈은 빼 두었습니다.';
       }
     }
   };
