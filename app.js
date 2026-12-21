@@ -1087,13 +1087,13 @@
       '<div class="pc-line"><b>한 장 ' + won(snPr) + '</b><span>→ 전체 ' + won(pr.price) + '</span></div>' +
       '<p class="pc-sub">한 번만 결제 · 한 장씩 펼친 만큼 전체에서 전액 차감</p>' +
       '<p class="pc-note">첫 네 장은 그냥 보여 드립니다. 다섯째 장부터는 말린 두루마리로 봉인되어 있고, 원하는 장을 골라 한 장 ' + won(snPr) + '에 펼치거나 남은 장을 한 번에 ' + won(pr.price) + '에 펼칩니다. ' +
-      '한 장씩 펼친 돈은 전체 금액에서 그대로 차감됩니다(한 장 펼치면 ' + won(pr.price - snPr) + '). 내 질문 1줄 직답은 전체를 펼치면 마지막 장에 함께 들어 있습니다.</p>' +
+      '한 장씩 펼친 돈은 전체 금액에서 그대로 차감됩니다(한 장 펼치면 ' + won(pr.price - snPr) + '). 내 질문에 대한 최종 직답은 전체를 펼치면 맨 마지막 12장에 함께 들어 있습니다.</p>' +
       '</div></section>';
 
     /* 목차 — 실제 화면과 같은 순서: 공통 첫 네 장 → 이 상품 본편(5장부터) */
     var fChs = chs.slice(0, free), paidChs = chs.slice(free);
     html += '<section class="block"><div class="block-head"><h2>' + pr.chapters + '장 구성</h2>' +
-      '<p>첫 네 장은 그냥 보여 드려요 — ' + esc(p.name) + '마다 다른 네 장입니다(유형 · 팩폭 · 상황별 반응 · 주의 예고).<br>' +
+      '<p>첫 네 장은 그냥 보여 드려요 — ' + esc(p.name) + '마다 다른 네 장입니다(유형 · 반복 버릇 · 상황별 반응 · 지금 막힌 자리).<br>' +
       pad2(free + 1) + '~' + pad2(pr.chapters) + '장은 ' + esc(p.name) + ' 본편 ' + paidChs.length + '장으로, 한 장씩 ' + won(snPr) + '에 펼치거나 전부 ' + won(pr.price) + '에 펼칩니다.</p></div>' +
       '<ul class="toc">' +
       '<li class="toc-head"><span>첫 네 장 · ' + pad2(1) + '~' + pad2(free) + '장</span><em>그냥 보여 드려요 · 무료</em></li>' +
@@ -1117,7 +1117,7 @@
     html += '<section class="block"><div class="block-head"><h2>가격 비교</h2></div>' + anchorBars(key) + '</section>';
     html += '<section class="block"><div class="block-head"><h2>자주 묻는 것</h2></div><ul class="faq">' +
       '<li><b>' + esc(p.name) + ' — 무엇을 봅니까?</b><p>' + esc(p.lpSub) + ' ' + pr.chapters + '장으로 나눠 읽습니다.</p></li>' +
-      '<li><b>어디까지 그냥 볼 수 있습니까?</b><p>01~04장(유형 · 팩폭 · 상황별 반응 · 주의 유형 예고)은 그냥 보여 드립니다. 05~12장은 봉인된 두루마리로 보이고, 원하는 장을 골라 한 장 ' + won(snPr) + '에 펼치거나 남은 장을 전부 ' + won(pr.price) + '에 펼칩니다. 한 장씩 펼친 돈은 전체 금액에서 전액 차감되고, 전체를 펼치면 내 질문 1줄 직답이 마지막 장에 함께 들어 있습니다.</p></li>' +
+      '<li><b>어디까지 그냥 볼 수 있습니까?</b><p>01~04장(유형 · 반복 버릇 · 상황별 반응 · 지금 막힌 자리)은 그냥 보여 드립니다. 05~12장은 봉인된 두루마리로 보이고, 원하는 장을 골라 한 장 ' + won(snPr) + '에 펼치거나 남은 장을 전부 ' + won(pr.price) + '에 펼칩니다. 한 장씩 펼친 돈은 전체 금액에서 전액 차감되고, 질문에 대한 최종 직답은 12장에 들어 있습니다.</p></li>' +
       '<li><b>AI가 씁니까?</b><p>사주명리학 원리로 계산하고, 그 계산을 AI로 문장화합니다. 계산 자체는 만세력 엔진이 합니다.</p></li>' +
       '</ul></section>';
 
@@ -1126,7 +1126,7 @@
       '<div class="notice">' +
       '<p><b>제공 시점</b> 결제가 끝나면 잠긴 장이 바로 열립니다. 따로 기다리는 시간은 없습니다.</p>' +
       '<p><b>이용 기간</b> 한 번 열면 계속 읽을 수 있습니다. 다만 열람 기록은 쓰고 계신 기기의 브라우저에 남으므로, 기록을 지우거나 기기를 바꾸면 다시 결제해야 합니다.</p>' +
-      '<p><b>금액</b> 한 장 ' + won(snPr) + ' · 전체 ' + won(pr.price) + '(한 장씩 펼친 돈은 전체 금액에서 전액 차감). 내 질문 1줄 직답은 전체 해금에 포함이며 따로 팔지 않습니다. 맞춤 부적 ' + won(CONFIG.PRICING.talisman.price) + '은 해금과 별개인 기념품입니다.</p>' +
+      '<p><b>금액</b> 한 장 ' + won(snPr) + ' · 전체 ' + won(pr.price) + '(한 장씩 펼친 돈은 전체 금액에서 전액 차감). 질문에 대한 최종 직답은 전체 해금의 마지막 12장에 포함이며 따로 팔지 않습니다. 맞춤 부적 ' + won(CONFIG.PRICING.talisman.price) + '은 해금과 별개인 기념품입니다.</p>' +
       '<p><b>결제 수단</b> 신용·체크카드 (결제 연동 준비 중입니다)</p>' +
       '</div></section>';
 
@@ -2323,11 +2323,13 @@
   }
   function sealCardHtml(c, no, sel, done) {
     var cc = c.chapters[no - 1]; if (!cc) return '';
+    /* v49 — 카드마다 가격 배지('봉인 · 1,990원') 반복 제거. 맛보기 표시는 첫 봉인 카드(05장)에만 작게 */
+    var taste = (!done && !singleUsed(c) && !sel && no === CONFIG.PRICING.freeChapters + 1);
     return '<button type="button" class="seal-card' + (sel ? ' is-sel' : '') + (done ? ' is-off' : '') + '" data-seal-pick="' + no + '" aria-pressed="' + (sel ? 'true' : 'false') + '"' + (done ? ' aria-disabled="true"' : '') + '>' +
       '<span class="sc-paper">' +
-        '<span class="sc-head"><em class="sc-no">' + pad2(no) + '</em><b class="sc-t">' + esc(cc.title) + '</b></span>' +
+        '<span class="sc-head"><em class="sc-no">' + pad2(no) + '</em><b class="sc-t">' + esc(cc.title) + '</b>' + (taste ? '<span class="sc-taste">맛보기 1장</span>' : '') + '</span>' +
         '<span class="sc-sub">' + esc(cc.sub) + '</span>' +
-        '<span class="sc-lock">' + (done ? '남은 장과 함께' : ('봉인 · ' + won(CONFIG.PRICING.snack.price))) + '</span><span class="sc-stamp" aria-hidden="true">' + (sel ? '選' : '封') + '</span>' +
+        '<span class="sc-stamp" aria-hidden="true">' + (sel ? '選' : '封') + '</span>' +
       '</span></button>';
   }
   function sealedZone(c) {
@@ -2352,7 +2354,7 @@
     var sel = !done && locked.indexOf(SEL_NO) >= 0 ? SEL_NO : 0;
     var credit = creditOf(c), left = fullPriceOf(c), n = locked.length;
     var singlePr = CONFIG.PRICING.snack.price;
-    var singleLabel = sel ? '선택한 ' + pad2(sel) + '장 · ' + won(singlePr) + '에 펼치기' : '장을 하나 고르세요 · ' + won(singlePr) + '에 펼치기';
+    var singleLabel = sel ? '선택한 ' + pad2(sel) + '장 먼저 보기 · ' + won(singlePr) + '에 펼치기' : '한 장 먼저 보기 · ' + won(singlePr);
     var allLabel = '남은 ' + n + '장 전부 · ' + won(left) + '에 펼치기' + (credit > 0 ? ' (' + won(credit) + ' 차감됨)' : '');
     var ui = C.v29 || {};
     var note = done ? (ui.doneNote ? ui.doneNote(c) : '남은 장은 한 번에 펼칩니다.') : (ui.barNote ? ui.barNote(c) : '한 장 1,990원 · 펼치면 바로 열려요 · 낸 만큼 전액 차감');
@@ -2395,7 +2397,7 @@
       for (var no = CONFIG.PRICING.freeChapters + 1; no <= c.nCh; no++) {
         h += chapterCard(c, no, no === (CONFIG.PRICING.freeChapters + 1) ? '본편' : '');
       }
-      h += qAnswerCard(c);
+      /* v49 — 질문 직답은 12장으로 이동했다. 별도 직답 카드(qAnswerCard)는 띄우지 않는다 */
       h += '<div class="sec"><p class="closing">' + esc(c.tone.close) + '</p></div>';
       return h;
     }

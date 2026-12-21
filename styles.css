@@ -3122,3 +3122,15 @@ body{background:#0B0907}
 .ch-card,.v38-receipt{scroll-margin-top:calc(14px + env(safe-area-inset-top,0px))}
 #opened-zone .v38-receipt{margin-bottom:16px}
 .v31-up-cap{margin:2px 0 0!important;font-size:12px!important;line-height:1.65;color:#A99C88;word-break:keep-all}
+
+/* ============================================================
+   v49 (2026-12-21) — 무료 04 후킹 · 유료 12 질문 직답 · 봉인 목록 가격 배지 제거
+   · 봉인 카드에서 '봉인 · 1,990원' 배지를 걷어내고, 첫 봉인 카드(05장)에만 '맛보기 1장' 작은 표시.
+   · 가격은 하단 바 버튼 두 개(맛보기 1장 1,990원 / 남은 장 전부)에만 한 번씩.
+   ============================================================ */
+.sc-taste{display:inline-block;margin-left:8px;padding:2px 6px 1px;border-radius:2px;vertical-align:2px;
+  font-family:var(--sans);font-size:10px;font-weight:700;line-height:1.25;letter-spacing:.03em;
+  color:#7a1f14;background:rgba(163,51,39,.10);border:1px solid rgba(163,51,39,.45)}
+.v29-sealed.is-done .sc-taste{display:none}
+.seal-card.is-sel .sc-taste{display:none}
+.v49-hook .v31-hit-k{color:#D8B26A}

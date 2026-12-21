@@ -233,7 +233,7 @@
   }
   function sigSentence(c, menu) {
     var m = sigMain(c);
-    if (menu === 'wealth') return '사주에 ' + m + '이 있어서 그래.';
+    if (menu === 'wealth') return '사주에 ' + m + '이 있어서 그렇네.';
     if (menu === 'match') return '둘 사주에 ' + m + '이 있어서 그래.';
     return '사주에 ' + m + '이 있어서 그래요.';
   }
@@ -377,7 +377,7 @@
   /* ---------------- 질문 인용 도입부 ---------------- */
   var OPEN = {
     wealth: function (q) { return '「' + q + '」 —'; },
-    love: function (q) { return '어머, 「' + q + '」라니.'; },
+    love: function (q) { return '어머, 「' + q + '」라니?'; },
     relation: function (q) { return '「' + q + '」 궁금하셨죠.'; },
     match: function (q) { return '「' + q + '」 그거 내가 알려줄게.'; },
     newyear: function (q) { return '「' + q + '」 하셨지요.'; }
@@ -491,7 +491,7 @@
     var f = {
       wealth: subj + ' ' + j(p1, '이나') + ' ' + p2 + ' 같은 자리에서 붙네.',
       love: subj + ' ' + j(p1, '이나') + ' ' + p2 + ' 같은 자리에서 와요.',
-      relation: subj + ' ' + j(p1, '이나') + ' ' + p2 + ' 같은 자리에서 옵니다.',
+      relation: subj + ' ' + j(p1, '이나') + ' ' + p2 + ' 같은 자리에서 와요.',
       match: subj + ' ' + j(p1, '이나') + ' ' + p2 + ' 같은 곳이야.',
       newyear: subj + ' ' + j(p1, '이나') + ' ' + p2 + ' 같은 곳이에요.'
     };
@@ -904,11 +904,11 @@
       newyear: '오늘부터 ' + gAvoid + ' 마세요. ' + tw + '에서 자주 흐트러지는 자리가 거기예요.'
     }[menu];
     var r3 = {
-      wealth: '오늘 ' + sAct + ' 보게. 자네 타고난 ' + SP_PLAIN[s.topSp] + '을 그대로 쓰는 연습일세.',
-      love: '오늘 ' + sAct + ' 보세요. ' + call + '의 ' + SP_PLAIN[s.topSp] + '을 그대로 쓰는 연습이에요.',
-      relation: '오늘 ' + sAct + ' 보세요. 당신의 ' + SP_PLAIN[s.topSp] + '을 그대로 쓰는 연습이에요.',
-      match: '오늘 ' + sAct + ' 봐. 둘 중 한 사람의 ' + SP_PLAIN[s.topSp] + '을 그대로 쓰는 연습이야.',
-      newyear: '오늘 ' + sAct + ' 보세요. 당신의 ' + SP_PLAIN[s.topSp] + '을 그대로 쓰는 연습이에요.'
+      wealth: '오늘 ' + sAct + ' 보게. 자네 ' + SP_PLAIN[s.topSp] + '이 제일 센 쪽이니, 그 힘을 오늘 한 번만 써 보게.',
+      love: '오늘 ' + sAct + ' 보세요. ' + call + '의 ' + SP_PLAIN[s.topSp] + '을 오늘 한 번만 꺼내 보는 거예요.',
+      relation: '오늘 ' + sAct + ' 보세요. 당신의 ' + SP_PLAIN[s.topSp] + '이 필요한 자리가 오늘 한 번은 올 거예요.',
+      match: '오늘 ' + sAct + ' 봐. 네가 타고난 ' + SP_PLAIN[s.topSp] + ', 그걸 오늘 한 번 꺼내 보자는 거야.',
+      newyear: '오늘 ' + sAct + ' 보세요. 2027년에 쓸 당신의 ' + SP_PLAIN[s.topSp] + '을 오늘 한 번 써 보는 거예요.'
     }[menu];
     out.push(r1, r2, r3);
     return out;
