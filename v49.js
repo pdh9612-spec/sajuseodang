@@ -374,9 +374,56 @@
     return base;
   };
 
+  /* ============================================================
+     8) v49.1 — 12장(질문 최종 직답) 전체 해금 전용
+     · 봉인 목록에서 12장은 단품 선택 대상에서 빠지고 '전체 해금 전용' 라벨만 단다(app.js).
+     · 봉인 안내·12장 탭 안내 문구를 5선생 말투로 맞춘다.
+       - sealedHead/sealNote: 05~11장 중 한 장만 단품(1,990원), 12장은 전체 해금
+       - fullOnlyNote: 12장을 탭했을 때 뜨는 전체 해금 유도 한 줄(남은 장 수·잔액은 app.js가 계산해 넘긴다)
+     ============================================================ */
+  function won49(n) { return Number(n).toLocaleString('ko-KR') + '원'; }
+  (function () {
+    var ui = C.v29; if (!ui) return;
+    var oldHead = ui.sealedHead, oldNote = ui.sealNote;
+    var HEADS = {
+      wealth: '<b>봉인된 여덟 장일세.</b><br>05~11장 중 한 장 맛보거나, 전체를 펼치면 질문 답 12장까지 열리네.',
+      love: '<b>여덟 장이 봉인돼 있어요.</b><br>05~11장 중 한 장만 먼저 보셔도 돼요. 그 질문의 답 12장은 전체 해금에 들어 있어요.',
+      relation: '<b>여덟 장이 봉인돼 있어요.</b><br>05~11장 중 한 장부터 천천히 보셔도 돼요. 그 질문의 답 12장은 전체 해금에 들어 있어요.',
+      match: '<b>여덟 장 잠겨 있어.</b><br>05~11장 중 한 장만 열어 봐도 되고, 전체를 열면 질문 답 12장까지 다 열려.',
+      newyear: '<b>여덟 장이 봉인돼 있어요.</b><br>05~11장 중 한 장 먼저 보거나, 전체를 펼치면 질문 답 12장까지 열려요.'
+    };
+    var NOTES = {
+      wealth: '05~11장 중 하나를 골라 펼치면 되네. 12장 질문 직답은 전체 해금에 들어 있네.',
+      love: '05~11장 중 하나를 골라 펼쳐 보세요. 12장 질문 직답은 전체 해금에 들어 있어요.',
+      relation: '05~11장 중 하나를 골라 펼쳐 보세요. 12장 질문 직답은 전체 해금에 들어 있어요.',
+      match: '05~11장 중 하나를 골라 펼쳐. 12장 질문 직답은 전체 해금에 들어 있어.',
+      newyear: '05~11장 중 하나를 골라 펼쳐 보세요. 12장 질문 직답은 전체 해금에 들어 있어요.'
+    };
+    var GUIDES = {
+      wealth: ['12장 질문 직답은 전체 해금에만 들어 있네. 아래 「', '」 버튼을 누르면 12장까지 한 번에 열리네.'],
+      love: ['12장 질문 직답은 전체 해금에만 들어 있어요. 아래 「', '」 버튼을 누르면 12장까지 한 번에 열려요.'],
+      relation: ['12장 질문 직답은 전체 해금에만 들어 있어요. 아래 「', '」 버튼을 누르면 12장까지 한 번에 열려요.'],
+      match: ['12장 질문 직답은 전체 해금에만 들어 있어. 아래 「', '」 버튼을 누르면 12장까지 한 번에 열려.'],
+      newyear: ['12장 질문 직답은 전체 해금에만 들어 있어요. 아래 「', '」 버튼을 누르면 12장까지 한 번에 열려요.']
+    };
+    ui.sealedHead = function (c) {
+      if (c && MN[c.menu] && HEADS[c.menu]) return HEADS[c.menu];
+      return oldHead ? oldHead(c) : '';
+    };
+    ui.sealNote = function (c, done) {
+      if (!done && c && MN[c.menu] && NOTES[c.menu]) return NOTES[c.menu];
+      return oldNote ? oldNote(c, done) : '';
+    };
+    ui.fullOnlyNote = function (c, n, left) {
+      var m = c && c.menu;
+      var g = GUIDES[m] || ['12장 질문 직답은 전체 해금에만 들어 있습니다. 아래 「', '」 버튼을 누르면 12장까지 한 번에 열립니다.'];
+      return g[0] + '남은 ' + n + '장 전부 · ' + won49(left) + g[1];
+    };
+  })();
+
   C.v49 = {
-    version: '49', hookTitle: HOOK_T, hookSub: HOOK_SUB, qTitle: QT, qTitleNoQ: QT_NOQ,
-    cardTags: CARD_TAGS, punchFromF: punchFromF
+    version: '49.1', hookTitle: HOOK_T, hookSub: HOOK_SUB, qTitle: QT, qTitleNoQ: QT_NOQ,
+    cardTags: CARD_TAGS, punchFromF: punchFromF, fullOnlyNo: 12
   };
   global.HYContentV49 = C.v49;
 })(window);

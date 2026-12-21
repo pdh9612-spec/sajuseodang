@@ -3134,3 +3134,26 @@ body{background:#0B0907}
 .v29-sealed.is-done .sc-taste{display:none}
 .seal-card.is-sel .sc-taste{display:none}
 .v49-hook .v31-hit-k{color:#D8B26A}
+
+/* ============================================================
+   v49.1 (2026-12-21) — 12장(질문 최종 직답) 전체 해금 전용
+   · 12장 카드에서 단품 선택을 빼고 '전체 해금 전용' 라벨을 단다.
+   · 12장을 탭하면 카드 아래 전체 해금 유도 한 줄이 뜨고,
+     하단 바의 '남은 N장 전부 · 잔액에 펼치기' 버튼이 잠깐 강조된다.
+   ============================================================ */
+.sc-fullonly{display:inline-block;margin-left:8px;padding:2px 6px 1px;border-radius:2px;vertical-align:2px;white-space:nowrap;
+  font-family:var(--sans);font-size:10px;font-weight:700;line-height:1.25;letter-spacing:.03em;
+  color:#3D2B10;background:rgba(138,106,52,.14);border:1px solid rgba(138,106,52,.55)}
+.seal-card.is-fullonly.is-tip{border-color:rgba(216,178,106,.85);filter:brightness(1.03)}
+.seal-card.is-fullonly.is-tip .sc-paper{box-shadow:inset 0 0 0 1px rgba(189,147,74,.9),inset 0 0 26px rgba(90,64,30,.12)}
+@keyframes sealTipIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.seal-fullonly-tip{margin:2px 0 4px;padding:10px 12px;border:1px solid rgba(216,178,106,.45);border-left:2px solid #D8B26A;border-radius:2px;
+  background:rgba(216,178,106,.08);color:#EBD9B4;font-family:var(--serif);font-size:12.5px;line-height:1.62;letter-spacing:-.01em;
+  word-break:keep-all;text-align:left}
+.seal-fullonly-tip.is-on{animation:sealTipIn .28s ease both}
+@keyframes sealAllPulse{0%{box-shadow:0 0 0 0 rgba(216,178,106,0)}35%{box-shadow:0 0 0 3px rgba(232,196,120,.5),0 0 18px rgba(216,178,106,.45)}100%{box-shadow:0 0 0 0 rgba(216,178,106,0)}}
+.seal-bar .sb-all.is-pulse{color:#20180B;background:linear-gradient(180deg,#EBD08C,#D7AE5B);border-color:rgba(255,238,196,.8);animation:sealAllPulse 1.2s ease 1}
+@media (prefers-reduced-motion:reduce){
+  .seal-fullonly-tip.is-on{animation:none}
+  .seal-bar .sb-all.is-pulse{animation:none}
+}

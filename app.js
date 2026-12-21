@@ -62,6 +62,8 @@
   };
 
   var P = CONFIG.PRICING.products;
+  /* v49.1 — 12장(질문 최종 직답)은 한 장 먼저 보기(1,990원)에서 빼고 전체 해금으로만 연다 */
+  var FULL_ONLY_NO = 12;
 
   /* ---------------------------------------------------------
      1. 상태
@@ -136,6 +138,7 @@
     }
     return arr;
   }
+  function isFullOnlyNo(no) { return +no === FULL_ONLY_NO; }
   function lockedCount(c) { return lockedNos(c).length; }
   function nextLockedNo(c) { var a = lockedNos(c); return a.length ? a[0] : 0; }
   /* v48 — 한 장 결제는 한 번뿐. 한 장이라도 펼쳤으면 그 뒤로는 '남은 장 전부'(차감 잔액)만 연다 */
@@ -1086,8 +1089,8 @@
     html += '<section class="block"><div class="price-card">' +
       '<div class="pc-line"><b>한 장 ' + won(snPr) + '</b><span>→ 전체 ' + won(pr.price) + '</span></div>' +
       '<p class="pc-sub">한 번만 결제 · 한 장씩 펼친 만큼 전체에서 전액 차감</p>' +
-      '<p class="pc-note">첫 네 장은 그냥 보여 드립니다. 다섯째 장부터는 말린 두루마리로 봉인되어 있고, 원하는 장을 골라 한 장 ' + won(snPr) + '에 펼치거나 남은 장을 한 번에 ' + won(pr.price) + '에 펼칩니다. ' +
-      '한 장씩 펼친 돈은 전체 금액에서 그대로 차감됩니다(한 장 펼치면 ' + won(pr.price - snPr) + '). 내 질문에 대한 최종 직답은 전체를 펼치면 맨 마지막 12장에 함께 들어 있습니다.</p>' +
+      '<p class="pc-note">첫 네 장은 그냥 보여 드립니다. 다섯째 장부터는 말린 두루마리로 봉인되어 있고, 05~11장 중 원하는 한 장을 골라 ' + won(snPr) + '에 펼치거나 남은 장을 한 번에 ' + won(pr.price) + '에 펼칩니다. ' +
+      '한 장 낸 돈은 전체 금액에서 그대로 차감됩니다(한 장 펼치면 ' + won(pr.price - snPr) + '). 내 질문에 대한 최종 직답 12장은 한 장 먼저 보기에서 빠져 있고 전체 해금에만 들어 있습니다.</p>' +
       '</div></section>';
 
     /* 목차 — 실제 화면과 같은 순서: 공통 첫 네 장 → 이 상품 본편(5장부터) */
@@ -1117,7 +1120,7 @@
     html += '<section class="block"><div class="block-head"><h2>가격 비교</h2></div>' + anchorBars(key) + '</section>';
     html += '<section class="block"><div class="block-head"><h2>자주 묻는 것</h2></div><ul class="faq">' +
       '<li><b>' + esc(p.name) + ' — 무엇을 봅니까?</b><p>' + esc(p.lpSub) + ' ' + pr.chapters + '장으로 나눠 읽습니다.</p></li>' +
-      '<li><b>어디까지 그냥 볼 수 있습니까?</b><p>01~04장(유형 · 반복 버릇 · 상황별 반응 · 지금 막힌 자리)은 그냥 보여 드립니다. 05~12장은 봉인된 두루마리로 보이고, 원하는 장을 골라 한 장 ' + won(snPr) + '에 펼치거나 남은 장을 전부 ' + won(pr.price) + '에 펼칩니다. 한 장씩 펼친 돈은 전체 금액에서 전액 차감되고, 질문에 대한 최종 직답은 12장에 들어 있습니다.</p></li>' +
+      '<li><b>어디까지 그냥 볼 수 있습니까?</b><p>01~04장(유형 · 반복 버릇 · 상황별 반응 · 지금 막힌 자리)은 그냥 보여 드립니다. 05~12장은 봉인된 두루마리로 보이고, 05~11장 중 원하는 한 장을 골라 ' + won(snPr) + '에 펼치거나 남은 장을 전부 ' + won(pr.price) + '에 펼칩니다. 한 장 낸 돈은 전체 금액에서 전액 차감되고, 질문에 대한 최종 직답 12장은 전체 해금에만 들어 있습니다.</p></li>' +
       '<li><b>AI가 씁니까?</b><p>사주명리학 원리로 계산하고, 그 계산을 AI로 문장화합니다. 계산 자체는 만세력 엔진이 합니다.</p></li>' +
       '</ul></section>';
 
@@ -1126,7 +1129,7 @@
       '<div class="notice">' +
       '<p><b>제공 시점</b> 결제가 끝나면 잠긴 장이 바로 열립니다. 따로 기다리는 시간은 없습니다.</p>' +
       '<p><b>이용 기간</b> 한 번 열면 계속 읽을 수 있습니다. 다만 열람 기록은 쓰고 계신 기기의 브라우저에 남으므로, 기록을 지우거나 기기를 바꾸면 다시 결제해야 합니다.</p>' +
-      '<p><b>금액</b> 한 장 ' + won(snPr) + ' · 전체 ' + won(pr.price) + '(한 장씩 펼친 돈은 전체 금액에서 전액 차감). 질문에 대한 최종 직답은 전체 해금의 마지막 12장에 포함이며 따로 팔지 않습니다. 맞춤 부적 ' + won(CONFIG.PRICING.talisman.price) + '은 해금과 별개인 기념품입니다.</p>' +
+      '<p><b>금액</b> 한 장 ' + won(snPr) + '(05~11장 중 한 장) · 전체 ' + won(pr.price) + '(한 장 낸 돈은 전체 금액에서 전액 차감). 질문에 대한 최종 직답 12장은 전체 해금에만 포함이며 따로 팔지 않습니다. 맞춤 부적 ' + won(CONFIG.PRICING.talisman.price) + '은 해금과 별개인 기념품입니다.</p>' +
       '<p><b>결제 수단</b> 신용·체크카드 (결제 연동 준비 중입니다)</p>' +
       '</div></section>';
 
@@ -2303,16 +2306,16 @@
     var cc = c.chapters[nextNo - 1]; if (!cc) return '';
     var preview = (C.v31 && C.v31.preview) ? C.v31.preview(c, nextNo) : (cc.sub || '');
     var left = fullPriceOf(c), credit = creditOf(c), n = locked.length;
-    var paidN = Math.max(0, (c.nCh || 12) - CONFIG.PRICING.freeChapters);
-    var allSingle = paidN * CONFIG.PRICING.snack.price, fullPr = P[c.menu].price;
+    /* v49.1 — 한 장 결제는 한 번뿐이고 12장은 단품 대상이 아니라 '한 장씩이면 얼마' 비교를 뺀다.
+       남은 N장(질문 직답 12장 포함)을 차감 잔액에 펼친다는 사실만 5선생 톤으로 적는다 */
     var note;
     switch (c.menu) {
-      case 'wealth': note = '이미 낸 ' + won(credit) + '은 전액 빼 주었네. 남은 ' + n + '장은 ' + won(left) + '일세. 한 장씩이면 ' + won(allSingle) + '일세. 전부면 ' + won(fullPr) + '이네.'; break;
-      case 'love': note = '이미 낸 ' + won(credit) + '은 빼 드렸어요. 남은 ' + n + '장은 ' + won(left) + '이에요. 한 장씩이면 ' + won(allSingle) + '이에요. 전부면 ' + won(fullPr) + '이에요.'; break;
-      case 'relation': note = '이미 내신 ' + won(credit) + '은 빼 드렸어요. 남은 ' + n + '장은 ' + won(left) + '이에요. 한 장씩이면 ' + won(allSingle) + '이에요. 전부면 ' + won(fullPr) + '이에요.'; break;
-      case 'match': note = '이미 낸 ' + won(credit) + '은 뺐어. 남은 ' + n + '장은 ' + won(left) + '이야. 한 장씩이면 ' + won(allSingle) + '이야. 전부면 ' + won(fullPr) + '이지.'; break;
-      case 'newyear': note = '이미 내신 ' + won(credit) + '은 빼 드렸어요. 남은 ' + n + '장은 ' + won(left) + '이에요. 한 장씩이면 ' + won(allSingle) + '이에요. 전부면 ' + won(fullPr) + '이지요.'; break;
-      default: note = '이미 낸 ' + won(credit) + '은 차감됐습니다. 남은 ' + n + '장은 ' + won(left) + '입니다. 한 장씩이면 ' + won(allSingle) + ', 전부면 ' + won(fullPr) + '입니다.';
+      case 'wealth': note = '이미 낸 ' + won(credit) + '은 전액 빼 주었네. 남은 ' + n + '장은 질문 직답 12장까지 ' + won(left) + '일세.'; break;
+      case 'love': note = '이미 낸 ' + won(credit) + '은 빼 드렸어요. 남은 ' + n + '장은 질문 직답 12장까지 ' + won(left) + '이에요.'; break;
+      case 'relation': note = '이미 내신 ' + won(credit) + '은 빼 드렸어요. 남은 ' + n + '장은 질문 직답 12장까지 ' + won(left) + '이에요.'; break;
+      case 'match': note = '이미 낸 ' + won(credit) + '은 뺐어. 남은 ' + n + '장은 질문 직답 12장까지 ' + won(left) + '이야.'; break;
+      case 'newyear': note = '이미 내신 ' + won(credit) + '은 빼 드렸어요. 남은 ' + n + '장은 질문 직답 12장까지 ' + won(left) + '이지요.'; break;
+      default: note = '이미 낸 ' + won(credit) + '은 차감됐습니다. 남은 ' + n + '장(질문 직답 포함)은 ' + won(left) + '입니다.';
     }
     return '<div class="v31-upsell" id="v31-upsell">' +
       '<div class="v31-up-head"><span>남은 ' + n + '장에 든 것</span><b>' + pad2(nextNo) + '장 「' + esc(cc.title) + '」</b></div>' +
@@ -2323,6 +2326,16 @@
   }
   function sealCardHtml(c, no, sel, done) {
     var cc = c.chapters[no - 1]; if (!cc) return '';
+    /* v49.1 — 12장(질문 최종 직답)은 단품 선택(라디오/클릭 선택) 대상이 아니다.
+       '전체 해금 전용' 라벨만 달고, 탭하면 선택·결제 없이 전체 해금 안내(showFullOnlyGuide)를 띄운다 */
+    if (isFullOnlyNo(no)) {
+      return '<button type="button" class="seal-card is-fullonly' + (done ? ' is-off' : '') + '" data-seal-fullonly="' + no + '">' +
+        '<span class="sc-paper">' +
+          '<span class="sc-head"><em class="sc-no">' + pad2(no) + '</em><b class="sc-t">' + esc(cc.title) + '</b><span class="sc-fullonly">전체 해금 전용</span></span>' +
+          '<span class="sc-sub">' + esc(cc.sub) + '</span>' +
+          '<span class="sc-stamp" aria-hidden="true">封</span>' +
+        '</span></button>';
+    }
     /* v49 — 카드마다 가격 배지('봉인 · 1,990원') 반복 제거. 맛보기 표시는 첫 봉인 카드(05장)에만 작게 */
     var taste = (!done && !singleUsed(c) && !sel && no === CONFIG.PRICING.freeChapters + 1);
     return '<button type="button" class="seal-card' + (sel ? ' is-sel' : '') + (done ? ' is-off' : '') + '" data-seal-pick="' + no + '" aria-pressed="' + (sel ? 'true' : 'false') + '"' + (done ? ' aria-disabled="true"' : '') + '>' +
@@ -2337,7 +2350,7 @@
     if (!locked.length) return '';
     var opened = singleNosOf(c).length;
     var done = singleUsed(c);
-    var sel = !done && locked.indexOf(SEL_NO) >= 0 ? SEL_NO : 0;
+    var sel = !done && SEL_NO && !isFullOnlyNo(SEL_NO) && locked.indexOf(SEL_NO) >= 0 ? SEL_NO : 0;
     var ui = C.v29 || {};
     var head = opened ? (ui.sealedMore ? ui.sealedMore(c) : '') : (ui.sealedHead ? ui.sealedHead(c) : '');
     return '<div class="sec v29-sealed' + (done ? ' is-done' : '') + '" id="sealed-zone">' +
@@ -2351,7 +2364,7 @@
     var locked = lockedNos(c);
     if (!locked.length) return '';
     var done = singleUsed(c);
-    var sel = !done && locked.indexOf(SEL_NO) >= 0 ? SEL_NO : 0;
+    var sel = !done && SEL_NO && !isFullOnlyNo(SEL_NO) && locked.indexOf(SEL_NO) >= 0 ? SEL_NO : 0;
     var credit = creditOf(c), left = fullPriceOf(c), n = locked.length;
     var singlePr = CONFIG.PRICING.snack.price;
     var singleLabel = sel ? '선택한 ' + pad2(sel) + '장 먼저 보기 · ' + won(singlePr) + '에 펼치기' : '한 장 먼저 보기 · ' + won(singlePr);
@@ -2432,10 +2445,51 @@
     var el = document.querySelector('#view-result .ch-card[data-ch-no="' + no + '"]');
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+  /* v49.1 — 12장(질문 최종 직답)을 탭했을 때: 단품 선택 대신 전체 해금 안내를 띄우고
+     하단 바의 '남은 N장 전부 · 잔액에 펼치기' 버튼을 잠깐 강조한다 */
+  function showFullOnlyGuide() {
+    var c = CTX; if (!c) return;
+    var locked = lockedNos(c); if (!locked.length) return;
+    var n = locked.length, left = fullPriceOf(c);
+    var ui = C.v29 || {};
+    var msg = ui.fullOnlyNote ? ui.fullOnlyNote(c, n, left)
+      : ('12장 질문 직답은 전체 해금에만 들어 있습니다. 아래 「남은 ' + n + '장 전부 · ' + won(left) + '」 버튼을 누르면 12장까지 한 번에 열립니다.');
+    var zone = $('#sealed-zone');
+    if (zone) {
+      var card = zone.querySelector('.seal-card.is-fullonly');
+      if (card) card.classList.add('is-tip');
+      var tip = $('#seal-fullonly-tip');
+      if (!tip) {
+        var list = $('#seal-list');
+        if (list && list.parentNode) {
+          tip = document.createElement('p');
+          tip.id = 'seal-fullonly-tip';
+          tip.className = 'seal-fullonly-tip';
+          tip.setAttribute('role', 'status');
+          list.parentNode.insertBefore(tip, list.nextSibling);
+        }
+      }
+      if (tip) {
+        tip.textContent = msg;
+        tip.classList.remove('is-on'); void tip.offsetWidth; tip.classList.add('is-on');
+      }
+    }
+    var bar = $('#seal-bar');
+    if (bar) {
+      setSealBarOn(true);
+      var allBtn = bar.querySelector('[data-seal-all]');
+      if (allBtn) {
+        allBtn.classList.remove('is-pulse'); void allBtn.offsetWidth; allBtn.classList.add('is-pulse');
+        clearTimeout(allBtn._pulseTm);
+        allBtn._pulseTm = setTimeout(function () { allBtn.classList.remove('is-pulse'); }, 1800);
+      }
+    }
+  }
   /* v29 — 고른 한 장만 1,990원에 펼친다. 낸 1,990원은 전체 금액에서 그대로 차감. v48 — 한 장 결제는 한 번뿐 */
   function unlockSingle(no) {
     var c = CTX; if (!c || !no) return;
     if (isOpen(c, 'full')) { scrollPaid(); return; }
+    if (isFullOnlyNo(no)) { showFullOnlyGuide(); return; }   /* v49.1 — 12장은 단품 해금 금지(전체 해금 전용) */
     if (singleNosOf(c).indexOf(no) >= 0) { scrollToCh(no); return; }
     if (singleUsed(c)) { toast((C.v29 && C.v29.sealNote) ? C.v29.sealNote(c, true) : '이 장은 남은 장과 함께 열려요.'); return; }
     c.open.single = singleNosOf(c).concat([no]).sort(function (a, b) { return a - b; });
@@ -4464,7 +4518,7 @@
       var t = e.target.closest('[data-start],[data-switch],[data-lp],[data-tab],[data-tab-go],[data-back],[data-chat-back],[data-edit],[data-gender],[data-next],[data-skip],[data-cast],[data-intro],[data-unlock],[data-unlock-jump],[data-rc-jump],[data-rc-free],[data-card],[data-copy],[data-daily-card],[data-del],' +
         '[data-amulet],[data-amulet-card],[data-amulet-share],[data-share-native],[data-invite-copy],[data-invite-go],' +
         '[data-talisman],[data-talisman-save],[data-talisman-lock],[data-talisman-share],[data-card-share],' +
-        '[data-seal-pick],[data-seal-buy],[data-seal-all],' +
+        '[data-seal-pick],[data-seal-fullonly],[data-seal-buy],[data-seal-all],' +
         '[data-v38-line],[data-v38-q],[data-order-open],[data-order-del],' +
         '[data-bujeok-go],[data-bj-cat],[data-bj-tag],[data-bj-open],[data-bj-list],[data-bj-one],[data-bj-three],' +
         '[data-bj-save],[data-bj-lock-save],[data-bj-gift],[data-bj-copy],[data-bj-receive],[data-bj-cat-go],[data-bj-tag-go],' +
@@ -4582,6 +4636,8 @@
       if (t.hasAttribute('data-bj-copy')) { bjCopyLink(); return; }
       if (t.hasAttribute('data-bj-receive')) { bjReceive(t.getAttribute('data-bj-receive')); return; }
       if (t.hasAttribute('data-card-share')) { cardShare(); return; }
+      /* v49.1 — 12장(전체 해금 전용) 탭: 선택하지 않고 전체 해금 안내 + 하단 전체 버튼 강조 */
+      if (t.hasAttribute('data-seal-fullonly')) { showFullOnlyGuide(); return; }
       /* v29 — 봉인 두루마리: 단일 선택 · 고른 한 장 1,990원 펼치기 · 남은 전부 펼치기 */
       if (t.hasAttribute('data-seal-pick')) {
         if (CTX && singleUsed(CTX)) {
@@ -4589,6 +4645,7 @@
           return;
         }
         var pick = +t.getAttribute('data-seal-pick') || 0;
+        if (isFullOnlyNo(pick)) { showFullOnlyGuide(); return; }   /* v49.1 — 12장 단품 선택 가드 */
         SEL_NO = (SEL_NO === pick) ? 0 : pick;
         rerenderSealed();
         return;
@@ -4597,7 +4654,7 @@
       if (t.hasAttribute('data-v38-q')) {
         if (!CTX) return;
         var qn = +t.getAttribute('data-v38-q') || 0;
-        if (qn && !isChapterOpen(CTX, qn) && !singleUsed(CTX)) { SEL_NO = qn; rerenderSealed(); }
+        if (qn && !isFullOnlyNo(qn) && !isChapterOpen(CTX, qn) && !singleUsed(CTX)) { SEL_NO = qn; rerenderSealed(); }
         var sz = $('#sealed-zone');
         if (sz) sz.scrollIntoView({ behavior: 'smooth', block: 'start' });
         return;
