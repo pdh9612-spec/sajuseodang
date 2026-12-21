@@ -422,7 +422,7 @@
   })();
 
   C.v49 = {
-    version: '49.1', hookTitle: HOOK_T, hookSub: HOOK_SUB, qTitle: QT, qTitleNoQ: QT_NOQ,
+    version: '49.2', hookTitle: HOOK_T, hookSub: HOOK_SUB, qTitle: QT, qTitleNoQ: QT_NOQ,
     cardTags: CARD_TAGS, punchFromF: punchFromF, fullOnlyNo: 12
   };
   global.HYContentV49 = C.v49;

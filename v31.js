@@ -832,7 +832,7 @@
     var cur = dwList[dwIdx], nxt = dwList[Math.min(dwIdx + 1, dwList.length - 1)];
     var relCur = E.relation(c.meEl, cur.el), relNext = E.relation(c.meEl, nxt.el);
     var relPlain = {
-      iget: '사람과 돈이 들어오는 십 년', igive: '대주며 지치는 십 년', ipress: '본인이 눌러야 하는 십 년',
+      iget: '사람과 돈이 들어오는 십 년', igive: '내어주며 지치는 십 년', ipress: '본인이 눌러야 하는 십 년',
       press: '눌리는 십 년이라 속도를 줄여야 하는 십 년', same: '같은 결이 겹쳐 하나를 바꿔야 하는 십 년'
     };
     var t11 = '10년마다 바뀌는 판', s11 = c.age + '세 ' + S.tag + ' 쪽 판이 바뀌는 때';
