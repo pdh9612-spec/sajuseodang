@@ -686,8 +686,10 @@
       if (!el) return;
       var span = el.querySelector('.fan-lbl');
       if (!span) { el.textContent = text; if (apply) apply(); return; }
-      if (span.textContent === text) { if (apply) apply(); return; }
-      clearTimeout(span._sw);
+      /* v45 — 직전 전환이 아직 남긴 타이머가 있으면 취소한다(홈 자동 회전 직후 탭을 누르면
+         옛 라벨 타이머가 data-start 를 다른 선생으로 덮어쓰던 문제) */
+      if (span._sw) { clearTimeout(span._sw); span._sw = null; }
+      if (span.textContent === text) { span.classList.remove('is-out'); if (apply) apply(); return; }
       span.classList.add('is-out');
       span._sw = setTimeout(function () { span.textContent = text; span.classList.remove('is-out'); if (apply) apply(); }, 140);
     }
