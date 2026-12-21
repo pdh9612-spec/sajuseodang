@@ -123,9 +123,13 @@
     if (!c || !MENUS[c.menu]) return '';
     var mock = '<p class="v39-rchip">모의 결제 · 실제 청구 없음</p>';
     if (mode === 'full') {
+      /* v47 — 한 장씩 연 장(single)은 빼고, '지금부터 새로 보는 답'을 최대 세 장 적는다 */
+      var seen = (c.open && c.open.single) || [];
       var names = [];
-      for (var i = 4; i < Math.min(7, c.chapters.length); i++) {
+      for (var i = 4; i < c.chapters.length; i++) {
+        if (seen.indexOf(i + 1) >= 0) continue;
         if (c.chapters[i] && c.chapters[i].title) names.push(pad2(i + 1) + '장 ' + esc(c.chapters[i].title));
+        if (names.length >= 3) break;
       }
       return '<div class="v38-receipt v39-receipt is-full" id="v38-receipt">' +
         '<b class="v39-rb">본편 전체가 열렸습니다.</b>' +

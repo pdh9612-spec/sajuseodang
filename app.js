@@ -138,10 +138,12 @@
   }
   function lockedCount(c) { return lockedNos(c).length; }
   function nextLockedNo(c) { var a = lockedNos(c); return a.length ? a[0] : 0; }
-  /* 990원 한 장 더(레거시) — 남은 전체 금액이 한 장 값보다 클 때만 */
+  /* 990원 한 장 더(레거시) — 남은 전체 금액이 한 장 값보다 클 때만.
+     v47 — 한 장씩 세 장을 펼치면 그 뒤로는 '남은 전부'만(봉인 목록·하단 바와 같은 규칙) */
   function canAddSingle(c) {
     if (!c || isOpen(c, 'full')) return false;
     if (!nextLockedNo(c)) return false;
+    if (singleCapReached(c)) return false;
     return fullPriceOf(c) > CONFIG.PRICING.snack.price;
   }
   /* 입문(직답)이 여는 장 — v28 이하 호환용 */
@@ -2301,14 +2303,20 @@
   }
 
   /* v29 — 05장부터: 한 장씩 펼친 장(펼쳐진 장) + 아직 잠긴 장(봉인 두루마리) + 버튼 두 개
-     · 전체(full)면 05~12장 전부 + 내 질문 1줄 직답 + 마무리 */
+     · 전체(full)면 05~12장 전부 + 내 질문 1줄 직답 + 마무리
+     v47 — 확인 띠를 맨 위가 아니라 방금 연 장(없으면 마지막에 연 장) 바로 위에 둔다:
+     해금 직후 띠로 스크롤하면 띠 한 줄 아래에 새로 열린 장 제목·본문이 바로 이어진다 */
   function openedZone(c) {
     var nos = singleNosOf(c).slice().sort(function (a, b) { return a - b; });
     if (!nos.length) return '';
-    return '<div class="sec" id="opened-zone">' + v38ReceiptHtml(c, 'single') +
+    var rcNo = (c.__v38Last && nos.indexOf(c.__v38Last) >= 0) ? c.__v38Last : nos[nos.length - 1];
+    if (c.__v38Last !== rcNo) c.__v38Last = rcNo;   /* v47 — 띠 문구와 띠가 붙는 장을 맞춘다 */
+    return '<div class="sec" id="opened-zone">' +
       '<div class="sec-top"><h3>펼쳐진 장</h3><span>' +
       nos.map(function (n) { return pad2(n); }).join(' ') + '</span></div>' +
-      nos.map(function (k) { return chapterCard(c, k, won(CONFIG.PRICING.snack.price) + ' 해금'); }).join('') +
+      nos.map(function (k) {
+        return (k === rcNo ? v38ReceiptHtml(c, 'single') : '') + chapterCard(c, k, won(CONFIG.PRICING.snack.price) + ' 해금');
+      }).join('') +
       v31UpsellHtml(c) + '</div>';
   }
   /* v38 — 모의 결제 직후 확인 띠: 실제 청구가 없다는 것과 낸 만큼 차감된 잔액을 함께 보여 준다 */
@@ -2322,15 +2330,21 @@
     }
     return C.v38.receipt(c, mode, note);
   }
+  /* v47 — 업셀의 '다음 장' 한 장은 방금 연 장(__v38Last) 다음의 잠긴 장으로 고른다(없으면 마지막 연 장 다음).
+     업셀 버튼 문구와 실제로 열리는 장이 반드시 같도록 한 곳에서 계산한다 */
+  function nextUpsellNo(c) {
+    var locked = lockedNos(c); if (!locked.length) return 0;
+    var nos = singleNosOf(c), base = 0;
+    if (c.__v38Last && nos.indexOf(c.__v38Last) >= 0) base = c.__v38Last;
+    else nos.forEach(function (n) { if (n > base) base = n; });
+    for (var i = 0; i < locked.length; i++) { if (locked[i] > base) return locked[i]; }
+    return locked[0];
+  }
   /* v31 — 업셀 피크: 990원 장을 읽은 직후 그 장 끝에 다음 장 예고 1줄 + 차감 잔액 버튼 */
   function v31UpsellHtml(c) {
     if (!c || isOpen(c, 'full')) return '';
     var locked = lockedNos(c); if (!locked.length) return '';
-    var nos = singleNosOf(c), last = 0;
-    nos.forEach(function (n) { if (n > last) last = n; });
-    var nextNo = 0;
-    for (var i = 0; i < locked.length; i++) { if (locked[i] > last) { nextNo = locked[i]; break; } }
-    if (!nextNo) nextNo = locked[0];
+    var nextNo = nextUpsellNo(c);
     var cc = c.chapters[nextNo - 1]; if (!cc) return '';
     var preview = (C.v31 && C.v31.preview) ? C.v31.preview(c, nextNo) : (cc.sub || '');
     var left = fullPriceOf(c), credit = creditOf(c), n = locked.length;
@@ -2349,6 +2363,7 @@
       '<p class="v31-up-note">' + note + '</p>' +
       '<button type="button" class="cta cta-main v31-up-all" data-seal-all><b>남은 ' + n + '장 전부 · ' + won(left) + '</b>에 펼치기 <em>(' + won(credit) + ' 차감됨)</em></button>' +
       (canAddSingle(c) ? '<button type="button" class="cta cta-sub cta-sm v31-up-one" data-snack-more>' + won(CONFIG.PRICING.snack.price) + ' 내고 ' + pad2(nextNo) + '장 하나만 더 보기</button>' : '') +
+      (!canAddSingle(c) && singleCapReached(c) ? '<p class="v31-up-cap">' + esc((C.v29 && C.v29.capNote) ? C.v29.capNote(c) : '세 장을 펼친 뒤에는 남은 장을 한 번에 펼칩니다.') + '</p>' : '') +
       '</div>';
   }
   function sealCardHtml(c, no, sel, cap) {
@@ -2493,6 +2508,7 @@
     if (card) {
       card.classList.add('is-unroll');
       setTimeout(function () { card.classList.remove('is-unroll'); }, 1400);
+      /* v47 — 방금 연 장 바로 위에 붙은 확인 띠로 스크롤한다: 띠 한 줄 아래에 새로 연 장 제목·본문이 보인다 */
       var rc = $('#v38-receipt') || card;
       setTimeout(function () { rc.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
     }
@@ -2902,32 +2918,24 @@
     window.scrollTo(0, y);
     toast(won(CONFIG.PRICING.talisman.price) + ' · 부적을 열었습니다. 잠금화면에 걸어 두세요');
   }
+  /* v47 — 레거시(data-snack)도 v29 해금 모델(c.open.single)로 연다 */
   function unlockSnack() {
     var c = CTX; if (!c) return;
-    if (isOpen(c, 'full') || isOpen(c, 'snack')) { scrollPaid(); return; }
-    c.open.snack = true;
-    orderSave(c);
-    renderResult();
+    if (isOpen(c, 'full')) { scrollPaid(); return; }
+    var sn = snackOf(c);
+    if (sn && sn.no) { unlockSingle(sn.no); return; }
     scrollPaid();
-    toast(won(CONFIG.PRICING.snack.price) + '으로 ' + pad2(snackOf(c).no) + '장을 열었습니다 · 전체 ' + won(P[c.menu].price) + '에서 ' + won(CONFIG.PRICING.snack.price) + ' 차감(남은 ' + won(fullPriceOf(c)) + ')');
   }
-  /* v25 — 990원 한 장 더: 다음 잠긴 장을 990원에 연다. 낸 990원은 전체 금액에서 그대로 차감 */
+  /* v25 — 990원 한 장 더: 다음 잠긴 장을 990원에 연다. 낸 990원은 전체 금액에서 그대로 차감
+     v47 — v29 해금 모델(c.open.single)로 연다. 예전에는 v25 레거시 c.open.extra에만 넣어서
+     (isChapterOpen은 c.open.single만 읽는다) 버튼을 눌러도 해금되지 않고 위로만 스크롤됐다.
+     unlockSingle이 새로 열린 장 바로 위의 확인 띠로 스크롤하고, 펼침 모션·세 장 상한까지 처리한다. */
   function unlockMore() {
     var c = CTX; if (!c) return;
     if (isOpen(c, 'full')) { scrollPaid(); return; }
-    if (!canAddSingle(c)) {
-      if (!isOpen(c, 'snack') && !isOpen(c, 'intro') && !extraNosOf(c).length) { unlockSnack(); return; }
-      scrollPaid(); return;
-    }
-    var no = nextLockedNo(c);
-    var ex = extraNosOf(c).slice();
-    ex.push(no);
-    c.open.extra = ex;
-    c.__v38Last = no;
-    orderSave(c);
-    renderResult();
-    scrollPaid();
-    /* v39 — 확인 띠가 이미 열린 장과 잔액을 말하므로 토스트는 띄우지 않는다(Muse) */
+    var no = nextUpsellNo(c);
+    if (!no) { scrollPaid(); return; }
+    unlockSingle(no);
   }
   /* v29 — 남은 장 전부를 펼친다. 낸 990원은 전액 차감된 잔액이 버튼에 적혀 있다 */
   function unlockAll() {

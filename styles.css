@@ -3111,3 +3111,14 @@ body{background:#0B0907}
 .v46-kw-dot{margin:0 6px;color:#7E7362}
 .ans-card .v46-kw{margin:2px 0 11px;padding-bottom:10px}
 @media (max-width:360px){.v46-kw{font-size:14px}.v46-kw-dot{margin:0 5px}}
+
+/* ============================================================
+   v47 (2026-12-21) — 990원 한 장 더 해금·스크롤 버그 수정
+   · 해금 직후 확인 띠·새로 연 장 카드로 scrollIntoView({block:'start'})할 때
+     상단 상태표시줄·기기 안전영역에 제목이 가리지 않게 여백을 둔다.
+   · 확인 띠는 방금 연 장 바로 위에 붙고, 띠와 카드 사이 여백을 좀 줄인다.
+   · 세 장 뒤에는 '하나만 더 보기' 대신 cap 안내 한 줄.
+   ============================================================ */
+.ch-card,.v38-receipt{scroll-margin-top:calc(14px + env(safe-area-inset-top,0px))}
+#opened-zone .v38-receipt{margin-bottom:16px}
+.v31-up-cap{margin:2px 0 0!important;font-size:12px!important;line-height:1.65;color:#A99C88;word-break:keep-all}
