@@ -49,7 +49,7 @@
       reg: '731-05-03601',   // 사업자등록번호
       mailorder: '신고 진행 중', // 통신판매업 신고번호
       addr: '서울특별시 마포구 마포대로 73, 1714호(도화동, 에스케이허브그린)', // 사업장 주소 (도로명 + 상세)
-      tel: '',               // 고객센터 유선번호 (휴대폰 불가)
+      tel: '02-716-7778',    // 고객센터 유선번호 (휴대폰 불가) — 2026-12-22 반영
       email: 'pdh9612@gmail.com', // 고객센터 이메일
       host: 'GitHub, Inc.'   // 호스팅 제공자 (전자상거래법 시행령 제11조의4)
     },
@@ -1031,7 +1031,7 @@
 
   /* 하단 푸터 — 2026-12-18 심플 개편.
      전자상거래법 제10조·시행령 제11조의4, PG 심사에 필요한 최소 정보만 남긴다:
-     상호·대표·사업자등록번호·주소·문의 이메일·통신판매업 신고·호스팅 상호 + 약관 링크 1줄.
+     상호·대표·사업자등록번호·주소·고객센터 전화·문의 이메일·통신판매업 신고·호스팅 상호 + 약관 링크 1줄.
      절입 보정·미성년자·AI 고지 전문은 약관·결제 고지블록(noticeBlock)으로 옮겼다. */
   function footHtml() {
     var b = CONFIG.BIZ;
@@ -1040,6 +1040,7 @@
     if (b.ceo) idLine.push('대표 ' + esc(b.ceo));
     if (b.reg) idLine.push('사업자등록번호 ' + esc(b.reg));
     var subLine = [];
+    if (b.tel) subLine.push('고객센터 ' + esc(b.tel));
     if (b.email) subLine.push('문의 ' + esc(b.email));
     if (b.host) subLine.push('호스팅 ' + esc(b.host));
     if (b.mailorder) subLine.push('통신판매업 ' + esc(b.mailorder));
