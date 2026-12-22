@@ -6,6 +6,22 @@
 
 ---
 
+## v49.3 (2026-12-22) — PG 심사 준비: 대표 전화 02-716-7778 반영 · 이용약관 제4조 5종목·5선생 정합
+
+> **바로 보기(캐시 회피)**: `https://sajuseodang.kr/?v=493` (gh-pages `386fc7c`) · `app.js?v=65` · 조미연 님 측에는 공유하지 않았습니다.
+> 포트원 전자결제 심사 필수 노출 항목(비휴대폰 전화번호) 반영. 통신판매업 신고번호는 발급 대기 중이라 `신고 진행 중` 유지.
+
+- **전화번호 (`app.js` `CONFIG.BIZ.tel`)**: `''` → `'02-716-7778'`.
+  - 푸터(`footHtml`)에 `고객센터 02-716-7778`을 문의 이메일·호스팅·통신판매업 신고 줄 맨 앞에 추가 — 홈·상품 랜딩·결과지·부적소 공통.
+  - 결과지 결제 고지블록(`bizRows`/`bizHtml`)에 `고객센터 | 02-716-7778` + `이메일 | pdh9612@gmail.com` 노출.
+- **약관 3종 하단 사업자 정보**: `terms.html` `고객센터 | 02-716-7778 (전화)` + `이메일 | pdh9612@gmail.com` · `privacy.html` §11·하단 사업자 정보 · `refund.html` §4 환불 신청 방법·§6 문의에 전화번호 반영.
+- **`terms.html` 제4조 5종목 정합**: "재물운·연애운·궁합·신년운세 네 분야" → "재물운, 연애운, 인간관계·구설운, 궁합, 신년운세 다섯 분야"(무료 첫 네 장 및 유료 장) · 선생 나열에 `월하 각시`(인간관계·구설운)를 넣어 산군·도화·월하 각시·애기 동자·청운 도령 다섯으로 · 시행일 2026-12-22 · 버전 1.1, 부칙 날짜 갱신.
+- **캐시 갱신**: `index.html` `app.js?v=64→65`. 통신판매업 신고번호는 `신고 진행 중` 그대로(임의 번호 없음).
+- **검증(로컬 390×844 · Playwright)**: `_work/local_check.py` → **CHECK FAILS 0**, 콘솔·HTTP 에러 0, 가로 넘침 0. 홈·LP(`#/relation`)·결과지·부적소 푸터에 `02-716-7778`, 결과지 사업자 정보 블록 `고객센터 02-716-7778`, terms/privacy/refund 전화번호·약관 제4조 5종목·월하 각시 확인.
+- **라이브 검증**: `https://sajuseodang.kr/?v=493` (390×844, Playwright·iPhone UA) — 로드 자산 `app.js?v=65`, 라이브↔로컬 sha256 일치(`index.html`·`app.js`·`terms.html`·`privacy.html`·`refund.html`), `_work/live_check.py` → **CHECK FAILS 0**, 콘솔·HTTP 에러 0, 가로 넘침 0. 대표 스크린샷 `deliverables/sajuseodang-pg-check-2026-12-22/live-home-footer.png` · `live-terms-art4.png` · `live-terms-biz.png` · `live-result-bizblock.png`.
+
+---
+
 ## v49.2 (2026-12-21) — 궁합 「두 사람」 관계 문구 정리 · 가운데 라벨 1줄 고정
 
 > **바로 보기(캐시 회피)**: `https://sajuseodang.kr/?v=492` (gh-pages `b0cdb93`) · 조미연 님 측에는 공유하지 않았습니다.
