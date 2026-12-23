@@ -328,9 +328,10 @@
     var pro = HYPro.analyze(sj);
     /* 신년운세는 2027년 1~12월을 본다 */
     var winFrom = STATE.menu === 'newyear' ? new Date(2027, 0, 1) : null;
-    var win = HYPro.windows(sj, STATE.gender === 'm' ? 'm' : 'f', partnerSj, 12, winFrom);
+    /* v50 — 종목별 월 점수 보정(재물·연애·인간관계·궁합·신년)을 위해 menu를 넘긴다 */
+    var win = HYPro.windows(sj, STATE.gender === 'm' ? 'm' : 'f', partnerSj, 12, winFrom, STATE.menu);
     var s26 = HYPro.seun(sj, 2026, STATE.gender === 'm' ? 'm' : 'f');
-    var s27 = HYPro.seun(sj, 2027, STATE.gender === 'm' ? 'm' : 'f');
+    var s27 = HYPro.seun(sj, 2027, STATE.gender === 'm' ? 'm' : 'f', 'newyear');
 
     var c = {
       sj: sj, oc: oc, lack: lack, many: many, ig: ig, meEl: meEl,
@@ -2686,21 +2687,22 @@
         return { key: 'hwahap', why: '두 사람 원국을 아직 견주지 못했습니다 — 어긋남을 맞추는 쪽으로 잡았습니다' };
       }
       var clashN = cm.clash || 0;
-      if (cm.score < 61 || (cm.dayChung && cm.dayChung.length)) {
+      /* v50 — 궁합 판정 단일 기준: 궁합 점수 60점(09장 제목·12장 판정과 같은 임계값) */
+      if (cm.score < 60) {
         return {
           key: 'ibyeol',
-          why: '부딪힘 지수 ' + fiV + ' — 두 사주에서 어긋나는 자리 ' + clashN + '곳 · 궁합 ' + cm.score + '점이라 갈라서는 쪽을 눌러야 합니다'
+          why: '부딪힘 지수 ' + fiV + ' — 두 사주에서 어긋나는 자리 ' + clashN + '곳 · 궁합 ' + cm.score + '점이라 반반입니다 — 바꿔야 갈 수 있으니 그 자리를 막는 쪽으로 잡았습니다'
         };
       }
       if (hasDohwa && clashN >= 2) {
         return {
           key: 'baram',
-          why: '눈에 띄는 기운에 어긋남 ' + clashN + '곳 · 궁합 ' + cm.score + '점 — 바깥으로 새는 자리를 막는 쪽입니다'
+          why: '눈에 띄는 기운에 어긋남 ' + clashN + '곳 · 궁합 ' + cm.score + '점 — 갈 수 있는 사이라도 바깥으로 새는 자리를 막는 쪽입니다'
         };
       }
       return {
         key: 'hwahap',
-        why: '부딪힘 지수 ' + fiV + ' · 이어지는 자리 ' + (cm.hap || []).length + '곳 · 궁합 ' + cm.score + '점 — 맞물리는 부분을 굳히는 쪽입니다'
+        why: '부딪힘 지수 ' + fiV + ' · 이어지는 자리 ' + (cm.hap || []).length + '곳 · 궁합 ' + cm.score + '점이라 조건 하나만 바꾸면 갈 수 있는 사이 — 맞물리는 부분을 굳히는 쪽입니다'
       };
     }
 

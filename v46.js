@@ -236,11 +236,12 @@
       }
     } else if (it === 'when') {
       if (!bm) return null;
+      /* v50 — 본문에 없는 용신 시간대('한낮' 등) 키워드 제거: 달력·본문에 있는 달만 */
       var askWorst = /(힘들|조심|피할|나쁜|안 좋|막히|최악)/.test(q);
-      if (askWorst) vals = [wm.m + '월 조심', YONG_TIME[s.yong], bm.m + '월이 나은 때'];
+      if (askWorst) vals = [wm.m + '월 조심', bm.m + '월이 나은 때'];
       else {
         var half = bm.score >= 64 ? '상순' : '하순';
-        vals = [bm.m + '월 ' + half, YONG_TIME[s.yong], wm.m + '월은 피하기'];
+        vals = [bm.m + '월 ' + half, wm.m + '월은 피하기'];
       }
     } else if (it === 'who') {
       var kind = whoKind(q);
@@ -315,7 +316,7 @@
       '<p><b>원본</b> ' + esc(pins) + ' · 일주 ' + esc(c.sjWord) + ' · ' + esc(pro.gyeok.label) + '</p>' +
       '<p><b>십성</b> 비겁 ' + sp.bi + ' · 식상 ' + sp.sik + ' · 재성 ' + sp.jae + ' · 관성 ' + sp.gwan + ' · 인성 ' + sp.inp + ' (나를 세우는 힘·표현하는 힘·돈 다루는 힘·규율의 힘·받아들이는 힘의 개수)</p>' +
       '<p><b>신강·신약</b> ' + esc(pro.singang.level) + ' ' + pro.singang.score + ' (내 힘 ' + pro.singang.ratio + '%) · 격국 ' + esc(pro.gyeok.label) + '</p>' +
-      '<p><b>용신</b> ' + esc(pro.yongsin.yongKo) + (pro.yongsin.joHuKo ? ' · 조후 ' + esc(pro.yongsin.joHuKo) : '') + ' — 부족한 쪽을 채우는 오행</p>' +
+      '<p><b>용신</b> ' + esc(pro.yongsin.yongKo) + (pro.yongsin.joHuKo ? ' · 조후 ' + esc(pro.yongsin.joHuKo) : '') + ' — 이 사주에 필요한 오행</p>' +
       '<p><b>오행</b> 나무 ' + c.oc.mok + ' · 불 ' + c.oc.hwa + ' · 흙 ' + c.oc.to + ' · 쇠 ' + c.oc.geum + ' · 물 ' + c.oc.su + ' (가장 많은 쪽 ' + EL_KO[c.many] + ', 비어 있는 쪽 ' + EL_KO[c.lack] + ')</p>' +
       '<p><b>신살</b> ' + esc(sal) + '</p><p><b>귀인</b> ' + esc(guin) + '</p>' +
       '<p><b>합충형파</b> ' + esc(rel) + '</p><p><b>12운성</b> ' + esc(u) + '</p>' +

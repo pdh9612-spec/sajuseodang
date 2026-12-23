@@ -44,7 +44,7 @@
     ],
     newyear: [
       '{Y}년 무렵은 버티는 해였어요. 그래서 2027년 첫 결정이 평소보다 무겁게 느껴지는 거예요. 그 무게가 어디서 오는지 한번 짚어 볼래요?',
-      '{Y}년부터 버티는 해가 이어졌어요. 그때 미뤄 둔 일이 지금도 남아 있는지, 2027년 첫 결정 앞에서 한번 세어 볼래요?',
+      '{Y}년에는 버티는 해가 이어졌어요. 그때 미뤄 둔 일이 지금도 남아 있는지, 2027년 첫 결정 앞에서 한번 세어 볼래요?',
       '{Y}년 무렵에 마음먹은 일이 쉽게 진행되지 않았을 거예요. 그때와 지금, 미루는 버릇이 같은지 한번 돌아보시겠어요?'
     ]
   };
@@ -91,7 +91,23 @@
     var arr = PAST3[menu];
     var h = hash([c.seed || 0, menu, y, 'recent3'].join('|'));
     var txt = arr[h % arr.length];
-    return txt.replace(/\{Y\}/g, String(y)).replace(/\{YREL\}/g, yearPhrase(y, ty));
+    /* v50 — 해가 지금 연도(2026)면 과거형 '2026년 무렵에'가 아니라 '올해'로 읽히게 */
+    return pastYearFill(txt, y, ty);
+  }
+  function pastYearFill(txt, y, ty) {
+    var s = String(txt || '');
+    if (y === ty) {
+      s = s.replace(/\{Y\}년 무렵에도/g, '올해도')
+        .replace(/\{Y\}년에도/g, '올해도')
+        .replace(/\{Y\}년에는/g, '올해는')
+        .replace(/\{Y\}년 무렵에/g, '올해')
+        .replace(/\{Y\}년 무렵은/g, '올해는')
+        .replace(/\{Y\}년부터/g, '올해부터')
+        .replace(/\{Y\}년/g, '올해');
+    } else {
+      s = s.replace(/\{Y\}/g, String(y));
+    }
+    return s.replace(/\{YREL\}/g, yearPhrase(y, ty));
   }
 
   /* ------------------------------------------------------------

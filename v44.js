@@ -221,7 +221,11 @@
     }
     var isWhen = qk === 'when' || /언제|몇\s?월|몇\s?년|시기|달쯤|때쯤/.test(qtxtRaw);
     var code;
-    if (qk === 'when') code = (gap >= 8 && bestM.score >= 54) ? 'go' : (gap <= 0 || bestM.score < 44) ? 'turn' : 'wait';
+    /* v50 — 궁합 판정은 화면의 궁합 점수(c.pct) 하나로, 임계값 60 (09장 제목·부적 추천과 동일):
+       60 이상 '된다'(조건부), 그 아래 '방향을 바꿔라'(09장 '반반이야 — 바꿔야 갈 수 있어'와 같은 결) */
+    if (menu === 'match' && c.hasPartner && typeof c.pct === 'number') {
+      code = c.pct >= 60 ? 'go' : 'turn';
+    } else if (qk === 'when') code = (gap >= 8 && bestM.score >= 54) ? 'go' : (gap <= 0 || bestM.score < 44) ? 'turn' : 'wait';
     else code = sc >= 3 ? 'go' : sc <= -2 ? 'turn' : 'wait';
     var b = B[menu];
     var line = b.qa[code], reason = b.dir[code], suffix = '';
@@ -284,7 +288,7 @@
       '<p><b>원본</b> ' + pins + ' · 일주 ' + c.sjWord + ' · ' + c.pro.gyeok.label + '</p>' +
       '<p><b>십성</b> 비겁 ' + sp.bi + ' · 식상 ' + sp.sik + ' · 재성 ' + sp.jae + ' · 관성 ' + sp.gwan + ' · 인성 ' + sp.inp + ' (나를 세우는 힘·표현하는 힘·돈 다루는 힘·규율의 힘·받아들이는 힘의 개수)</p>' +
       '<p><b>신강·신약</b> ' + pro.singang.level + ' ' + pro.singang.score + ' (내 힘 ' + pro.singang.ratio + '%) · 월지 ' + E.BRANCH[c.sj.pillars[1].b] + ' ' + monthSeason(c) + ' · 격국 ' + pro.gyeok.label + '</p>' +
-      '<p><b>용신</b> ' + pro.yongsin.yongKo + (pro.yongsin.joHuKo ? ' · 조후 ' + pro.yongsin.joHuKo : '') + ' — 부족한 쪽을 채우는 오행</p>' +
+      '<p><b>용신</b> ' + pro.yongsin.yongKo + (pro.yongsin.joHuKo ? ' · 조후 ' + pro.yongsin.joHuKo : '') + ' — 이 사주에 필요한 오행</p>' +
       '<p><b>오행</b> 나무 ' + c.oc.mok + ' · 불 ' + c.oc.hwa + ' · 흙 ' + c.oc.to + ' · 쇠 ' + c.oc.geum + ' · 물 ' + c.oc.su + ' (가장 많은 쪽 ' + EL[c.many] + ', 비어 있는 쪽 ' + EL[c.lack] + ')</p>' +
       '<p><b>신살</b> ' + sal + '</p><p><b>귀인</b> ' + guin + '</p>' +
       '<p><b>합충형파</b> ' + rel + '</p><p><b>12운성</b> ' + u + '</p>' +
@@ -377,7 +381,7 @@
     wealth: ['이런 순간, 자네도 그랬을 걸세', '상황이 바뀌면 이렇게 나오네', '세 장면으로 한 번 더 맞혀 보겠네', '이런 자리에서 자네 버릇이 드러나지', '장면 셋으로 확인해 보게'],
     love: ['이런 순간, 어땠어요?', '세 장면으로 한 번 더 찍어 볼게요', '상황이 바뀌면 이렇게 나와요', '이 자리에서 마음이 이렇게 움직여요', '이런 적 있으면 이 장면이 맞아요'],
     relation: ['이런 순간에 당신은 이래요', '세 장면으로 한 번 더 짚어 볼게요', '사람에 따라 이렇게 달라져요', '이런 자리에서 마음이 먼저 움직여요', '이 장면, 낯익지 않으세요?'],
-    match: ['이런 순간에 둘은 이래', '세 장면으로 한 번 더 찍어 볼게', '상황이 바뀌면 이렇게 나와', '이 자리에서 둘의 버릇이 드러나', '이런 적 있잖아'],
+    match: ['이런 순간에 둘은 이래', '세 장면으로 한 번 더 찍어 볼게', '상황이 바뀌면 이렇게 나와', '이 자리에서 둘의 버릇이 드러나', '이런 장면, 둘 다 겪어 봤잖아'],
     newyear: ['2027년에는 이런 순간이 이렇게 와요', '세 장면으로 한 번 더 짚어 볼게요', '상황에 따라 이렇게 달라져요', '이 자리에서 2027년의 방향이 드러나요', '이 장면, 2027년에도 낯익지 않으세요?']
   };
   var SUB03 = { wealth: '고른 상황 기준으로 세 장면일세', love: '지금 마음 자리 기준으로 세 장면이에요', relation: '고른 사람 기준으로 세 장면이에요', match: '둘 사이 자리 기준으로 세 장면이야', newyear: '2027년 관심사 기준으로 세 장면이에요' };
@@ -494,7 +498,7 @@
     }
     list.forEach(function (x) {
       var kind = (x.hit && x.hit.hap && x.hit.hap.length) ? 'hap' : (x.hit && x.hit.chung && x.hit.chung.length) ? 'chung' : (x.hit && x.hit.other && x.hit.other.length) ? 'other' : 'plain';
-      var band = x.score >= 64 ? 'hi' : x.score >= 54 ? 'mid' : 'lo';
+      var band = x.score >= 64 ? 'hi' : x.score > 48 ? 'mid' : 'lo';
       var bk = band + ':' + kind;
       var base;
       if (!baseUsed[bk]) { base = CAL[menu][band][kind].replace(/[.]$/, ''); baseUsed[bk] = 1; }
@@ -547,7 +551,7 @@
       if (x.score > bm.score || (x.score === bm.score && x.m < bm.m)) bm = x;
       if (x.score < wm.score || (x.score === wm.score && x.m < wm.m)) wm = x;
     });
-    return { bm: bm, wm: wm, hi: list.filter(function (x) { return x.score >= 64; }).length, lo: list.filter(function (x) { return x.score < 54; }).length, list: list };
+    return { bm: bm, wm: wm, hi: list.filter(function (x) { return x.score >= 64; }).length, lo: list.filter(function (x) { return x.score <= 48; }).length, list: list };
   }
   var CAL_LEAD44 = {
     wealth: function (bw) { return '표는 1월부터 달 순서대로 놓았네. 돈이 가장 잘 붙는 달은 ' + bw.bm.m + '월(' + bw.bm.score + '점), 가장 막히는 달은 ' + bw.wm.m + '월(' + bw.wm.score + '점)일세. 표에 있는 달 외에는 굳이 찾아보지 않아도 되네.'; },
@@ -564,12 +568,19 @@
     var bw = calBestWorst(c);
     var flow = { wealth: '돈 흐름', love: '마음 흐름', relation: '사람 흐름', match: '둘 사이 흐름' }[menu] || '흐름';
     var en = { wealth: '일세', love: '이에요', relation: '이에요', match: '이야' }[menu];
+    var noneTail = { wealth: '없네', love: '없어요', relation: '없어요', match: '없어' }[menu] || '없어요';
     var hiTxt = { wealth: '들어오는 달', love: '먼저 말해도 되는 달', relation: '자리에 나가 좋은 달', match: '먼저 말해도 되는 달' }[menu];
     var loTxt = { wealth: '막아야 할 달', love: '긴 문자를 아낄 달', relation: '말을 아낄 달', match: '다투지 말아야 할 달' }[menu];
     if (!bw) return '';
     var head = '오른쪽 숫자는 그 달의 ' + flow + '(100 기준)' + en + '. ';
-    if (bw.hi > 0) return head + '64점 이상인 달이 ' + bw.hi + '개라 그 달이 ' + hiTxt + ', 48점 이하인 달이 ' + bw.lo + '개라 그 달이 ' + loTxt + en + '.';
-    return head + '이 사주는 64점을 넘는 달이 없어서, 가장 높은 ' + bw.bm.m + '월(' + bw.bm.score + '점)이 제일 나은 달이고 48점 아래인 달이 ' + loTxt + en + '.';
+    /* v50 — 문구·카운트·표(is-hi >=64 · is-lo <=48)를 같은 기준으로 통일 */
+    var hiPart = bw.hi > 0
+      ? '64점 이상인 달이 ' + bw.hi + '개라 그 달이 ' + hiTxt + en + '.'
+      : '64점 이상인 달은 ' + noneTail + '. 가장 높은 ' + bw.bm.m + '월(' + bw.bm.score + '점)이 제일 나은 달' + en + '.';
+    var loPart = bw.lo > 0
+      ? '48점 이하인 달이 ' + bw.lo + '개라 그 달이 ' + loTxt + en + '.'
+      : '48점 이하인 달은 ' + noneTail + '.';
+    return head + hiPart + ' ' + loPart;
   }
   function calChapter(c, b, menu, no, title, sub, lead) {
     var rows = monthRows(c, menu, b);
@@ -817,9 +828,9 @@
     /* 06 네 칸 점검표 */
     if (withP && sub) {
       var bestP = sub.best, worstP = sub.worst;
-      var v6 = '두 사람 사이는 한 숫자로 재면 안 돼요. 네 칸으로 나눠 재면 가장 편한 칸은 ' + bestP.name + ' ' + bestP.score + '도이고, 가장 약한 칸은 ' + worstP.name + ' ' + worstP.score + '도예요.';
+      var v6 = '두 사람 사이는 한 숫자로 재면 안 돼요. 네 칸으로 나눠 재면 가장 편한 칸은 ' + bestP.name + ' ' + bestP.score + '도이고, 가장 약한 칸은 ' + worstP.name + ' ' + worstP.score + '도예요. 위의 ' + sub.overall + '/100은 네 칸을 그대로 평균한 값이 아니라, 네 칸을 바탕으로 두 사람 사주 사이의 합·충과 오행 보완을 함께 가중해 낸 값이에요.';
       var partsHtml = grid(sub.parts.map(function (p) { return [p.name, p.score + '도']; }));
-      var body6 = P(v6) + U.gaugeHtml(Math.max(20, Math.min(96, sub.overall)), sub.overall >= 65 ? '오래 갈 사이나요' : sub.overall >= 48 ? '맞출 수 있는 사이나요' : '한쪽이 많이 참아야 하는 사이나요', '중심·같이 있는 시간·서로 못 해 주는 일·바라는 것 네 칸을 합산', '/100') + partsHtml +
+      var body6 = P(v6) + U.gaugeHtml(Math.max(20, Math.min(96, sub.overall)), sub.overall >= 65 ? '오래 갈 사이나요' : sub.overall >= 48 ? '맞출 수 있는 사이나요' : '한쪽이 많이 참아야 하는 사이나요', '네 칸을 바탕으로 가중해 낸 값 (단순 평균 아님)', '/100') + partsHtml +
         scenes('네 칸이 말하는 것', sub.parts.map(function (p) {
           var tm = b.temp[p.key] || { hi: '', lo: '' };
           return { k: p.name, q: p.score + '도', a: p.name + '은 ' + p.desc + ' 칸이에요. ' + (p.score >= 60 ? tm.hi : tm.lo) };
@@ -1058,13 +1069,15 @@
     var s6 = withP ? parts.overall + '도 · ' + parts.worst.name + '이 가장 약하고 ' + parts.best.name + '이 가장 단단해' : parts.worst.name + '이 가장 약하고 ' + parts.best.name + '이 가장 단단해';
     var v6 = withP ? '둘 사이를 네 칸으로 나눠 재면 ' + parts.parts.map(function (p) { return p.name + ' ' + p.score + '도'; }).join(', ') + '야.' :
       '상대 생일을 안 넣었으니 점수는 이쪽 결만 볼게. 이쪽 결로 보면 ' + parts.worst.name + ' 칸이 ' + parts.worst.score + '도로 가장 낮아.';
+    /* v50 — 총점은 네 칸의 단순 평균이 아니라는 사실을 밝힌다 */
+    if (withP) v6 += ' 큰 숫자 ' + parts.overall + '도는 이 네 칸을 그대로 더해 나눈 평균이 아니라, 네 칸을 바탕으로 두 사주 사이의 합·충과 오행 보완을 함께 가중해 낸 궁합 점수야. 05장에 나온 궁합 점수와 같은 값이야.';
     var FOUR_MSG = {
       ilgan: { hi: '말투가 잘 통해. 짧게 말해도 알아들어.', mid: '결론 전에 “나 지금 예민해”를 먼저 꺼내는 연습을 해.', lo: '한 사람은 결론부터, 한 사람은 말투부터 걸려. 결론 전에 한 문장 먼저 꺼내.' },
       ilji: { hi: '같이 붙어 있어도 편해. 같은 공간에서 각자 일을 해도 괜찮아.', mid: '십 분씩 각자 시간을 두고 다시 만나면 부딪힘이 줄어.', lo: '같이 오래 있으면 부딪혀. 십 분씩 각자 시간을 두고 다시 만나.' },
       ohaeng: { hi: '서로 못 하는 걸 정확히 채워 줘. 이쪽이 못 하는 건 저쪽이 해.', mid: '서로 못 하는 건 각자 하나씩 맡아 두면 서운함이 줄어.', lo: '서로 못 하는 걸 당연하게 여기기 쉬워. 내가 못 하는 것부터 서로 적어 보게.' },
       yongsin: { hi: '바라는 게 잘 맞아. 굳이 말 안 해도 챙겨 줘.', mid: '“나는 이게 필요해”를 한 문장으로 말해 두면 편해져.', lo: '“나는 이게 필요해”를 한 문장으로 바꿔 말해. 말 안 하면 평생 몰라.' }
     };
-    var body6 = P(v6) + (withP ? U.gaugeHtml(Math.max(20, Math.min(96, parts.overall)), parts.overall >= 65 ? '오래 갈 결' : parts.overall >= 48 ? '맞출 수 있는 결' : '한쪽이 많이 참아야 하는 결', '중심·같이 있는 시간·서로 못 해 주는 일·바라는 것 네 칸을 합산', '/100') : '') +
+    var body6 = P(v6) + (withP ? U.gaugeHtml(Math.max(20, Math.min(96, parts.overall)), parts.overall >= 65 ? '오래 갈 결' : parts.overall >= 48 ? '맞출 수 있는 결' : '한쪽이 많이 참아야 하는 결', '네 칸을 바탕으로 가중해 낸 값 (단순 평균 아님)', '/100') : '') +
       grid(parts.parts.map(function (p) { return [p.name, p.score + '도']; })) +
       scenes('네 칸이 말하는 것', parts.parts.map(function (p) {
         var fm = FOUR_MSG[p.key] || FOUR_MSG.ilgan;
@@ -1108,8 +1121,10 @@
     out.push(v40Ch(8, tocTitle(b, 8), '돈·시간·가족·대화, 낮은 칸부터', body8));
 
     /* 09 결혼으로 갈 수 있나 */
-    var s9 = (withP ? parts.overall : 50) >= 60 ? '조건 하나만 바꾸면 갈 수 있어' : '반반이야 — 바꿔야 갈 수 있어';
-    var v9 = withP ? (c.pct >= 60 ? b.marryYes.replace('가장 약한 자리를', parts.worst.name + '을') : b.marryNo.replace('가장 약한 자리를', parts.worst.name + '을')) : b.marryNoP;
+    /* 09 결혼으로 갈 수 있나 — v50: 화면의 궁합 점수(c.pct) 하나, 임계값 60 (12장 판정·부적 추천과 동일) */
+    var matchPct = (withP && typeof c.pct === 'number') ? c.pct : 50;
+    var s9 = matchPct >= 60 ? '조건 하나만 바꾸면 갈 수 있어' : '반반이야 — 바꿔야 갈 수 있어';
+    var v9 = withP ? (matchPct >= 60 ? b.marryYes.replace('가장 약한 자리를', parts.worst.name + '을') : b.marryNo.replace('가장 약한 자리를', parts.worst.name + '을')) : b.marryNoP;
     var body9 = P(v9) + listBlock(pickN(b.marryCond, c.seed + 44, 2)) +
       P('제일 약한 칸은 ' + parts.worst.score + '도야. ' + parts.worst.name + '을 말로 채우지 못하면 혼인 얘기는 나중에 꺼내도 늦지 않아.') +
       shareBox('혼인은 감정의 크기가 아니라, 불편한 말을 꺼내는 용기로 정해져.') +
@@ -1130,13 +1145,13 @@
     mid: '버티면서 정리하는 쪽이 남아요.',
     low: '지키는 데 집중하는 쪽이 맞아요.'
   };
+  function starOfScore(score) {
+    return score >= 64 ? 5 : score >= 54 ? 4 : score > 48 ? 3 : score >= 40 ? 2 : 1;
+  }
+  /* v50 — 별점을 순위가 아니라 점수 밴드로: 같은 점수는 항상 같은 별 (64/54/48/40 컷) */
   function gradeRows(months) {
-    var sorted = months.slice().sort(function (a, b) { return b.score - a.score; });
-    var rank = {}; sorted.forEach(function (m, i) { rank[m.m] = i; });
     return months.map(function (m) {
-      var r = rank[m.m];
-      var star = r < 2 ? 5 : r < 5 ? 4 : r < 9 ? 3 : r < 11 ? 2 : 1;
-      return { m: m.m, score: m.score, sip: m.sipseong, star: star };
+      return { m: m.m, score: m.score, sip: m.sipseong, star: starOfScore(m.score) };
     });
   }
   function nStars(n) { var s = ''; for (var i = 0; i < 5; i++) s += i < n ? '★' : '☆'; return s; }
@@ -1164,7 +1179,7 @@
     }).join('') + '</div>';
     /* v44 — 표는 달(월) 순서라 ‘맨 윗줄이 제일 좋은 달’은 거짓이었다: 별 개수 기준으로 설명 */
     var v = no === 6 ? '상반기 표예요. 별이 많을수록 좋은 달이고, 별이 적을수록 조심할 달이에요. 별이 네 개 이상인 달에 미뤄 둔 결정을 꺼내고, 별이 적은 달에는 큰 지출을 미뤄 두세요.' : '하반기 표예요. 별이 많은 달부터 차례로 움직이고, 별이 적은 달은 새 약속을 잡지 마세요. 별이 넷 이상인 달에 이직·이사·시험을 걸어 보세요.';
-    var cap = no === 6 ? '별점은 열두 달을 점수 순으로 매긴 거예요. 별 다섯 개가 으뜸, 별 두 개 이하가 가장 조심할 달이고 오른쪽 숫자는 그 달의 흐름 점수예요.' : '오른쪽 숫자가 높을수록 그 달이 잘 풀린다는 뜻이에요. 별 하나가 가장 버티기 힘든 달이고, 별이 많을수록 먼저 움직여요.';
+    var cap = no === 6 ? '별점은 점수 구간으로 매긴 거예요. 64점 이상이 별 다섯 개, 54점 이상이 네 개, 49점 이상이 세 개, 40점 이상이 두 개, 그 아래가 별 하나예요. 별 두 개 이하(48점 이하)가 가장 조심할 달이고 오른쪽 숫자는 그 달의 흐름 점수예요.' : '오른쪽 숫자가 높을수록 그 달이 잘 풀린다는 뜻이에요. 별 하나가 가장 버티기 힘든 달이고, 별이 많을수록 먼저 움직여요. 같은 점수면 별도 같아요.';
     var sh = no === 6 ? '상반기에는 일이 풀린 달에 움직이고, 닫힌 달에는 정리하세요.' : '하반기에는 새 일을 꺼낼 달과 약속을 미룰 달을 갈라 두세요.';
     var body = P(v) + html + '<p class="tl-cap">' + cap + '</p>' + shareBox(sh) +
       evToggle(c, '2027년 월운을 일지에 대조해 별점과 흐름 점수를 냈어요.');

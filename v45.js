@@ -690,12 +690,13 @@
     var core = thesisFor(c, topic, ctx.q);
     var c1 = { wealth: core + '이 먼저일세.', love: core + '이 먼저예요.', relation: core + '이 먼저예요.', match: core + '이 먼저야.', newyear: core + '이 먼저예요.' }[menu];
     var yh = YONG_HINT[s.yong] || YONG_HINT.geum;
+    /* v50 — '모자라'는 비어 있는 기운(부족한 오행) 기준으로 통일. 도움이 되는 쪽은 용신 방향(yh) */
     var c2 = {
-      wealth: '지금은 ' + EL_KO[s.yong] + ' 기운이 모자라 ' + yh + ' 쪽이 약보다 낫네.',
-      love: '지금 사주는 ' + EL_KO[s.yong] + ' 기운이 모자라서 ' + yh + ' 쪽이 잘 맞아요.',
-      relation: '지금 사주는 ' + EL_KO[s.yong] + ' 기운이 모자라서 ' + yh + ' 쪽이 잘 맞아요.',
-      match: '지금 둘 사이는 ' + EL_KO[s.yong] + ' 기운이 모자라서 ' + yh + ' 쪽이 잘 맞아.',
-      newyear: '지금 사주는 ' + EL_KO[s.yong] + ' 기운이 모자라서 ' + yh + ' 쪽이 잘 맞아요.'
+      wealth: '지금 사주는 ' + EL_KO[s.lack] + ' 기운이 비어 있고, 약보다는 ' + yh + ' 쪽이 낫네.',
+      love: '지금 사주는 ' + EL_KO[s.lack] + ' 기운이 비어 있고, 약보다는 ' + yh + ' 쪽이 잘 맞아요.',
+      relation: '지금 사주는 ' + EL_KO[s.lack] + ' 기운이 비어 있고, 약보다는 ' + yh + ' 쪽이 잘 맞아요.',
+      match: '지금 둘 사이는 ' + EL_KO[s.lack] + ' 기운이 비어 있고, 약보다는 ' + yh + ' 쪽이 잘 맞아.',
+      newyear: '지금 사주는 ' + EL_KO[s.lack] + ' 기운이 비어 있고, 약보다는 ' + yh + ' 쪽이 잘 맞아요.'
     }[menu];
     var c3 = { wealth: '아래 세 가지를 이번 주에 해 보게.', love: '아래 세 가지를 이번 주에 해 보세요.', relation: '아래 세 가지를 이번 주에 해 보세요.', match: '아래 세 가지를 이번 주에 해 봐.', newyear: '아래 세 가지를 이번 주에 해 보세요.' }[menu];
     return { contents: [c1, c2, c3] };
@@ -746,7 +747,7 @@
       return y[top] || y.inp;
     }
     if (topic === 'giveup') return '미련보다 그 일에 쓰는 시간을 아직 세지 않은 것';
-    return '부족한 ' + EL_KO[s.yong] + ' 기운을 안 채우고 ' + EL_KO[s.gi] + ' 쪽으로만 미는 것';
+    return '지금 필요한 ' + EL_KO[s.yong] + ' 기운은 안 쓰고 ' + EL_KO[s.gi] + ' 쪽으로만 미는 것';
   }
   function whyAnswer(c, ctx) {
     var menu = ctx.menu, topic = ctx.topic;
@@ -1003,7 +1004,7 @@
       '<p><b>원본</b> ' + esc(pins) + ' · 일주 ' + esc(c.sjWord) + ' · ' + esc(pro.gyeok.label) + '</p>' +
       '<p><b>십성</b> 비겁 ' + sp.bi + ' · 식상 ' + sp.sik + ' · 재성 ' + sp.jae + ' · 관성 ' + sp.gwan + ' · 인성 ' + sp.inp + ' (나를 세우는 힘·표현하는 힘·돈 다루는 힘·규율의 힘·받아들이는 힘의 개수)</p>' +
       '<p><b>신강·신약</b> ' + esc(pro.singang.level) + ' ' + pro.singang.score + ' (내 힘 ' + pro.singang.ratio + '%) · 격국 ' + esc(pro.gyeok.label) + '</p>' +
-      '<p><b>용신</b> ' + esc(pro.yongsin.yongKo) + (pro.yongsin.joHuKo ? ' · 조후 ' + esc(pro.yongsin.joHuKo) : '') + ' — 부족한 쪽을 채우는 오행</p>' +
+      '<p><b>용신</b> ' + esc(pro.yongsin.yongKo) + (pro.yongsin.joHuKo ? ' · 조후 ' + esc(pro.yongsin.joHuKo) : '') + ' — 이 사주에 필요한 오행</p>' +
       '<p><b>오행</b> 나무 ' + c.oc.mok + ' · 불 ' + c.oc.hwa + ' · 흙 ' + c.oc.to + ' · 쇠 ' + c.oc.geum + ' · 물 ' + c.oc.su + ' (가장 많은 쪽 ' + EL_KO[c.many] + ', 비어 있는 쪽 ' + EL_KO[c.lack] + ')</p>' +
       '<p><b>신살</b> ' + esc(sal) + '</p><p><b>귀인</b> ' + esc(guin) + '</p>' +
       '<p><b>합충형파</b> ' + esc(rel) + '</p><p><b>12운성</b> ' + esc(u) + '</p>' +

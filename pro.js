@@ -762,8 +762,73 @@
     return r;
   }
 
-  /* 그 달의 '사람·연락' 온도. 성별에 따라 관성(여)·재성(남)을 인연으로 본다. */
-  function monthScore(sj, mpp, gender) {
+  /* v50 — 종목별 월 점수 보정.
+     같은 달의 합·충 점수(monthScore 기본값)는 하나지만, 재물·연애·인간관계·궁합·신년은
+     그 달의 십성이 다르게 작용한다. 고정 규칙(같은 입력 = 항상 같은 값), 보정 폭 ±10 안팎. */
+  function spGroupOf(ss) {
+    if (ss === '비견' || ss === '겁재') return 'bi';
+    if (ss === '식신' || ss === '상관') return 'sik';
+    if (ss === '편재' || ss === '정재') return 'jae';
+    if (ss === '편관' || ss === '정관') return 'gwan';
+    return 'inp';
+  }
+  /* 도화·홍염 월지 판정용 (engine.js sinsal과 같은 표) */
+  var SAMHAP_OF = { 2: 'H', 6: 'H', 10: 'H', 8: 'S', 0: 'S', 4: 'S', 5: 'M', 9: 'M', 1: 'M', 11: 'W', 3: 'W', 7: 'W' };
+  var DOHWA_OF = { H: 3, S: 9, M: 6, W: 0 };
+  var HONGYEOM = [6, 8, 2, 7, 4, 4, 10, 9, 0, 8];
+  function isDohwaMonth(sj, b) {
+    for (var pi = 0; pi <= 2; pi += 2) {
+      var base = sj.pillars[pi].b;
+      if (base === null || base === undefined) continue;
+      var t = DOHWA_OF[SAMHAP_OF[base]];
+      if (typeof t === 'number' && t === b) return true;
+    }
+    return false;
+  }
+  function menuAdj(sj, mpp, h, ss, isPerson, gender, menu, otherSj) {
+    if (!menu) return 0;
+    var g = spGroupOf(ss), adj = 0;
+    if (menu === 'wealth') {
+      /* 재물 — 재성·식상 가점, 비겁 감점 */
+      adj = g === 'jae' ? 4 : g === 'sik' ? 2 : g === 'bi' ? -3 : -1;
+    } else if (menu === 'love') {
+      /* 연애 — 관성(여)·재성(남) 가점, 도화·홍염 월지 가점, 식상 가점, 비겁·인성 감점 */
+      adj = (isPerson ? 4 : (g === 'gwan' || g === 'jae') ? -1 : 0)
+        + (g === 'sik' ? 2 : 0) + (g === 'bi' ? -2 : 0) + (g === 'inp' ? -2 : 0);
+      if (mpp && typeof mpp.b === 'number') {
+        if (isDohwaMonth(sj, mpp.b)) adj += 3;
+        if (HONGYEOM[sj.dayStem] === mpp.b) adj += 2;
+      }
+    } else if (menu === 'relation') {
+      /* 인간관계 — 비겁·인성 가점, 관성 감점 */
+      adj = g === 'bi' ? 4 : g === 'inp' ? 3 : g === 'sik' ? 1 : g === 'gwan' ? -3 : -1;
+    } else if (menu === 'match') {
+      /* 궁합 — 두 사람 보정: 인연 십성 가점 + 상대에게 필요한 오행이 드는 달 가점 */
+      adj = (isPerson ? 4 : 0) + (g === 'sik' ? 2 : 0) + (g === 'bi' ? -2 : 0) + (g === 'inp' ? -1 : 0);
+      if (otherSj && otherSj.dayStem !== null && otherSj.dayStem !== undefined) {
+        var oy = yongsin(otherSj).el;
+        if (E.elOfStem(mpp.s) === oy) adj += 2;
+      }
+    } else if (menu === 'newyear') {
+      /* 신년 — 세운(그 해 간지)의 십성과 월지의 합·충(충은 감점, 합·같은 자리는 가점) */
+      var yp = yearPillar(mpp.y || 2027);
+      var yh = hitChart(sj, yp.s, yp.b);
+      var yg = spGroupOf(yh.sipseong);
+      if (g === yg) adj += 3;
+      if (yg === 'jae') adj += (g === 'sik' || g === 'jae') ? 2 : (g === 'bi' ? -2 : 0);
+      else if (yg === 'gwan') adj += (g === 'inp' || g === 'gwan') ? 2 : (g === 'sik' ? -2 : 0);
+      else if (yg === 'inp') adj += (g === 'inp' || g === 'bi') ? 2 : (g === 'jae' ? -2 : 0);
+      else if (yg === 'sik') adj += (g === 'sik' || g === 'jae') ? 2 : (g === 'inp' ? -1 : 0);
+      else adj += (g === 'bi' || g === 'inp') ? 2 : (g === 'gwan' ? -2 : 0);
+      if (mpp.b === yp.b) adj += 2;
+      else if (YUKHAP.some(function (x) { return has(x, yp.b, mpp.b); })) adj += 2;
+      else if (CHUNG.some(function (x) { return has(x, yp.b, mpp.b); })) adj -= 3;
+    }
+    return Math.max(-10, Math.min(10, adj));
+  }
+
+  /* 그 달의 점수. 성별에 따라 관성(여)·재성(남)을 인연으로 보고, menu가 있으면 v50 종목 보정을 더한다. */
+  function monthScore(sj, mpp, gender, menu, otherSj) {
     var h = hitChart(sj, mpp.s, mpp.b);
     var sc = 50 + h.score;
     var ss = h.sipseong;
@@ -779,11 +844,13 @@
       // 도화·홍염이 걸린 달은 사람이 붙는다
       if ((SAL.sal || []).some(function (x) { return x.name === '도화살' || x.name === '홍염살'; })) sc += 1;
     }
-    return { score: Math.max(12, Math.min(96, sc)), hit: h, sipseong: ss, isPerson: isPerson };
+    var adj = menuAdj(sj, mpp, h, ss, isPerson, gender, menu || null, otherSj || null);
+    sc += adj;
+    return { score: Math.max(12, Math.min(96, sc)), hit: h, sipseong: ss, isPerson: isPerson, adj: adj };
   }
 
-  /* 지금부터 n개월 — 시기 창을 실제 간지로 뽑는다 */
-  function windows(sj, gender, partnerSj, n, from) {
+  /* 지금부터 n개월 — 시기 창을 실제 간지로 뽑는다. menu를 넘기면 종목별 보정 점수 */
+  function windows(sj, gender, partnerSj, n, from, menu) {
     /* 이번 달은 이미 지나가고 있으니 다음 달부터 본다 */
     var t = from || new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1);
     var list = [], i;
@@ -791,11 +858,11 @@
       var d = new Date(t.getFullYear(), t.getMonth() + i, 1);
       var y = d.getFullYear(), m = d.getMonth() + 1;
       var mp = monthPillar(y, m);
-      var r = monthScore(sj, mp, gender);
+      var r = monthScore(sj, mp, gender, menu || null, partnerSj || null);
       var rp = null;
       if (partnerSj) {
         var pm = monthPillar(y, m);
-        rp = monthScore(partnerSj, pm, gender === 'm' ? 'f' : 'm');
+        rp = monthScore(partnerSj, pm, gender === 'm' ? 'f' : 'm', menu || null, sj);
       }
       var sc = partnerSj ? Math.round(r.score * 0.6 + rp.score * 0.4) : r.score;
       list.push({
@@ -826,14 +893,14 @@
     };
   }
 
-  /* 세운 한 해 요약 */
-  function seun(sj, year, gender) {
+  /* 세운 한 해 요약. menu를 넘기면 종목별 보정 점수 */
+  function seun(sj, year, gender, menu) {
     var yp = yearPillar(year);
     var h = hitChart(sj, yp.s, yp.b);
     var ms = [];
     for (var m = 1; m <= 12; m++) {
       var mp = monthPillar(year, m);
-      var r = monthScore(sj, mp, gender);
+      var r = monthScore(sj, mp, gender, menu || null, null);
       ms.push({
         m: m, stem: mp.s, branch: mp.b, han: mp.han, y: year,
         score: r.score, sipseong: r.sipseong, hit: r.hit, person: r.isPerson
@@ -853,7 +920,7 @@
     structures: structures, sipseongGroups: sipseongGroups, ohaengWeighted: ohaengWeighted,
     innerRelations: innerRelations, compat: compat, hitChart: hitChart,
     yearPillar: yearPillar, monthPillar: monthPillar, monthScore: monthScore,
-    windows: windows, seun: seun,
+    windows: windows, seun: seun, menuAdj: menuAdj, spGroupOf: spGroupOf,
     EL_KO: EL_KO, EL_HAN: EL_HAN, ORDER: ORDER
   };
 })(window);
