@@ -6,6 +6,20 @@
 
 ---
 
+## v50.3 (2026-12-23) — PG 심사 전 「상담」 → 「풀이」 교체: LP 5종목 3곳 · 홈 fan 카드 aria-label 5곳 · fallback 3곳
+
+> **바로 보기(캐시 회피)**: `https://sajuseodang.kr/?v=503` (gh-pages `166e061`) · `app.js?v=71` · 조미연 님 측에는 공유하지 않았습니다.
+> PG 심사(나이스정보통신) 전 '상담업' 오인 문구 정리. LP(상품 안내) 5종목에 남아 있던 `상담` 3종(각 5곳)과 홈 fan 카드 `aria-label` 5곳·`FAN_BTN` fallback 3곳만 `풀이`로 교체. 그 외 코드·가격·콘텐츠·약관·사업자 정보·`모의 결제` 문구·UI는 변경 없음. `terms.html`의 `실제 사람과의 상담이 아닙니다` 등 부정·면책 문구는 그대로.
+
+- **LP 5종목 (`app.js`, 커밋 `ea75b5f`)**: ① 담당 선생 블록 `이 상담의 담당 선생` → `이 풀이의 담당 선생` ② 가격 비교 `사주카페·전화 상담` → `사주카페·전화 풀이`(`CONFIG.ANCHORS`) ③ `* 오프라인 상담 가격은 시중 통상 가격대 기준입니다.` → `* 오프라인 풀이 가격은 시중 통상 가격대 기준입니다.`(`anchorBars` 두 분기).
+- **홈·fallback (`app.js`, 커밋 `166e061` · v50.3.1)**: ① 홈 fan 카드 `aria-label` 5곳 `… 전담 상담 보기` → `… 전담 풀이 보기`(예: `재물운 — 산군 선생 · 재물 · 통장 전담 풀이 보기`) ② `FAN_BTN[key] || '상담 시작하기'` fallback 3곳 → `'풀이 시작하기'`(5종목 모두 라벨이 있어 화면 미노출).
+- **캐시 갱신**: `index.html` `app.js?v=69→70→71`. (`styles.css`·`content.js`·`v44`·`v49` 등 변경 없음.)
+- **검증(390×844 · iPhone UA · Playwright, `_work/check_v503.py`)**: 로컬 — LP 5종목 `innerText`·DOM HTML·`aria-label` 등 속성 모두 `상담` **0건**, 새 문구 3종 모두 노출, `풀이` 3회, 콘솔·페이지·HTTP 에러 0, 가로 넘침 0, `app.js?v=71` 로드. 홈·부적소 `innerText`·속성 `상담` 0·에러 0·넘침 0(홈 fan 카드 `aria-label` 5개 `풀이 보기` 확인).
+- **전수 검색 — 남은 `상담`(미변경)**: `terms.html` 면책 3곳(`실제 사람과의 상담이 아닙니다`·`실제 사람이 상담·자문하는 서비스가 아닙니다`·`의료·법률·투자·심리 상담을 제공하지 않습니다`) · 결과지 위기 안내 `109(자살예방 상담전화)` 5종목(`v45.js`) · `v44-data.js` 부업 문장 `응대·상담처럼` 1곳 · `app.js` 주석 5곳 · 미사용 `v40~v42-data.js` 1곳 · `supabase/functions/saju-ai-reading/index.ts` 프롬프트 1곳 · 레거시 `preview/`(구 v30 스냅샷, `https://sajuseodang.kr/preview/`로 공개 서빙 중).
+- **라이브 검증**: `https://sajuseodang.kr/?v=503` — `_work/check_v503.py live` **CHECK FAILS 0**, LP 5종목 `상담` 0·새 문구 3종 노출·에러 0·넘침 0, 로드 자산 `app.js?v=71`·`styles.css?v=54`, 로컬↔라이브 sha256 일치(`app.js`·`index.html`). 스크린샷 `deliverables/사주서당-v503-상담교체-2026-12-23/shots/{local,live}/`(LP 5종목 `*_01_expert.png`·`*_02_price.png`·`*_full.png`).
+
+---
+
 ## v50.2 (2026-12-23) — 5종목 교차 오염 수정: 표지 펀치·태그·`반복되는 장면 셋` 종목별 분리 · 론칭 전 전수 검수
 
 > **바로 보기(캐시 회피)**: `https://sajuseodang.kr/?v=502` (gh-pages `59c2820`) · `app.js?v=69` · `v44-data.js?v=46` · `v44.js?v=47` · `v49.js?v=49.3` · 조미연 님 측에는 공유하지 않았습니다.
