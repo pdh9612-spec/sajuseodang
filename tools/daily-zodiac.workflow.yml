@@ -1,0 +1,73 @@
+# 사주서당 — 오늘의 띠별 한 줄 매일 자동 갱신 (GitHub Actions)
+#
+# 켜는 법: 이 파일을 `.github/workflows/daily-zodiac.yml` 경로로 옮겨 커밋하면 끝.
+#   (GitHub 웹 → Add file → Create new file → 파일 이름에 .github/workflows/daily-zodiac.yml
+#    → 이 내용을 붙여 넣고 Commit. 또는 `workflows` 권한이 있는 GitHub 연결로 push)
+# 이 작업 환경의 GitHub App 토큰에는 `workflows` 권한이 없어
+# .github/workflows/에 직접 푸시하지 못해 tools/에 두었다(v51).
+#
+# 내용: 매일 00:10 KST(UTC 15:10)에 `node tools/build-daily-zodiac.mjs`로
+#   data/daily-zodiac.json을 새 날짜로 다시 써서 main·gh-pages에 커밋한다.
+#   키·비용 없음(문장은 zodiac-daily.js 명리 일진 엔진).
+# -
+name: daily-zodiac
+
+# 사주서당 「오늘의 띠별 한 줄」 — 매일 00:10 KST(UTC 15:10)에 data/daily-zodiac.json 재생성
+# 문장 규칙은 zodiac-daily.js(명리 일진 엔진). 외부 API 키·비용 없음.
+on:
+  schedule:
+    - cron: '10 15 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-zodiac
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build data/daily-zodiac.json
+        run: node tools/build-daily-zodiac.mjs
+
+      - name: Commit to main and sync gh-pages
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          set -e
+          DAY=$(TZ=Asia/Seoul date +%F)
+          git add data/daily-zodiac.json
+          if git diff --cached --quiet; then
+            echo "no change"
+            exit 0
+          fi
+          git commit -m "chore(daily-zodiac): ${DAY}"
+          git push origin HEAD:main
+
+          git fetch origin gh-pages
+          git checkout -B gh-pages origin/gh-pages
+          git checkout main -- data/daily-zodiac.json
+          git add data/daily-zodiac.json
+          if git diff --cached --quiet; then
+            echo "gh-pages already current"
+          else
+            git commit -m "chore(daily-zodiac): sync from main (${DAY})"
+            git push origin gh-pages
+          fi

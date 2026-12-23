@@ -938,13 +938,18 @@
     var host = $('#view-home');
     var html = '';
 
-    html += '<button type="button" class="ribbon" data-tab-go="daily">' +
-      '<span class="ribbon-dot"></span><b>오늘의 한 줄</b><i>날짜로 뽑는 한 문장</i></button>';
+    /* v51 — 띠바: 누르면 「오늘의 띠별 한 줄」로 간다는 것이 바로 보이게(오른쪽 「보러가기 ›」 밑줄) */
+    html += '<button type="button" class="ribbon" data-tab-go="daily" aria-label="오늘의 띠별 한 줄 보러가기">' +
+      '<span class="ribbon-mark" aria-hidden="true">今</span>' +
+      '<b>오늘의 한 줄</b><i>열두 띠 · 출생연도별</i>' +
+      '<span class="ribbon-go">보러가기<u aria-hidden="true">›</u></span></button>';
 
+    /* v51 — 우측 부적소·내 사주: 상자 테두리·평면 배경을 걷어내고 서당 씰·명조 글자만 남긴다 */
     html += '<header class="topbar"><div class="brand"><span class="seal">四柱<br>書堂</span><span class="brand-txt">사주서당</span></div>' +
       '<div class="topbar-acts">' +
-      '<button type="button" class="ghost-pill bj-pill" data-bujeok-go aria-label="부적소 — 부적 20종 도감"><span class="bj-pill-seal">符</span>부적소</button>' +
-      '<button type="button" class="ghost-pill" data-tab-go="mine"><span class="dot"></span>내 사주</button>' +
+      '<button type="button" class="ink-link bj-link" data-bujeok-go aria-label="부적소 — 부적 20종 도감"><span class="ink-seal" aria-hidden="true">符</span>부적소</button>' +
+      '<span class="ink-sep" aria-hidden="true"></span>' +
+      '<button type="button" class="ink-link" data-tab-go="mine"><span class="ink-seal is-line" aria-hidden="true">命</span>내 사주</button>' +
       '</div></header>';
 
     html += fanHtml();
@@ -4292,33 +4297,138 @@
   }
 
   /* ---------------------------------------------------------
-     13. 오늘의 한 줄
+     13. 오늘의 띠별 한 줄 (v51)
+     · 날짜·오늘의 일진(천간·지지) → 열두 띠 그리드 → 고른 띠의 출생연도별 한 줄.
+     · 문장은 zodiac-daily.js(명리 일진 엔진)가 날짜·띠·출생연도로 계산한다.
+     · data/daily-zodiac.json(GitHub Actions가 날마다 새로 커밋)을 먼저 읽고,
+       날짜가 다르거나 못 읽으면 그 자리에서 같은 엔진으로 계산한다.
      --------------------------------------------------------- */
   function dailyIndex() {
     var t = today();
     return Math.abs(hash('daily|' + t.y + '-' + t.m + '-' + t.d)) % 12;
   }
+  var ZD_JSON = 'data/daily-zodiac.json';
+  var ZD_FINE = '띠별 한 줄은 태어난 해의 띠와 연간, 오늘의 일진으로 지은 짧은 참고입니다. 사주 원국으로 본 풀이는 따로 있습니다. 날짜가 바뀌면 문장도 새로 바뀝니다.';
+  var ZD_SEL = -1;       /* 고른 띠 index(0=쥐). -1이면 이 기기의 출생연도 → 없으면 쥐띠 */
+  var ZD_PAYLOAD = null; /* 지금 화면에 그린 하루치 묶음 */
+  var ZD_MINE_YEAR = 0;  /* 이 기기에 남은 주문의 출생연도(있으면 그 해를 표시) */
+
+  function zdSavedYear() {
+    try {
+      var ords = ordersRead();
+      for (var i = 0; i < ords.length; i++) {
+        var y = ords[i] && ords[i].input && ords[i].input.y;
+        if (y >= HYZodiacDaily.YEAR_FROM && y <= HYZodiacDaily.YEAR_TO) return y;
+      }
+    } catch (e) { }
+    return 0;
+  }
+  function zdBuildLocal(d) {
+    if (typeof HYZodiacDaily === 'undefined') return null;
+    return HYZodiacDaily.build({ y: d.y, m: d.m, d: d.d });
+  }
+  function zdGridHtml(P) {
+    return '<div class="z-grid" id="z-grid" role="tablist" aria-label="열두 띠">' +
+      P.zodiac.map(function (z, i) {
+        var on = i === ZD_SEL;
+        return '<button type="button" role="tab" class="z-tab' + (on ? ' is-on' : '') + '" data-zodiac="' + i + '"' +
+          ' aria-selected="' + (on ? 'true' : 'false') + '" tabindex="' + (on ? '0' : '-1') + '">' +
+          '<i aria-hidden="true">' + esc(z.han) + '</i><b>' + esc(z.ko) + '</b></button>';
+      }).join('') + '</div>';
+  }
+  function zdPanelHtml(P) {
+    var z = P.zodiac[ZD_SEL] || P.zodiac[0];
+    var rows = z.years.map(function (e) {
+      var mine = ZD_MINE_YEAR && e.year === ZD_MINE_YEAR;
+      return '<li class="z-year' + (mine ? ' is-mine' : '') + '">' +
+        '<div class="z-year-top"><b>' + e.year + '년생</b>' +
+        '<span class="z-year-tag">' + esc(e.ganji) + ' · ' + esc(e.sip) + ' · ' + esc(e.relKo) + '</span>' +
+        (mine ? '<em class="z-mine">내 출생연도</em>' : '') + '</div>' +
+        '<p class="z-line">' + esc(e.line) + '</p></li>';
+    }).join('');
+    return '<div class="z-head"><h3>' + esc(z.ko) + '띠<span>' + esc(z.han) + '</span></h3>' +
+      '<p>출생연도별 오늘의 한 줄</p></div>' +
+      '<ul class="z-years">' + rows + '</ul>';
+  }
+  function zdSelect(i) {
+    ZD_SEL = ((i % 12) + 12) % 12;
+    var host = $('#zd-panel');
+    if (host && ZD_PAYLOAD) host.innerHTML = zdPanelHtml(ZD_PAYLOAD);
+    $$('#z-grid [data-zodiac]').forEach(function (b) {
+      var on = (+b.getAttribute('data-zodiac')) === ZD_SEL;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.setAttribute('tabindex', on ? '0' : '-1');
+    });
+  }
+  function zdBindGrid() {
+    var g = $('#z-grid');
+    if (!g) return;
+    g.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('[data-zodiac]') : null;
+      if (b) zdSelect(+b.getAttribute('data-zodiac'));
+    });
+    g.addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      zdSelect(ZD_SEL + d);
+      var cur = $('#z-grid [data-zodiac="' + ZD_SEL + '"]');
+      if (cur) cur.focus();
+    });
+  }
+  /* GitHub Actions가 날마다 새로 커밋하는 data/daily-zodiac.json을 먼저 읽는다.
+     오늘 날짜가 맞고 형식이 맞을 때만 받아들이고, 아니면 그 자리에서 엔진으로 계산한다. */
+  function zdFetchToday(d, key) {
+    if (typeof fetch !== 'function' || typeof HYZodiacDaily === 'undefined') return;
+    fetch(ZD_JSON + '?d=' + key.replace(/-/g, ''), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (!j || !HYZodiacDaily.valid(j, key)) return;
+        if (!(STATE.view === 'daily' && ZD_PAYLOAD && ZD_PAYLOAD.date === key)) return;
+        ZD_PAYLOAD = j;
+        var host = $('#zd-panel');
+        if (host) host.innerHTML = zdPanelHtml(j);
+      })
+      .catch(function () { });
+  }
   function renderDaily() {
     var D = C.DAILY;
     var d = today();
-    var idx = dailyIndex();
-    var line = D.lines[idx % D.lines.length];
+    var key = d.y + '-' + pad2(d.m) + '-' + pad2(d.d);
+    var line = D.lines[dailyIndex() % D.lines.length];
+    var P = zdBuildLocal(d);
+    ZD_PAYLOAD = P;
+    ZD_MINE_YEAR = (typeof HYZodiacDaily !== 'undefined') ? zdSavedYear() : 0;
+    if (ZD_SEL < 0) ZD_SEL = ZD_MINE_YEAR ? HYZodiacDaily.zodiacOfYear(ZD_MINE_YEAR) : 0;
     var html = '';
     html += '<header class="subbar"><button type="button" class="icon-btn" data-back="home" aria-label="뒤로">←</button>' +
-      '<span class="subbar-title">오늘의 한 줄</span></header>';
-    html += '<div class="daily">' +
-      '<p class="daily-date">' + d.y + '년 ' + d.m + '월 ' + d.d + '일 ' + dowKo(d.dow) + '요일</p>' +
-      '<div class="char-line"><span class="cl-mark">紅</span>' +
-      '<div class="cl-body"><b>사주서당</b><p>' + esc(D.greet) + '</p></div></div>' +
+      '<span class="subbar-title">오늘의 띠별 한 줄</span></header>';
+    html += '<div class="daily z-daily">';
+    html += '<p class="daily-date">' + d.y + '년 ' + d.m + '월 ' + d.d + '일 ' + dowKo(d.dow) + '요일</p>';
+    if (P) {
+      var ij = P.iljin;
+      html += '<div class="z-iljin">' +
+        '<span class="z-iljin-k">오늘의 일진</span>' +
+        '<b class="z-iljin-han">' + esc(ij.han) + '</b>' +
+        '<span class="z-iljin-ko">' + esc(ij.ko) + '일 · ' + esc(ij.dayNote) + '</span></div>';
+      html += '<section class="z-block" aria-label="띠 고르기">' +
+        '<div class="z-head"><h3>띠를 고르십시오</h3><p>열두 띠</p></div>' + zdGridHtml(P) + '</section>';
+      html += '<section class="z-block z-panel-block" id="zd-panel" role="tabpanel" aria-live="polite">' + zdPanelHtml(P) + '</section>';
+    }
+    html += '<section class="z-quote">' +
+      '<div class="z-head"><h3>오늘의 서당 한 줄</h3><p>날짜로 뽑는 문장</p></div>' +
       '<blockquote class="daily-quote">' + esc(line) + '</blockquote>' +
       '<p class="daily-sub">' + esc(D.sub) + '</p>' +
       '<div class="card-wrap"><img id="daily-preview" alt="오늘의 한 줄 카드 미리보기"></div>' +
       '<canvas id="daily-canvas" width="1080" height="1920" style="display:none"></canvas>' +
       '<button type="button" class="cta cta-sub" data-daily-card>오늘의 한 줄 카드 저장</button>' +
-      '<button type="button" class="cta cta-main" data-start="wealth">내 사주로 다음 궁금증 열기</button>' +
-      '<p class="fine">' + esc(D.fine) + '</p>' +
-      '</div>';
+      '</section>';
+    html += '<button type="button" class="cta cta-main" data-start="wealth">내 사주로 다음 궁금증 열기</button>';
+    html += '<p class="fine">' + esc(ZD_FINE) + '</p>';
+    html += '</div>';
     $('#view-daily').innerHTML = html;
+    if (P) { zdBindGrid(); zdFetchToday(d, key); }
     setTimeout(function () { drawDailyCard(); }, 120);
   }
   function drawDailyCard() {

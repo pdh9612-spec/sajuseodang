@@ -3157,3 +3157,109 @@ body{background:#0B0907}
   .seal-fullonly-tip.is-on{animation:none}
   .seal-bar .sb-all.is-pulse{animation:none}
 }
+
+/* ============================================================
+   v51 (2026-12-23) — 홈 상단 띠바·우측 버튼 고풍 리디자인 · 오늘의 띠별 한 줄
+   · 상단 띠바: 오른쪽 「보러가기 ›」 밑줄 + 금박 톤으로 누르면 이동하는 줄임이 보이게.
+     붉은 점 애니메이션 대신 작은 朱印 「今」.
+   · 우측 부적소·내 사주: 상자 테두리·평면 배경·노란 점을 걷어내고
+     서당 씰(符 채운 인장 · 命 가는 선 인장) + 명조 글자 + 가는 세로 구분선만 남긴다.
+   · 오늘의 띠별 한 줄: 일진 머리 · 4열 12띠 탭 · 출생연도별 한 줄은
+     카드 상자 대신 먹빛 바탕에 가는 금니 왼줄과 점선으로 나눈다.
+   ============================================================ */
+
+/* 1) 홈 상단 띠바 */
+.ribbon{
+  display:flex;align-items:center;gap:8px;width:100%;min-height:46px;
+  padding:calc(10px + env(safe-area-inset-top,0px)) 20px 10px;
+  background:linear-gradient(90deg,rgba(169,53,43,.14) 0%,rgba(12,10,14,0) 58%);
+  border-bottom:1px solid rgba(216,178,106,.18);
+}
+.ribbon-mark{
+  display:grid;place-items:center;width:19px;height:19px;border-radius:2px;flex:0 0 auto;
+  background:linear-gradient(160deg,#B63A2C,#8C2A21);color:#FBEEDC;
+  font-family:var(--serif);font-size:10.5px;font-weight:700;line-height:1;
+  box-shadow:inset 0 0 0 1px rgba(251,238,220,.26);
+}
+.ribbon b{font-family:var(--serif);font-weight:700;font-size:13.5px;letter-spacing:.02em;color:#F0DCB4;white-space:nowrap}
+.ribbon i{font-style:normal;font-size:11.5px;color:#8E8478;letter-spacing:-.01em;margin-left:2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ribbon .ribbon-go{
+  margin-left:auto;display:inline-flex;align-items:center;gap:3px;flex:0 0 auto;
+  font-family:var(--serif);font-size:12.5px;letter-spacing:.03em;color:#F3DCA4;
+  padding:0 0 2px;border-bottom:1px solid rgba(216,178,106,.55);white-space:nowrap;
+}
+.ribbon .ribbon-go u{display:inline-block;text-decoration:none;font-size:14px;line-height:1;color:var(--gold);transform:translateY(-1px)}
+.ribbon:active{background:linear-gradient(90deg,rgba(169,53,43,.22) 0%,rgba(12,10,14,0) 58%)}
+@media (max-height:760px){
+  .ribbon{min-height:42px;padding-top:calc(7px + env(safe-area-inset-top,0px));padding-bottom:7px}
+}
+@media (max-width:369px){
+  .ribbon i{display:none}
+}
+
+/* 2) 우측 부적소 · 내 사주 — 테두리 상자 대신 서당 씰 + 명조 */
+.topbar-acts{display:flex;align-items:center;gap:0}
+.ink-link{
+  display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 5px;
+  background:none;border:0;font-family:var(--serif);font-size:13px;font-weight:700;
+  letter-spacing:.06em;color:#E7D4AB;
+}
+.ink-link .ink-seal{
+  display:grid;place-items:center;width:17px;height:17px;border-radius:2px;flex:0 0 auto;
+  font-family:var(--serif);font-size:9.5px;font-weight:700;line-height:1;
+  background:linear-gradient(160deg,#B63A2C,#8C2A21);color:#FBEEDC;
+  box-shadow:inset 0 0 0 1px rgba(251,238,220,.26);
+}
+.ink-link .ink-seal.is-line{background:none;color:#D8B26A;box-shadow:inset 0 0 0 1px rgba(216,178,106,.5)}
+.ink-sep{width:1px;height:13px;margin:0 5px;background:rgba(216,178,106,.26)}
+.ink-link:active{color:#FFF2D2}
+.ink-link:active .ink-seal{filter:brightness(1.1)}
+
+/* 3) 오늘의 띠별 한 줄 */
+.z-daily{padding:16px 20px 10px}
+.z-iljin{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;
+  margin:0 0 18px;padding:0 0 12px;border-bottom:1px solid rgba(216,178,106,.18)}
+.z-iljin-k{font-size:11px;letter-spacing:.14em;color:#8A817F}
+.z-iljin-han{font-family:var(--serif);font-size:22px;font-weight:700;letter-spacing:.06em;color:#F3DCA4;line-height:1.1}
+.z-iljin-ko{font-size:12px;color:#A99C88;letter-spacing:.01em}
+.z-block{margin:0 0 22px}
+.z-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 10px}
+.z-head h3{margin:0;font-family:var(--serif);font-size:16px;font-weight:700;letter-spacing:.02em;color:#F0E3C6}
+.z-head h3 span{font-size:12px;color:#B8924A;margin-left:4px;letter-spacing:.04em}
+.z-head p{margin:0;font-size:11px;letter-spacing:.1em;color:#7E7466;white-space:nowrap}
+.z-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.z-tab{
+  display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:7px 4px;
+  border:0;border-bottom:1px solid rgba(216,178,106,.16);border-radius:0;background:none;
+  font-family:var(--serif);font-size:13px;letter-spacing:.02em;color:#A99C88;text-align:center;
+  transition:color .15s ease,border-color .15s ease;
+}
+.z-tab i{font-style:normal;font-size:10.5px;color:#7A6F60;font-family:var(--serif);line-height:1}
+.z-tab b{font-weight:700}
+.z-tab.is-on{
+  color:#F6E3B4;border-bottom-color:#D8B26A;
+  background:linear-gradient(180deg,rgba(216,178,106,0),rgba(216,178,106,.12));
+}
+.z-tab.is-on i{color:#C8453A}
+.z-tab:active{color:#FFF1CF}
+.z-years{list-style:none;margin:0;padding:0}
+.z-year{padding:12px 2px 13px 13px;border-left:1px solid rgba(216,178,106,.32);
+  border-bottom:1px dotted rgba(216,178,106,.16)}
+.z-year:first-child{border-top:1px dotted rgba(216,178,106,.16)}
+.z-year.is-mine{border-left:2px solid #C8453A;padding-left:12px}
+.z-year-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 5px}
+.z-year-top b{font-family:var(--serif);font-size:15px;font-weight:700;letter-spacing:.01em;color:#F1E4C8}
+.z-year-tag{font-size:11px;letter-spacing:.02em;color:#9A8D79}
+.z-mine{margin-left:auto;font-style:normal;font-size:10.5px;letter-spacing:.04em;color:#D98E7E}
+.z-line{margin:0;font-family:var(--serif);font-size:15px;line-height:1.72;letter-spacing:-.01em;
+  color:#E9DCC2;word-break:keep-all;overflow-wrap:anywhere}
+.z-quote{margin:6px 0 16px}
+.z-quote .daily-quote{margin:0}
+.z-quote .daily-sub{margin:10px 0 14px}
+.z-quote .cta-sub{margin-top:0}
+.z-daily .fine{margin-top:12px}
+@media (max-width:360px){
+  .z-tab{font-size:12.5px;gap:3px}
+  .z-line{font-size:14.5px}
+}
