@@ -6,6 +6,40 @@
 
 ---
 
+## v51 (2026-12-23) — /preview 삭제 · 홈 상단 띠바·우측 버튼 고풍 리디자인 · 「오늘의 띠별 한 줄」(12띠 × 출생연도별 · 명리 일진 엔진 · data/daily-zodiac.json)
+
+> **바로 보기(캐시 회피)**: `https://sajuseodang.kr/?v=51` (gh-pages `760406b` · `main` 동기화) · `styles.css?v=55` · `zodiac-daily.js?v=51` · `app.js?v=72` · 조미연 님 측에는 공유하지 않았습니다.
+> 사용자 원문(2026-12-23 16:32, 캡처 `attachments/2026-12-23/IMG_4658-ebd98d43863144d8b4c1419bc0baf4ab.jpg`) 4가지: ① `/preview` 내려줘 ② 상단 `오늘의 한 줄`이 누르면 이동하는지 모를 것 같다 — 문구·디자인 변경 ③ 「오늘의 한 줄」 디밸롭: 매일 각 띠별 출생연도별 한 줄씩, API 연동으로 매일 업데이트 ④ 우측 `부적소`·`내 사주`가 스트로크·배경 fill이 AI 디자인 같다 — 고풍스럽게. 가격·약관·사업자 정보·결제 구조·결과지 5종목·`terms.html` 면책 문구·기존 Supabase(`supabase/functions/saju-ai-reading`, 미배포·`ai.js` `CONFIG.url` 빈값)는 변경 없음.
+
+### 1. `/preview/` 공개 스냅샷 삭제
+- `git rm -r preview/` (구 v30 스냅샷 7.6MB, 옛 `상담` 문구 포함). `gh-pages`·`main` 모두에서 삭제. 라이브 `https://sajuseodang.kr/preview/` **404** (로컬 404 · 라이브 404 확인). 코드·문서에서 `preview/` 참조 0건.
+
+### 2. 홈 상단 「오늘의 한 줄」 띠바 — 누르면 이동하는 줄임이 바로 보이게 (`app.js` `renderHome`, `styles.css` v51)
+- 전: `● 오늘의 한 줄  날짜로 뽑는 한 문장` (붉은 점 펄스, 링크 표시 없음).
+- 후: `[今] 오늘의 한 줄  열두 띠 · 출생연도별 ……… 보러가기 ›` — 오른쪽 **`보러가기 ›`에 금박 밑줄**(`border-bottom`), 작은 朱印 「今」(`.ribbon-mark`), 붉은 점 펄스(`.ribbon-dot`) 제거. 띠바 전체가 `data-tab-go="daily"` 버튼, 터치 높이 46px(짧은 화면 42px · 44px 이상), `aria-label="오늘의 띠별 한 줄 보러가기"`. 390px 한 줄, 369px 이하에서는 설명 문구만 숨김.
+
+### 3. 우측 `부적소` · `내 사주` 고풍 리디자인 (`app.js` `renderHome`, `styles.css` v51)
+- 전: 둥근 사각형 테두리(`.ghost-pill` 1px) + 평면 배경 + 노란 점(`.dot`).
+- 후: 테두리 상자·배경 fill·노란 점 제거. 명조 글자 + 서당 인장 — `부적소`=`符` 채운 주홍 인장(`.ink-seal`), `내 사주`=`命` 가는 금선 인장(`.ink-seal.is-line`), 사이에 1px 금니 세로 구분선(`.ink-sep`). 투명 배경·`border:0`·터치 높이 44px.
+
+### 4. 「오늘의 띠별 한 줄」 — 12띠 × 출생연도별 한 줄, 명리 일진 엔진 + 매일 자동 갱신 구조
+- **화면 (`app.js` `renderDaily`)**: 날짜(`2026년 12월 23일 수요일`) → **오늘의 일진**(`辛未 · 신미일 · 쇠 기운이 서는 날`) → **12띠 그리드**(4열×3행, `子 쥐 … 亥 돼지`, `role=tablist`, 탭 높이 ≥44px, 좌우 방향키 이동) → 고른 띠의 **출생연도별 카드**(`1960년생 · 庚子 · 겁재 · 해` + 한 줄). 기존 「오늘의 서당 한 줄」(날짜로 뽑는 한 문장 12종 · 카드 저장 `오늘의 한 줄 카드 저장`)은 아래에 유지. 이 기기에 저장된 주문(`sajuseodang.orders.v1`)의 출생연도가 범위 안이면 그 띠를 먼저 열고 그 해에 `내 출생연도` 표시.
+- **문장 규칙 — `zodiac-daily.js` (v51, 새 파일 · UMD 브라우저/Node 공용)**:
+  - 날짜 → JDN → 일진(일간·일지). `engine.js`의 `dayPillar`와 같은 식(`idx=((n+49)%60+60)%60`)을 따로 둠 — 2026-12-23·24, 2026-01-01, 2000-01-01, 1984-02-02에서 `HYEngine.makeSaju`의 일주와 **100% 일치** 확인.
+  - 띠 = 연지(`(연도-4) mod 12`), 연도별 연간 = `(연도-4) mod 10` → 오늘 일간에 대한 **십성**(비견·겁재·식신·상관·편재·정재·편관·정관·편인·정인) 10종 × 앞문장 4개.
+  - 오늘 일지 × 띠 지지 관계(같은 지지·육합·삼합·충·형·파·해·무관) × 뒷문장 2개(무관 4개). 날짜·연도 해시로 고르고, 같은 날 50문장이 겹치지 않게 조정. 같은 날·같은 연도면 항상 같은 문장, 날짜가 바뀌면 바뀜. 60일치(3,000문장) 점검: 날짜 내 중복 0, 십성 10종 각 300 균형, 금지어 `상담·확정·보장·치료` 0, 초성·밈·영문 0.
+  - 출생연도 범위 **1958~2007년생**(2026년 만 19세 이상), 띠마다 4~5개(쥐 1960·1972·1984·1996 … 개 1958·1970·1982·1994·2006, 돼지 1959·1971·1983·1995·2007). 하루 50문장.
+- **매일 자동 업데이트 — 솔직한 상태**:
+  - 저장소에 GitHub Actions·키·AI API 설정은 없었고(`.github/` 없음, `ai.js` `CONFIG.url` 빈 문자열 = AI 호출 안 함), 외부 운세 API는 모두 키/유료 가입이 필요해 **새 키·결제 없이** 진행. → **가짜 「API 연동」 없음.** 대신 명리 일진 엔진이 날짜로 매일 문장을 계산한다.
+  - `data/daily-zodiac.json`(2026-12-23 辛未, 50문장)을 새 엔드포인트로 분리. 화면은 `fetch('data/daily-zodiac.json?d=YYYYMMDD', {cache:'no-store'})` → **오늘 날짜고 형식이 맞으면** 그 JSON을 쓰고, 아니면 그 자리에서 같은 엔진으로 계산(지금 이 순간도 자정이 지나면 문장이 자동으로 바뀜). 나중에 LLM/외부 API 생성물을 같은 JSON 형식으로 채우면 화면은 그대로 쓸 수 있음.
+  - **매일 JSON을 새로 커밋하는 스케줄러**: GitHub Actions 워크플로를 `tools/daily-zodiac.workflow.yml`에 준비(매일 00:10 KST = `cron: '10 15 * * *'`, `node tools/build-daily-zodiac.mjs` → `data/daily-zodiac.json` 재생성 → `main`·`gh-pages` 커밋; 키·비용 없음). **다만 이 작업 환경의 GitHub App 토큰에 `workflows` 권한이 없어 `.github/workflows/daily-zodiac.yml` 푸시가 거부됨**(`refusing to allow a GitHub App to create or update workflow … without workflows permission`) → `.github/workflows/` 대신 `tools/`에 두었다. **켜는 법**: GitHub 웹에서 이 파일을 `.github/workflows/daily-zodiac.yml`로 옮겨 커밋(또는 `workflows` 권한이 있는 GitHub 연결로 push)하면 그다음 날 00:10 KST부터 매일 자동 커밋. 그 전에도 화면 문장은 엔진이 날짜로 매일 새로 계산하므로 사용자 화면은 매일 바뀐다(JSON은 엔드포인트·백업용).
+  - `tools/build-daily-zodiac.mjs`(Node 20)는 로컬에 node가 없어 실행 대신 같은 `zodiac-daily.js`를 헤드리스 크로미움에서 실행(`_work/jsrun.py`)해 `data/daily-zodiac.json` 생성(동일 엔진·동일 포맷). Node 스크립트 자체 실행은 워크플로 활성화 후 첫 실행에서 확인 필요.
+- **캐시 갱신**: `index.html` `styles.css?v=54→55` · `zodiac-daily.js?v=51` 추가(신규) · `app.js?v=71→72`. (`content.js`·`engine.js`·`pro.js`·`v44*`·`v49` 등 변경 없음.)
+- **검증(로컬 390×844 · iPhone UA · Playwright, `_work/check_v51.py local`)**: **83 checks, CHECK FAILS 0** — 홈 띠바 문구·밑줄·높이 46px·朱印 `今`, 우측 버튼 2개 투명 배경·`border:0`·명조·높이 ≥44px, 홈 가로 넘침 0; 띠바 탭 → `#/daily`, 제목 `오늘의 띠별 한 줄`·날짜·일진 `辛未`, 12띠 탭 12개(탭 높이 ≥44px)를 12개 모두 눌러 연도수(4~5)·패널 제목·문장을 JSON과 대조 일치, 전체 50문장 중복 0·금지어 0·`undefined/NaN/null` 0, 방향키 순환, `data/daily-zodiac.json` 200, 카드 미리보기 생성, 360px 넘침 0, 저장 출생연도 1996 → 쥐띠·1996년생 `내 출생연도`, `/preview/` 404, 부적소·내 사주 버튼 이동, 콘솔·HTTP 에러 0.
+- **라이브 검증**: `https://sajuseodang.kr/?v=51` — `_work/check_v51.py live` **84 checks, CHECK FAILS 0**, 로드 자산 `styles.css?v=55`·`zodiac-daily.js?v=51`·`app.js?v=72`, 로컬↔라이브 sha256 일치(`index.html`·`app.js`·`styles.css`·`zodiac-daily.js`·`data/daily-zodiac.json`), `/preview/` **404**, `data/daily-zodiac.json?d=20261223` 200, 콘솔·HTTP 에러 0·가로 넘침 0. 스크린샷 `deliverables/사주서당-v51-헤더및띠별운세-2026-12-23/shots/{before,local,live}/`.
+
+---
+
 ## v50.3 (2026-12-23) — PG 심사 전 「상담」 → 「풀이」 교체: LP 5종목 3곳 · 홈 fan 카드 aria-label 5곳 · fallback 3곳
 
 > **바로 보기(캐시 회피)**: `https://sajuseodang.kr/?v=503` (gh-pages `166e061`) · `app.js?v=71` · 조미연 님 측에는 공유하지 않았습니다.
