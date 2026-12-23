@@ -288,7 +288,7 @@
     ['압박 속에도 버티는 사람', '지고 싶어 먼저 말 못 함', '먼저 못 하는 자존심'],
     ['섬세하고 보는 눈 정확', '기준 높아 쉽게 못 다가감', '눈이 높은 사람'],
     ['편 들면 끝까지 가는 사람', '손해 보고도 끝까지 감', '의리 하나로 오래 감'],
-    ['속 깊고 정 많은 사람', '마음 늦게 말해 기회 놓침', '고백이 늦는 사람'],
+    ['속 깊고 정 많은 사람', '마음 늦게 말해 기회 놓침', '마음 늦게 꺼내는 사람'],
     ['상황 읽고 손실 계산', '계산이 무관심으로 읽힘', '손해부터 재는 사람'],
     ['묵묵히 쌓아 남기는 사람', '느려서 답답하다는 말', '오래 쌓아 남기는 사람'],
     ['시작이 강하고 앞으로만', '멈추는 법을 나중에 배움', '밀고 나가는 추진형'],
@@ -298,7 +298,7 @@
     ['열정 앞서 직진하는 사람', '점검 없이 달려서 지침', '달리다 쉬어야 하는 사람'],
     ['인내 길고 정 깊은 사람', '참다가 한 번에 터짐', '오래 참다 한 번에 터짐'],
     ['밝고 결단 빠른 사람', '말이 앞서 손해 보는 편', '말보다 속도가 빠른 사람'],
-    ['하나 파면 끝까지 파는 사람', '집요함에 상대가 지침', '한 사람만 깊게 파는 사람'],
+    ['하나 파면 끝까지 파는 사람', '집요함에 곁 사람이 지침', '한 사람만 깊게 파는 사람'],
     ['신념 강해 안 꺾이는 사람', '부딪히면 나도 아픈 걸 모름', '고집이 신념인 사람'],
     ['포용 크고 정 많은 사람', '내 감정 뒤로 미루다 지침', '남 먼저 챙기는 사람'],
     ['판단 빠르고 미련 없는 사람', '답장이 두 글자에서 끊김', '속으로 결론부터 내림'],
@@ -316,7 +316,7 @@
     ['깊고 넓게 흐르는 사람', '잡으려 하면 빠져나감', '속을 잘 안 보여 주는 사람'],
     ['조용히 견디고 끝에 남음', '속 여려 상처 혼자 앓음', '속앓이 많은 사람'],
     ['자존심과 추진력 함께 큰 사람', '세게 나가다 부딪힘', '주도권 잡는 사람'],
-    ['어디서든 유연하게 자람', '기대다 방향 잃는 편', '상대에게 맞춰 주는 사람'],
+    ['어디서든 유연하게 자람', '기대다 방향 잃는 편', '남에게 맞춰 주는 사람'],
     ['밝게 비추며 넓게 품는 사람', '속 안 보여 다 챙기다 지침', '챙길 게 많은 사람'],
     ['감정 세밀하고 빠른 사람', '확인 원하다 서운함 커짐', '확인받고 싶은 사람'],
     ['의리와 자존심 함께 센 사람', '화나면 주변이 긴장함', '화가 센 사람'],
@@ -329,15 +329,26 @@
   function soloFix(s) {
     return String(s == null ? '' : s).replace(/그 사람/g, '한 사람').replace(/상대/g, '한 사람').replace(/답장/g, '연락');
   }
+  /* v50.2 — 카드 한 행(p·f·h)이 5종목 공통이라 연애·재물 문맥에만 맞는 버릇이 다른 종목 표지에 새던 것.
+     D.CARD_M[idx][menu] = { f, t } (v44-data.js) 가 있으면 그 종목 문장으로 바꾼다. */
+  var CARD_M = D.CARD_M || {};
+  function cardOverride(idx, menu, isSolo) {
+    var row = CARD_M[idx]; if (!row) return null;
+    if (isSolo && row.loveSolo) return row.loveSolo;
+    return row[menu] || null;
+  }
   var oldKeyTags = C.util.keyTags;
   C.util.keyTags = function (c) {
     if (!c || !MN[c.menu] || !PR || !PR.sexIdx) return oldKeyTags(c);
     try {
-      var card = CARD[PR.sexIdx(c.sj.dayStem, c.sj.dayBranch)];
-      var tags = card && CARD_TAGS[PR.sexIdx(c.sj.dayStem, c.sj.dayBranch)];
+      var idx = PR.sexIdx(c.sj.dayStem, c.sj.dayBranch);
+      var solo = (c.menu === 'love' && V44.isSolo && V44.isSolo(c));
+      var card = CARD[idx];
+      var ov = cardOverride(idx, c.menu, solo);
+      var tags = (ov && ov.t) ? ov.t : (card && CARD_TAGS[idx]);
       if (!tags) return oldKeyTags(c);
       var out = tags.slice();
-      if (c.menu === 'love' && V44.isSolo && V44.isSolo(c)) out = out.map(soloFix);
+      if (solo) out = out.map(soloFix);
       return out;
     } catch (e) { return oldKeyTags(c); }
   };
@@ -364,10 +375,13 @@
     var base = oldCardLine(c);
     if (!c || !MN[c.menu] || !PR || !PR.sexIdx) return base;
     try {
-      var card = CARD[PR.sexIdx(c.sj.dayStem, c.sj.dayBranch)];
-      if (!card || !card.f) return base;
-      var f = card.f;
-      if (c.menu === 'love' && V44.isSolo && V44.isSolo(c)) f = soloFix(f);
+      var idx = PR.sexIdx(c.sj.dayStem, c.sj.dayBranch);
+      var solo = (c.menu === 'love' && V44.isSolo && V44.isSolo(c));
+      var card = CARD[idx];
+      var ov = cardOverride(idx, c.menu, solo);
+      var f = (ov && ov.f) ? ov.f : (card && card.f);
+      if (!f) return base;
+      if (solo) f = soloFix(f);
       var p = punchFromF(f, c.menu);
       if (p) base.punch = p;
     } catch (e) { }
@@ -422,7 +436,7 @@
   })();
 
   C.v49 = {
-    version: '49.2', hookTitle: HOOK_T, hookSub: HOOK_SUB, qTitle: QT, qTitleNoQ: QT_NOQ,
+    version: '49.3', hookTitle: HOOK_T, hookSub: HOOK_SUB, qTitle: QT, qTitleNoQ: QT_NOQ,
     cardTags: CARD_TAGS, punchFromF: punchFromF, fullOnlyNo: 12
   };
   global.HYContentV49 = C.v49;

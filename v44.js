@@ -366,7 +366,7 @@
     love: ' — 연애에서 제일 먼저 고칠 거예요.',
     relation: ' — 사람 사이에서 먼저 지치는 자리예요.',
     match: ' — 둘이 부딪히는 차례야.',
-    newyear: ' — 2027년에도 반복될 버릇이에요.'
+    newyear: ' — 2027년에도 같은 자리에서 되풀이될 거예요.'
   };
   var SUB02 = { wealth: '같은 버릇이 반복되는 이유일세', love: '같은 버릇이 반복되는 이유예요', relation: '같은 버릇이 사람 사이에서 반복되는 이유예요', match: '같은 버릇이 둘 사이에서 반복되는 이유야', newyear: '같은 버릇이 2027년에도 반복되는 이유예요' };
   var BLOCK02 = { wealth: '반복되는 장면 셋', love: '반복되는 장면 셋', relation: '반복되는 장면 셋', match: '반복되는 장면 셋', newyear: '반복되는 장면 셋' };
@@ -421,7 +421,9 @@
 
     /* 01 — 유형·맞힘 (v44: 유형 요약은 종목별 분리 풀 type44 에서만) */
     var t1 = vc(pick(solo ? (b.solo.title01 || b.title01) : b.title01, c.seed + 11), call);
-    var typeSay = pick(solo ? b.solo.type44 : (b.type44 || []), c.seed + 9) || card.p;
+    /* v50.2 — 종목별 분리 풀(type44)은 D.type44[menu]에 있다. b.type44는 없어서 늘 card.p로 떨어지던 버그 */
+    var typePool = solo ? (b.solo.type44 || []) : ((D.type44 && D.type44[menu]) || b.type44 || []);
+    var typeSay = pick(typePool, c.seed + 9) || card.p;
     var lead = LEAD01[menu](typeSay, call);
     var sig = '';
     if (S.sal && b.sal[S.sal.name]) sig = b.sal[S.sal.name];
@@ -442,7 +444,10 @@
     if (C.v43 && C.v43.past) past = C.v43.past(c, menu);
     else { var yrs = pastYears(c); past = b.past.replace('{from}', yrs.from).replace('{to}', yrs.to); }
     var spKey = topSp(c);
-    var flaw = pick(b.flaw44 || [], c.seed + 13) || card.f;
+    /* v50.2 — 종목별 버릇 풀(flaw44)은 D.flaw44[menu]에 있다. b.flaw44가 없어 5종목 모두 60일주 공통 card.f로
+       떨어져 '좋아해 놓고도 답장을 두 글자로 끊는 버릇 — 이게 돈이 새는 시작이네' 같은 교차 오염이 나던 버그 */
+    var flawPool = solo ? (b.solo.flaw44 || []) : ((D.flaw44 && D.flaw44[menu]) || b.flaw44 || []);
+    var flaw = pick(flawPool, c.seed + 13) || card.f;
     var spSay = solo ? b.solo.sp[spKey] : b.sp[spKey];
     var list2 = [flaw + FLAW_TAIL[menu], spSay, past];
     var body2 = teacherFig(c, b.fig02) + P(lack.s) +
