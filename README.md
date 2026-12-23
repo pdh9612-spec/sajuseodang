@@ -6,6 +6,18 @@
 
 ---
 
+## v50.1 (2026-12-23) — 통신판매업 신고번호 2026-서울마포-3222 반영 (푸터·이용약관·개인정보처리방침)
+
+> **바로 보기(캐시 회피)**: `https://sajuseodang.kr/?v=501` (gh-pages `fe1b829`) · `app.js?v=67` · 조미연 님 측에는 공유하지 않았습니다.
+> 공정거래위원회 통신판매사업자 정보공개 조회(2026-12-23 15:27 KST)에서 `2026-서울마포-3222`(사업자번호 731-05-03601 · 유엑트 · 박동화 · 신고일 2026-12-18 · 서울특별시 마포구 · 도메인 sajuseodang.kr) 확인 → `신고 진행 중` 플레이스홀더 3곳만 교체. 다른 코드·가격·콘텐츠·약관 문구는 변경 없음.
+
+- **푸터 (`app.js` `CONFIG.BIZ.mailorder`)**: `'신고 진행 중'` → `'2026-서울마포-3222'`. `bizRows()`·`footHtml()`이 그대로 읽어 홈 푸터에 "통신판매업 2026-서울마포-3222"로 노출.
+- **약관 2종 (`terms.html`·`privacy.html`)**: 사업자 정보 표의 `통신판매업 신고번호` `신고 진행 중` → `2026-서울마포-3222`. (`refund.html`에는 해당 항목이 없어 미변경)
+- **캐시 갱신**: `index.html` `app.js?v=66→67`. (`styles.css`·`content.js`·`pro.js`·`v44`·`v49` 등 변경 없음)
+- **검증(390×844 · iPhone UA · Playwright, `_work/verify_v501.py`)**: 로컬 — 홈 푸터·`terms.html`·`privacy.html` 모두 `2026-서울마포-3222` 노출·`신고 진행 중` 0, 콘솔·HTTP 에러 0, 가로 넘침 0 (`_work/verify_local.json`). 라이브 `https://sajuseodang.kr/?v=501` — 같은 항목 통과 + `app.js?v=67` 로드 (`_work/verify_live.json`). 스크린샷 `shots/local/`·`shots/live/` (`home_top.png`·`home_footer.png`·`terms_biz.png`·`privacy_biz.png`).
+
+---
+
 ## v50 (2026-12-23) — P0 오류 수정: 월별 점수 종목별 보정 · 달력 집계 통일 · 궁합 판정 단일(60점) · 06장 가중 캡션 · 신년 별점 점수 밴드 · 기운 기준 통일 · 02장 올해 · 키워드 정리
 
 > **바로 보기(캐시 회피)**: `https://sajuseodang.kr/?v=50` (gh-pages `a574a75`) · 조미연 님 측에는 공유하지 않았습니다.
