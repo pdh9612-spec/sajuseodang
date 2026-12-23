@@ -526,7 +526,7 @@
     var on = slot === 2;
     return '<button type="button" class="fan-card' + (on ? ' is-active' : '') + '" data-lp="' + key + '" data-slot="' + slot + '" data-i="' + slot + '"' +
       (on ? ' aria-current="true"' : '') +
-      ' aria-label="' + esc(FAN_TAG[key] || C.PRODUCTS[key].name) + ' — ' + esc(ex.name) + ' · ' + esc(ex.title) + ' 상담 보기">' +
+      ' aria-label="' + esc(FAN_TAG[key] || C.PRODUCTS[key].name) + ' — ' + esc(ex.name) + ' · ' + esc(ex.title) + ' 풀이 보기">' +
       '<span class="fan-in">' +
       '<img class="fan-art" src="' + ex.hero + '" alt="" ' + (on ? 'fetchpriority="high"' : 'loading="lazy"') +
       ' style="object-position:' + (ex.heroPos || '50% 6%') + '">' +
@@ -548,7 +548,7 @@
       '<div class="fan" id="home-fan">' + FAN_KEYS.map(function (k, i) { return fanCard(k, i); }).join('') + '</div>' +
       '<div class="fan-tabs" role="tablist" aria-label="선생 선택"><span class="fan-tab-ind" aria-hidden="true"></span>' + tabs + '</div>' +
       '<div class="fan-cta"><button type="button" class="cta cta-main" data-start="' + act0 + '" id="fan-start">' +
-      '<span class="fan-lbl">' + (FAN_BTN[act0] || '상담 시작하기') + '</span></button>' +
+      '<span class="fan-lbl">' + (FAN_BTN[act0] || '풀이 시작하기') + '</span></button>' +
       '<p class="fan-cta-note">생년월일만 넣으면 바로 열립니다 · 첫 네 장 무료, 봉인된 장은 한 장 ' + won(CONFIG.PRICING.snack.price) + '</p>' +
       '<button type="button" class="fan-more" data-lp="' + act0 + '" id="fan-more"><span class="fan-lbl">' + C.PRODUCTS[act0].name + ' 구성·가격 안내</span></button></div>' +
       '</section>';
@@ -674,7 +674,7 @@
         /* v44 — 라벨 글자가 실제로 바뀌는 순간에만 data-start/data-lp 를 같이 바꾼다
            (보이는 선생과 진입 선생이 140ms 엇갈리던 창 제거) */
         var key0 = FAN_KEYS[FAN_ACTIVE];
-        swapLabel(startBtn, FAN_BTN[key0] || '상담 시작하기', function () { startBtn.setAttribute('data-start', key0); });
+        swapLabel(startBtn, FAN_BTN[key0] || '풀이 시작하기', function () { startBtn.setAttribute('data-start', key0); });
         var moreBtn = wrap.querySelector('#fan-more');
         if (moreBtn) {
           swapLabel(moreBtn, C.PRODUCTS[key0].name + ' 구성·가격 안내', function () { moreBtn.setAttribute('data-lp', key0); });
@@ -930,7 +930,7 @@
       '<span class="pcard-body"><b>' + esc(ex.name) + '</b>' +
       '<i class="pcard-tag">' + esc(FAN_TAG[key] || p.name) + '</i>' +
       '<em>' + esc(ex.title) + '</em>' +
-      '<u class="pcard-go">' + esc(FAN_BTN[key] || '상담 시작하기') + ' →</u>' +
+      '<u class="pcard-go">' + esc(FAN_BTN[key] || '풀이 시작하기') + ' →</u>' +
       '</span></button>';
   }
 
