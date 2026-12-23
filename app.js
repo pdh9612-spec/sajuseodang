@@ -1083,8 +1083,10 @@
       '<button type="button" class="cta cta-main" data-start="' + key + '">내 사주로 다음 궁금증 열기</button>' +
       '<p class="cta-note">3분이면 끝납니다 · 첫 네 장은 그냥 보여 드려요</p></div></div>';
 
+    /* v50.2 — 신년운세은 → 신년운세는: 종목 이름 받침에 맞춰 조사를 고른다 */
+    var pnJosa = ((p.name.charCodeAt(p.name.length - 1) - 0xAC00) % 28 === 0) ? '는' : '은';
     html += '<section class="block"><div class="block-head"><h2>이 상담의 담당 선생</h2>' +
-      '<p>' + esc(p.name) + '은 ' + esc(C.expertFor(key).title) + ' 선생이 처음부터 끝까지 맡습니다.</p></div>' +
+      '<p>' + esc(p.name) + pnJosa + ' ' + esc(C.expertFor(key).title) + ' 선생이 처음부터 끝까지 맡습니다.</p></div>' +
       '<div class="expert-one">' + expertCard(key) + '</div></section>';
 
     var snPr = CONFIG.PRICING.snack.price;
