@@ -37,7 +37,7 @@
     /* 오프라인 상담 시중 통상 가격대 — 막대 길이 계산에만 쓴다 */
     ANCHORS: [
       { label: '철학관·점집 대면', range: '5만~10만원대', value: 100000 },
-      { label: '사주카페·전화 상담', range: '3만~5만원대', value: 50000 }
+      { label: '사주카페·전화 풀이', range: '3만~5만원대', value: 50000 }
     ],
     /* 실제 집계값만 넣는다. 0이면 화면은 정직하게 0으로 표시한다. */
     LIVE: { reviews: 0, readings: null },
@@ -997,14 +997,14 @@
         '<span class="anchor-bar"><i data-w="' + Math.round(price / max * 100) + '"></i></span>' +
         '<span class="anchor-v">' + won(price) + '</span></div>';
       return '<div class="anchor"><div class="anchor-rows">' + rows + '</div>' +
-        '<p class="fine">* 오프라인 상담 가격은 시중 통상 가격대 기준입니다.</p></div>';
+        '<p class="fine">* 오프라인 풀이 가격은 시중 통상 가격대 기준입니다.</p></div>';
     }
     var lo = Math.min.apply(null, list), hi = Math.max.apply(null, list);
     rows += '<div class="anchor-row is-me"><span class="anchor-k">사주서당 본편</span>' +
       '<span class="anchor-bar"><i data-w="' + Math.round(hi / max * 100) + '"></i></span>' +
       '<span class="anchor-v">' + won(lo) + '~</span></div>';
     return '<div class="anchor"><div class="anchor-rows">' + rows + '</div>' +
-      '<p class="fine">* 오프라인 상담 가격은 시중 통상 가격대 기준입니다.</p></div>';
+      '<p class="fine">* 오프라인 풀이 가격은 시중 통상 가격대 기준입니다.</p></div>';
   }
 
   /* 사업자 정보 — 값이 있는 항목만 [항목, 값] 쌍으로 돌려준다 */
@@ -1085,7 +1085,7 @@
 
     /* v50.2 — 신년운세은 → 신년운세는: 종목 이름 받침에 맞춰 조사를 고른다 */
     var pnJosa = ((p.name.charCodeAt(p.name.length - 1) - 0xAC00) % 28 === 0) ? '는' : '은';
-    html += '<section class="block"><div class="block-head"><h2>이 상담의 담당 선생</h2>' +
+    html += '<section class="block"><div class="block-head"><h2>이 풀이의 담당 선생</h2>' +
       '<p>' + esc(p.name) + pnJosa + ' ' + esc(C.expertFor(key).title) + ' 선생이 처음부터 끝까지 맡습니다.</p></div>' +
       '<div class="expert-one">' + expertCard(key) + '</div></section>';
 
