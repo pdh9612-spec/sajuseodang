@@ -302,9 +302,11 @@
     var guin = (pro.sinsal.guin || []).map(function (s) { return s.name + '(' + (s.at || []).join('·') + ') — ' + (s.note || ''); }).join(' / ') || '없음';
     var rels = [];
     var inn = pro.inner || {};
-    (inn.hap || []).forEach(function (x) { rels.push(x.kind + ' ' + x.a + '·' + x.b + '(' + x.at + ')'); });
-    (inn.chung || []).forEach(function (x) { rels.push(x.kind + ' ' + x.a + '·' + x.b + '(' + x.at + ')'); });
-    (inn.other || []).forEach(function (x) { rels.push(x.kind + ' ' + x.a + '·' + x.b + '(' + x.at + ')'); });
+    /* v52.1 — 삼합·방합은 b가 없다(a에 세 글자). '·undefined'가 찍히지 않게 b가 있을 때만 붙인다 */
+    function relTxt(x) { return x.kind + ' ' + x.a + (x.b ? '·' + x.b : '') + '(' + x.at + ')'; }
+    (inn.hap || []).forEach(function (x) { rels.push(relTxt(x)); });
+    (inn.chung || []).forEach(function (x) { rels.push(relTxt(x)); });
+    (inn.other || []).forEach(function (x) { rels.push(relTxt(x)); });
     var rel = rels.slice(0, 6).join(' / ') || '없음';
     var hunk = (c.sj.pillars[3] && c.sj.pillars[3].s === null);
     var u = (pro.unseong || []).filter(function (x) { return !(hunk && x.at === '시지'); }).map(function (x) { return x.at + ' ' + x.name; }).join(' · ');
