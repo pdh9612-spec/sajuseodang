@@ -379,7 +379,7 @@
     var pins = c.sj.pillars.map(function (p) { return p.s === null ? '—' : E.STEM[p.s] + E.BRANCH[p.b]; }).join(' · ');
     var sal = (pro.sinsal.sal || []).map(function (s) { return s.name + '(' + (s.at || []).join('·') + ') — ' + (SAL_META[s.name] ? SAL_META[s.name].plain : s.note); }).join(' / ') || '없음';
     var guin = (pro.sinsal.guin || []).map(function (s) { return s.name + '(' + (s.at || []).join('·') + ') — ' + s.note; }).join(' / ') || '없음';
-    var rel = relList(c).slice(0, 6).map(function (r) { return r.kind + ' ' + r.a + '·' + r.b + '(' + r.at + ')'; }).join(' / ') || '없음';
+    var rel = relList(c).slice(0, 6).map(function (r) { return r.kind + ' ' + r.a + (r.b ? '·' + r.b : '') + '(' + r.at + ')'; }).join(' / ') || '없음';
     var u = (pro.unseong || []).map(function (x) { return x.at + ' ' + x.name; }).join(' · ');
     var hs = '<div class="v31-ev-body">' +
       (extra ? '<p>' + c.sjWord + ' 기준 · ' + extra + '</p>' : '') +

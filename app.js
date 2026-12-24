@@ -1027,9 +1027,7 @@
   }
   function bizHtml(cls) {
     var rows = bizRows();
-    if (!rows.length) {
-      return '<p class="' + (cls || 'foot-line') + ' foot-pending">사업자 정보는 준비 중입니다.</p>';
-    }
+    if (!rows.length) return '';
     return '<dl class="foot-biz">' + rows.map(function (r) {
       return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>';
     }).join('') + '</dl>';
@@ -1063,7 +1061,7 @@
       '<span class="foot-break" aria-hidden="true"></span>' +
       '<a href="https://www.ftc.go.kr/www/selectBizCommList.do?key=254" target="_blank" rel="noopener">사업자정보확인</a>' +
       '<a href="https://okbfex.kbstar.com/quics?page=C021590&amp;cc=b034066:b035526&amp;mHValue=44143862fe46d87aa8d60a05b320f01d" target="_blank" rel="noopener" title="KB국민은행 에스크로 구매안전서비스 확인">구매안전서비스</a></nav>' +
-      '<p class="foot-copy">오락 목적의 콘텐츠 · © 2026 사주서당</p>' +
+      '<p class="foot-copy">오락 목적의 콘텐츠 · © 2026 사주서당 · sajuseodang.kr</p>' +
       '<p class="foot-refund"><a href="' + esc(CONFIG.LEGAL.refund) + '">환불 안내</a> · 결제·열람 전에는 전액 환불, 열어 본 뒤에는 청약철회가 제한됩니다</p></footer>';
   }
 
@@ -1139,7 +1137,7 @@
       '<p><b>제공 시점</b> 결제가 끝나면 잠긴 장이 바로 열립니다. 따로 기다리는 시간은 없습니다.</p>' +
       '<p><b>이용 기간</b> 한 번 열면 계속 읽을 수 있습니다. 다만 열람 기록은 쓰고 계신 기기의 브라우저에 남으므로, 기록을 지우거나 기기를 바꾸면 다시 결제해야 합니다.</p>' +
       '<p><b>금액</b> 한 장 ' + won(snPr) + '(05~11장 중 한 장) · 전체 ' + won(pr.price) + '(한 장 낸 돈은 전체 금액에서 전액 차감). 질문에 대한 최종 직답 12장은 전체 해금에만 포함이며 따로 팔지 않습니다. 맞춤 부적 ' + won(CONFIG.PRICING.talisman.price) + '은 해금과 별개인 기념품입니다.</p>' +
-      '<p><b>결제 수단</b> 신용·체크카드 (결제 연동 준비 중입니다)</p>' +
+      '<p><b>결제 수단</b> 신용·체크카드</p>' +
       '</div></section>';
 
     html += footHtml();
@@ -2285,7 +2283,7 @@
       }).join('') +
       v31UpsellHtml(c) + '</div>';
   }
-  /* v38 — 모의 결제 직후 확인 띠: 실제 청구가 없다는 것과 낸 만큼 차감된 잔액을 함께 보여 준다 */
+  /* v38 — 결제 직후 확인 띠: 낸 만큼 차감된 잔액을 함께 보여 준다 (v52.1 — 모의 결제 문구 제거) */
   function v38ReceiptHtml(c, mode) {
     if (!C.v38 || !C.v38.receipt) return '';
     var credit = creditOf(c), left = fullPriceOf(c), note = '';
@@ -2838,7 +2836,7 @@
       '<div class="tal-wrap' + (on ? ' is-open' : ' is-locked') + '">' +
       talImg(a, on, true) +
       '<p class="tal-name"><b>' + esc(a.ko) + '</b></p>' +
-      (on ? '<p class="tal-paid"><b>결제 완료</b> · ' + won(CONFIG.PRICING.talisman.price) + ' · 모의 결제(실제 청구 없음)</p>' : '') +
+      (on ? '<p class="tal-paid"><b>결제 완료</b> · ' + won(CONFIG.PRICING.talisman.price) + '</p>' : '') +
       '<p class="tal-why"><i>왜 이 부적 · ' + esc(who) + '</i>' + esc(a.why) + '</p>' +
       (C.v44 && C.v44.funBasis ? '<p class="tal-why-basis">' + esc(C.v44.funBasis(c)) + '</p>' : '') +
       '<p class="tal-cap">' + esc(a.cap) + (on ? '. ' + esc(a.origin) : '.') + '</p>' +
@@ -2852,7 +2850,7 @@
           '<p class="pw-note">잠금화면용은 상단 1/3을 비운 1080×1920 PNG라 시계·위젯에 가리지 않습니다</p>'
         : '<button type="button" class="cta cta-main" data-talisman>내 사주 맞춤 ' + esc(a.ko) + ' 풀기 · ' + won(CONFIG.PRICING.talisman.price) + '</button>' +
           '<button type="button" class="cta cta-ghost cta-sm" data-bujeok-go>부적소에서 스무 장 구경하기</button>' +
-          '<p class="pw-note">결제하면 봉인이 풀리고 잠금화면·배경화면으로 저장하고 보낼 수 있습니다 · 지금은 모의 결제라 실제 청구는 없어요</p>') +
+          '<p class="pw-note">결제하면 봉인이 풀리고 잠금화면·배경화면으로 저장하고 보낼 수 있습니다</p>') +
       '<canvas id="talisman-canvas" width="1080" height="1920" style="display:none"></canvas>' +
       '</div></div>';
   }
@@ -3783,7 +3781,7 @@
     var ws = m.wish || '';
     var hasCtxMenu = !!(CTX && CTX.menu && (C.v43 && C.v43.voices && C.v43.voices[CTX.menu]));
     return '<div class="bj-nak" id="bj-nak">' +
-      '<p class="tal-paid"><b>결제 완료</b> · ' + won(bjPr().one) + ' · 모의 결제(실제 청구 없음)</p>' +
+      '<p class="tal-paid"><b>결제 완료</b> · ' + won(bjPr().one) + '</p>' +
       '<div class="bj-sec-top"><h3>낙관 각인 · 잠금화면</h3><span>이름 · 소원 한 줄</span></div>' +
       '<p class="bj-nak-lead">이름과 소원을 넣으면 부적 아래에 붉은 도장으로 찍어 폰 배경화면으로 만들어 드립니다. 상단 1/3을 비운 잠금화면용으로도 저장할 수 있습니다.</p>' +
       '<div class="bj-prev-wrap"><canvas id="bj-prev" class="bj-prev" width="1080" height="1920" aria-label="배경화면 미리보기"></canvas></div>' +
@@ -3830,7 +3828,7 @@
         talVoiceLine(t.cat, true) +
         '<button type="button" class="cta cta-main" data-bj-one="' + esc(id) + '">이 부적 한 장 풀기 · ' + won(bjPr().one) + '</button>' +
         '<button type="button" class="cta cta-ghost cta-sm" data-bj-gift>친구에게 이 부적 보내기</button>' +
-        '<p class="pw-note">결제하면 봉인이 풀리고 잠금화면·배경화면으로 저장할 수 있습니다 · 결제 연동 준비 중, 지금은 모의 결제로 바로 열립니다</p></div>';
+        '<p class="pw-note">결제하면 봉인이 풀리고 잠금화면·배경화면으로 저장할 수 있습니다</p></div>';
     } else {
       h += bjNakHtml(id);
     }

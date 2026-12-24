@@ -2,7 +2,7 @@
    사주서당(四柱書堂) — v38 레이어
    · 무료 끝: 예외 1줄 → 다음 질문 칩 → 「펼치면 새로 받는 것」 3줄
               → 유료 형식 샘플 1행(가상 사례) → 가격 한 줄
-   · 결제 직후: 모의 결제 확인 띠 (새로 연 장으로 바로 이동은 app.js)
+   · 결제 직후: 결제 확인 띠 (새로 연 장으로 바로 이동은 app.js)
    · 공유: 고른 한 문장 후보 3개
    · 시주 미상: 시주(시지)를 전제한 문장 제거
    v31/v37 콘텐츠·화면은 건드리지 않고 5종목만 보탠다.
@@ -111,17 +111,17 @@
       '<div class="v39-toc"><p class="v39-k">' + esc(d.nextLabel) + '</p>' + list +
       '<p class="v39-sample"><span class="v39-sample-cap">' + SA + '</span>' + esc((d.sampleLead || '') + (d.sampleLine || '')) + '</p>' +
       '</div>' +
-      '<p class="v38-price v39-price">한 장 1,990원부터, 낸 만큼 빼고 전부 9,900원.<br>1회 결제(자동 결제 없음) · 지금은 모의 결제라 실제 청구는 없어요.</p>' +
+      '<p class="v38-price v39-price">한 장 1,990원부터, 낸 만큼 빼고 전부 9,900원.<br>1회 결제(자동 결제 없음) · 결제하면 바로 열려요</p>' +
       '</section>';
   }
 
   /* ------------------------------------------------------------
-     3. 결제 직후 확인 띠 (모의 결제 · 실제 청구 없음)
+     3. 결제 직후 확인 띠 (v52.1 — '모의 결제 · 실제 청구 없음' 문구 제거)
      ------------------------------------------------------------ */
-  /* v39 — Muse: 골드 박스·채움 칩 삭제. 문장 두 줄과 작은 모의 결제 안내만 남긴다 */
+  /* v39 — Muse: 골드 박스·채움 칩 삭제. 문장 두 줄과 작은 결제 완료 안내만 남긴다 */
   function receipt(c, mode, note) {
     if (!c || !MENUS[c.menu]) return '';
-    var mock = '<p class="v39-rchip">모의 결제 · 실제 청구 없음</p>';
+    var chip = '<p class="v39-rchip">결제 완료</p>';
     if (mode === 'full') {
       /* v47 — 한 장씩 연 장(single)은 빼고, '지금부터 새로 보는 답'을 최대 세 장 적는다 */
       var seen = (c.open && c.open.single) || [];
@@ -134,7 +134,7 @@
       return '<div class="v38-receipt v39-receipt is-full" id="v38-receipt">' +
         '<b class="v39-rb">본편 전체가 열렸습니다.</b>' +
         '<p class="v39-rp">지금부터 새로 보는 답 — ' + names.join(' · ') + '</p>' +
-        (note ? '<p class="v39-rnote">' + esc(note) + '</p>' : '') + mock + '</div>';
+        (note ? '<p class="v39-rnote">' + esc(note) + '</p>' : '') + chip + '</div>';
     }
     var no = c.__v38Last || 0;
     if (!no) { var a = (c.open && c.open.single) || []; no = a.length ? Math.max.apply(null, a) : 0; }
@@ -142,7 +142,7 @@
     if (!cc) return '';
     return '<div class="v38-receipt v39-receipt" id="v38-receipt">' +
       '<b class="v39-rb">' + pad2(no) + '장 「' + esc(cc.title) + '」이 열렸습니다.' + '</b>' +
-      (note ? '<p class="v39-rnote">' + esc(note) + '</p>' : '') + mock + '</div>';
+      (note ? '<p class="v39-rnote">' + esc(note) + '</p>' : '') + chip + '</div>';
   }
 
   /* ------------------------------------------------------------
