@@ -6,6 +6,19 @@
 
 ---
 
+## v52.3 (2026-12-25) — 「오늘의 띠별 한 줄」 문구를 시안 3(결과 중심 조언형)으로 교체
+
+> **바로 보기(캐시 회피)**: `https://sajuseodang.kr/?v=523` (`gh-pages` `37621dc` · `main` `0485375`) · `zodiac-daily.js?v=52` · `app.js?v=74` 유지 · 조미연 님 측에는 공유하지 않았습니다.
+> 사용자 승인(2026-12-25): 「오늘의 지지가 뭐야?」 문의 뒤 ChatGPT 시안 3 승인 → **"main에 배포"**. (Draft PR #3 `fix/daily-zodiac-copy`, 브랜치 커밋 `5a66a09` → Ready 전환 → `main` rebase 머지 `0485375`.)
+
+- **변경**: `zodiac-daily.js` v51→v52 — `TAIL` 뒷문장을 관계 8종(겹침·육합·삼합·충·형·파·해·무관) × 5개 = 40문장으로 전면 교체. `오늘 지지는 내 띠와…`·`얽힘/부딪힘 없이`·`무탈히` 같은 표현을 빼고 용어 없는 결과 중심 생활 조언(합쇼체)으로. `REL_KO.same` `'같은 지지'` → `'겹침'`(연도 머리표). 같은 날 문장 중복 회피 순서를 앞문장 우선으로 바꿔 한 띠 패널의 4~5개 연도가 같은 뒷문장을 쓰지 않게 함. `VERSION = '52'`. `index.html` `zodiac-daily.js?v=51→52`(다른 `?v=` 그대로). `data/daily-zodiac.json` 2026-12-25 癸酉 · v52 재생성.
+- **판단 기준**: ChatGPT 시안 3(결과 중심 조언형) — 합은 사람·일의 접점, 충은 변화·움직임, 형·파·해는 긴장·마찰·신중한 판단, 무관은 특별한 변화 없음. 어느 쪽도 좋거나 나쁘다고 단정하지 않음.
+- **로컬 검증(390×844·iPhone UA·Playwright)**: `check_copy.py` 87 checks FAIL 0 — 12띠 패널 제목·연도·문장·연도 머리표가 `data/daily-zodiac.json` 과 일치 · `내 띠와`·`얽힘`·`부딪힘`·`무탈`·독립 낱말 `지지` 0건 · 같은 날 중복 0 · 닭띠 머리표 `겹침` 표시 · 콘솔/HTTP 에러 0 · 가로 넘침 0(360px 포함) · 방향키 순환 유지. 366일 빌드 18,300문장 — 관계 8종 모두 등장·날짜 내 중복 0.
+- **배포(2026-12-25 20:54 KST)**: PR #3 `fix/daily-zodiac-copy` Ready 전환 → `main` rebase 머지 `0485375`(브랜치 커밋 `5a66a09`) · `gh-pages` `37621dc`(같은 3파일 `data/daily-zodiac.json`·`index.html`·`zodiac-daily.js`만 반영, `CNAME` 등 배포 전용 파일 유지). PR #1 `feat/cloudflare-gemini-api`·테스트 Worker 미접촉. PR #2(중복 푸터 제거, `app.js?v=74`) 유지.
+- **라이브 검증(`https://sajuseodang.kr/?v=523`, 390×844 Playwright, 37 checks FAIL 0)**: 라이브 `index.html` `zodiac-daily.js?v=52`·`app.js?v=74` · `HYZodiacDaily.VERSION 52` · `zodiac-daily.js?v=52` 200 로드 · 라이브 `zodiac-daily.js`·`data/daily-zodiac.json`·`index.html` sha256 = 로컬(`52dceb10…f8dee`·`3b58adb8…53fbf`·`3444a4a4…0512`) · 원숭이띠(戊申·庚申·壬申·甲申, 1968/1980/1992/2004) 패널 `지지`·`내 띠와`·`얽힘`·`부딪힘`·`무탈` 0건 · 연도 머리표 `무관` · 시안 3 문장 4개 노출 · 결과지(재물·연애) `.notice` 0 · `dl.foot-biz` 0 · 공식 푸터 링크 7 · 콘솔/페이지/HTTP 에러 0 · 가로 넘침 0. 라이브 스크린샷 `deliverables/사주서당-오늘지지-대체시안-2026-12-25/live_after_monkey.png`(실측 `_work/live_check.json`).
+
+---
+
 ## v52.2 (2026-12-25) — 결과지 총평 아래 중복 고지 박스 제거
 
 > **바로 보기(캐시 회피)**: `https://sajuseodang.kr/?v=522` (`gh-pages` `04490be` · `main` `7d120b8`) · `app.js?v=74` · 조미연 님 측에는 공유하지 않았습니다.
