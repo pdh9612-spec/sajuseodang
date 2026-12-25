@@ -174,6 +174,8 @@ export async function callGemini(env, opts) {
       var retryable = r.network || RETRYABLE_STATUS.indexOf(r.status) >= 0;
       if (!isFallback && retryable && t < maxTries - 1) {
         var waitMs = base * RETRY_BACKOFF_UNITS[t];
+        /* 429 는 분당 호출 한도 — 짧게 다시 걸어도 소용없어 8배(기본 8s)로 더 길게 쉰다 */
+        if (r.status === 429) waitMs = Math.max(waitMs, base * 8);
         if ((Date.now() + waitMs + MIN_ATTEMPT_MS) > deadline) { timedOut = true; break; }
         console.log(JSON.stringify({
           event: 'gemini_retry', label: opts.label || null, model: model, status: r.status || null, network: !!r.network,
