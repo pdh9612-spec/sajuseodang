@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0C0A0E" />
+<meta name="color-scheme" content="dark" />
+<meta name="robots" content="index, follow" />
+<title>무료 만세력 조회 · 나의 사주팔자와 오행 - 사주서당</title>
+<meta name="description" content="생년월일과 출생 시간으로 나의 사주팔자, 일간, 오행 구성을 무료로 확인하세요. 회원가입 없이 명리학의 기본이 되는 내 사주를 살펴볼 수 있습니다." />
+<link rel="canonical" href="https://sajuseodang.kr/manse/" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="사주서당" />
+<meta property="og:title" content="무료 만세력 조회 · 나의 사주팔자와 오행 - 사주서당" />
+<meta property="og:description" content="생년월일과 출생 시간으로 나의 사주팔자, 일간, 오행 구성을 무료로 확인하세요. 회원가입 없이 명리학의 기본이 되는 내 사주를 살펴볼 수 있습니다." />
+<meta property="og:url" content="https://sajuseodang.kr/manse/" />
+<meta property="og:image" content="https://sajuseodang.kr/assets/motif-destiny.webp" />
+<meta name="twitter:card" content="summary" />
+<link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../styles.css?v=56" />
+<link rel="stylesheet" href="../seo.css?v=1" />
+</head>
+<body class="seo-body">
+<div class="seo-page" id="seo-manse">
+<header class="seo-bar"><a class="seo-brand" href="../" aria-label="사주서당 홈"><span class="seo-seal">四柱<br>書堂</span><b>사주서당</b></a><a class="seo-back" href="../">서당 들어가기 →</a></header>
+<div class="seo-wrap">
+<main class="seo-main">
+<p class="seo-kicker">무료 만세력 · 간이 조회</p>
+<h1 class="seo-h1">무료 만세력 · 내 사주 여덟 글자</h1>
+<p class="seo-lead">생년월일과 태어난 시간을 입력해 내 사주의 여덟 글자, 일간과 오행을 살펴보세요. 회원가입 없이 무료로 확인할 수 있습니다.</p>
+
+<form class="mn-form" id="mn-form" novalidate autocomplete="off">
+  <label class="mn-label" for="mn-birth" id="mn-birth-label">생년월일 (양력 8자리)</label>
+  <input class="text-in num mn-input" id="mn-birth" type="tel" inputmode="numeric" maxlength="8" placeholder="예: 19960503" enterkeyhint="done" />
+  <div class="seg seg-sm" role="group" aria-label="양력 또는 음력">
+    <button type="button" data-cal="solar" class="is-on">양력</button>
+    <button type="button" data-cal="lunar">음력</button>
+  </div>
+  <label class="check" id="mn-leap-wrap"><input type="checkbox" id="mn-leap" /><span>윤달입니다</span></label>
+  <p class="hint">음력은 1930~2040년만 양력으로 바꿀 수 있어요. 생년월일은 이 브라우저 안에서만 계산하고 저장하거나 서버로 보내지 않습니다.</p>
+
+  <p class="mn-k">태어난 시간 <span class="hint" id="mn-hour-note">모르셔도 됩니다</span></p>
+  <div class="hour-grid" id="mn-hours" role="group" aria-label="태어난 시">
+    <button type="button" data-hour="0"><b>자시</b><em>23:30~01:29</em></button>
+    <button type="button" data-hour="2"><b>축시</b><em>01:30~03:29</em></button>
+    <button type="button" data-hour="4"><b>인시</b><em>03:30~05:29</em></button>
+    <button type="button" data-hour="6"><b>묘시</b><em>05:30~07:29</em></button>
+    <button type="button" data-hour="8"><b>진시</b><em>07:30~09:29</em></button>
+    <button type="button" data-hour="10"><b>사시</b><em>09:30~11:29</em></button>
+    <button type="button" data-hour="12"><b>오시</b><em>11:30~13:29</em></button>
+    <button type="button" data-hour="14"><b>미시</b><em>13:30~15:29</em></button>
+    <button type="button" data-hour="16"><b>신시</b><em>15:30~17:29</em></button>
+    <button type="button" data-hour="18"><b>유시</b><em>17:30~19:29</em></button>
+    <button type="button" data-hour="20"><b>술시</b><em>19:30~21:29</em></button>
+    <button type="button" data-hour="22"><b>해시</b><em>21:30~23:29</em></button>
+    <button type="button" class="hour-none" data-hour="none"><b>모름</b><em>시간에 해당하는 두 글자 없이</em></button>
+  </div>
+
+  <p class="mn-msg" id="mn-msg" role="alert" aria-live="polite"></p>
+  <button type="submit" class="cta cta-main">여덟 글자 보기</button>
+</form>
+
+<div id="mn-out" aria-live="polite"></div>
+
+<section class="mn-read" aria-label="만세력 읽는 법">
+  <h2>여덟 글자 읽는 법</h2>
+  <p><b>사주팔자(四柱八字)</b>는 태어난 해·달·날·시를 각각 천간 하나와 지지 하나로 적은 여덟 글자입니다. 해는 년주, 달은 월주, 날은 일주, 시는 시주라 부릅니다.</p>
+  <p><b>일간</b>은 일주 위에 있는 천간 한 글자로, 사주에서 ‘나’에 해당합니다. 나머지 일곱 글자가 일간과 어떤 관계인지로 풀이의 뼈대를 세웁니다.</p>
+  <p><b>오행</b>은 나무(木)·불(火)·흙(土)·쇠(金)·물(水) 다섯 기운입니다. 여덟 글자에 어느 기운이 많고 적은지 세어 봅니다.</p>
+  <p>해와 달의 경계는 입춘·절입(절기) 시각을 기준으로 계산합니다. 태어난 시간을 모르는 경우 시간에 해당하는 두 글자(시주)는 표시하지 않습니다.</p>
+</section>
+
+<section class="seo-cta">
+  <p>내 사주의 여덟 글자에는 어떤 이야기가 담겨 있을까요? 궁금한 주제를 골라 선생의 무료 풀이를 들어보세요.</p>
+  <a class="cta cta-main" href="../#/">내 사주 이야기 듣기</a>
+  <p class="fine">첫 네 장 무료 · 한 장 1,990원 · 전체 9,900원</p>
+</section>
+
+<section class="seo-topics" aria-label="주제별 무료 풀이">
+<h2>주제 골라 무료 풀이 보기</h2>
+<ul>
+<li><a href="../#/wealth"><b>재물운 · 산군 선생</b><span>돈이 새는 자리와 버는 재주 — 첫 네 장 무료</span></a></li>
+<li><a href="../#/love"><b>연애운 · 도화 낭자</b><span>인연이 오는 때와 마음의 결 — 첫 네 장 무료</span></a></li>
+<li><a href="../#/relation"><b>인간관계·구설운 · 월하 각시</b><span>사람 사이의 거리와 말 — 첫 네 장 무료</span></a></li>
+<li><a href="../#/match"><b>궁합 · 애기 동자</b><span>두 사람이 부딪히는 자리 — 첫 네 장 무료</span></a></li>
+<li><a href="../#/newyear"><b>신년운세 · 청운 도령</b><span>2027 정미년 열두 달의 흐름 — 첫 네 장 무료</span></a></li>
+</ul>
+</section>
+</main>
+<footer class="seo-foot"><p class="foot-brand">사주서당</p><p class="foot-info">유엑트 · 대표 박동화 · 사업자등록번호 731-05-03601 · 통신판매업 2026-서울마포-3222</p><p class="foot-info">서울특별시 마포구 마포대로 73, 1714호(도화동, 에스케이허브그린)</p><p class="foot-info">고객센터 02-716-7778 · 문의 pdh9612@gmail.com · 호스팅 GitHub, Inc.</p><nav class="foot-links" aria-label="약관 및 정책"><a href="../terms.html">이용약관</a><a href="../privacy.html">개인정보처리방침</a><a href="../refund.html">환불정책</a><a href="../#/wealth">상품 안내</a></nav><p class="foot-copy">오락 목적의 콘텐츠 · © 2026 사주서당 · sajuseodang.kr</p><p class="foot-refund">결제·열람 전에는 전액 환불, 열어 본 뒤에는 청약철회가 제한됩니다</p></footer>
+</div>
+</div>
+<script src="../engine.js?v=13"></script>
+<script>
+(function () {
+  var E = window.HYEngine;
+  var form = document.getElementById('mn-form');
+  var out = document.getElementById('mn-out');
+  var msg = document.getElementById('mn-msg');
+  var birth = document.getElementById('mn-birth');
+  var leapEl = document.getElementById('mn-leap');
+  var leapWrap = document.getElementById('mn-leap-wrap');
+  var hoursHost = document.getElementById('mn-hours');
+  if (!E || !form || !out) return;
+
+  var ZODIAC_KO = ['쥐', '소', '호랑이', '토끼', '용', '뱀', '말', '양', '원숭이', '닭', '개', '돼지'];
+  var HOUR_KO = { 0: '자시', 2: '축시', 4: '인시', 6: '묘시', 8: '진시', 10: '사시', 12: '오시', 14: '미시', 16: '신시', 18: '유시', 20: '술시', 22: '해시' };
+  var EL_COLOR = { mok: 'var(--mok)', hwa: 'var(--hwa)', to: 'var(--to)', geum: 'var(--geum)', su: 'var(--su)' };
+  var state = { cal: 'solar', leap: false, hour: null, hourSet: false };
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function dstr(y, m, d) { return y + '.' + pad2(m) + '.' + pad2(d); }
+
+  function paintHours() {
+    Array.prototype.forEach.call(hoursHost.querySelectorAll('button'), function (b) {
+      var v = b.getAttribute('data-hour');
+      var on = (v === 'none') ? !state.hourSet : (state.hourSet && String(state.hour) === v);
+      b.classList.toggle('is-on', on);
+    });
+  }
+  hoursHost.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button[data-hour]') : null;
+    if (!b) return;
+    var v = b.getAttribute('data-hour');
+    if (v === 'none') { state.hourSet = false; state.hour = null; }
+    else { state.hourSet = true; state.hour = +v; }
+    paintHours();
+  });
+  Array.prototype.forEach.call(form.querySelectorAll('[data-cal]'), function (b) {
+    b.addEventListener('click', function () {
+      state.cal = b.getAttribute('data-cal');
+      Array.prototype.forEach.call(form.querySelectorAll('[data-cal]'), function (x) { x.classList.toggle('is-on', x === b); });
+      leapWrap.classList.toggle('is-hidden', state.cal !== 'lunar');
+      var lb = document.getElementById('mn-birth-label');
+      if (lb) lb.textContent = '생년월일 (' + (state.cal === 'lunar' ? '음력' : '양력') + ' 8자리)';
+      birth.setAttribute('placeholder', state.cal === 'lunar' ? '예: 19960418 (음력)' : '예: 19960503');
+    });
+  });
+  leapWrap.classList.add('is-hidden');
+  leapEl.addEventListener('change', function () { state.leap = !!leapEl.checked; });
+  birth.addEventListener('input', function () {
+    var v = String(birth.value || '').replace(/\D/g, '').slice(0, 8);
+    if (v !== birth.value) birth.value = v;
+    msg.textContent = '';
+  });
+
+  function readBirth(raw) {
+    var v = String(raw || '').replace(/\D/g, '');
+    if (v.length !== 8) return null;
+    var y = +v.slice(0, 4), m = +v.slice(4, 6), d = +v.slice(6, 8);
+    if (y < 1930 || y > 2026) return { err: '1930년 이후 출생만 볼 수 있습니다.' };
+    var dt = new Date(y, m - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return { err: '그 날짜는 달력에 없습니다. 다시 확인해 주십시오.' };
+    return { y: y, m: m, d: d };
+  }
+
+  function run() {
+    msg.textContent = '';
+    var bd = readBirth(birth.value);
+    if (!bd) { msg.textContent = '생년월일 여덟 자리를 입력해 주십시오. 예: 19960503'; birth.focus(); return; }
+    if (bd.err) { msg.textContent = bd.err; return; }
+
+    var sy = bd.y, sm = bd.m, sd = bd.d, lunarNote = '';
+    if (state.cal === 'lunar') {
+      if (!E.LUNAR[String(bd.y)]) { msg.textContent = '이 해의 음력 자료가 없습니다. 양력으로 바꿔 주십시오.'; return; }
+      var jdn = E.lunarToJdn(bd.y, bd.m, bd.d, state.leap);
+      if (jdn == null) { msg.textContent = state.leap ? '그 달은 윤달이 없거나 날짜를 찾을 수 없습니다.' : '그 음력 날짜는 찾을 수 없습니다. 다시 확인해 주십시오.'; return; }
+      var sol = E.jdnToDate(jdn);
+      sy = sol.y; sm = sol.m; sd = sol.d;
+      lunarNote = '음력 ' + dstr(bd.y, bd.m, bd.d) + (state.leap ? ' (윤달)' : '') + ' → 양력 ' + dstr(sy, sm, sd);
+    }
+
+    var inp = { y: sy, m: sm, d: sd };
+    if (state.hourSet) inp.hour = state.hour;
+    var sj;
+    try { sj = E.makeSaju(inp); } catch (e) { msg.textContent = '계산 중 문제가 생겼습니다. 입력을 다시 확인해 주십시오.'; return; }
+    if (!sj || !sj.pillars || sj.pillars[2].s == null) { msg.textContent = '계산하지 못했습니다. 입력을 다시 확인해 주십시오.'; return; }
+
+    var oc = E.ohaengCount(sj);
+    var total = 0;
+    E.EL_ORDER.forEach(function (k) { total += oc[k]; });
+    var many = E.EL_ORDER.slice().sort(function (a, b) { return oc[b] - oc[a]; })[0];
+    var lack = E.EL_ORDER.slice().sort(function (a, b) { return oc[a] - oc[b]; })[0];
+    var dStem = sj.dayStem;
+    var dEl = E.elOfStem(dStem);
+    var yearBranch = sj.pillars[0].b;
+    var labs = ['년주', '월주', '일주', '시주'];
+
+    var pillarsHtml = sj.pillars.map(function (p, i) {
+      if (p.s == null || p.b == null) {
+        return '<div class="mn-pil is-off"><span class="mn-pil-l">' + labs[i] + '</span><b class="mn-g">—</b><em>시간 모름</em></div>';
+      }
+      return '<div class="mn-pil"><span class="mn-pil-l">' + labs[i] + '</span>' +
+        '<b class="mn-g">' + esc(E.STEM[p.s]) + esc(E.BRANCH[p.b]) + '</b>' +
+        '<em>' + esc(E.STEM_KO[p.s] + E.BRANCH_KO[p.b]) + ' · ' + esc(E.EL_KO[E.elOfStem(p.s)]) + esc(E.EL_KO[E.elOfBranch(p.b)]) + '</em></div>';
+    }).join('');
+
+    var ohHtml = E.EL_ORDER.map(function (k) {
+      var v = oc[k], w = total ? Math.round(v / total * 100) : 0;
+      return '<div class="oh-row"><span class="oh-k">' + esc(E.EL_HAN[k]) + '</span>' +
+        '<span class="oh-bar"><i style="width:' + (v === 0 ? 0 : Math.max(6, w)) + '%;background:' + EL_COLOR[k] + '"></i></span>' +
+        '<span class="oh-v">' + v + '</span></div>';
+    }).join('');
+
+    var hourTxt = state.hourSet ? (HOUR_KO[state.hour] || (state.hour + '시')) : '모름 · 시주 없이 여섯 글자';
+    var boundary = (sj.flags && sj.flags.showBoundaryNote) ? '<p class="hint">' + esc(sj.flags.boundaryNote) + '</p>' : '';
+
+    out.innerHTML = '<div class="mn-summary">' +
+      '<p class="mn-srow"><span>양력 <b>' + dstr(sy, sm, sd) + '</b></span>' +
+      '<span>시간 <b>' + esc(hourTxt) + '</b></span>' +
+      '<span>띠 <b>' + ZODIAC_KO[yearBranch] + '띠</b></span></p>' +
+      (lunarNote ? '<p class="mn-srow" style="margin-top:4px"><span>' + esc(lunarNote) + '</span></p>' : '') +
+      '<div class="mn-pillars">' + pillarsHtml + '</div>' +
+      '<p class="mn-dayline">일간(나에 해당하는 글자)은 <b>' + esc(E.STEM[dStem] + ' ' + E.STEM_KO[dStem]) + '</b> · ' + esc(E.EL_NAME[dEl]) + '입니다.</p>' +
+      boundary +
+      '</div>' +
+      '<div class="mn-oh"><h3>오행 개수 · ' + total + '글자 기준</h3>' + ohHtml +
+      '<p class="oh-note">가장 많은 기운은 <b>' + esc(E.EL_NAME[many]) + '</b>, 가장 적은 기운은 <b>' + esc(E.EL_NAME[lack]) + '</b>' + (oc[lack] === 0 ? '으로 비어 있습니다.' : '입니다.') + '</p></div>' +
+      '<p class="seo-note">이 화면은 태어난 해·달·날·시의 여덟 글자와 오행 개수만 세어 보여 줍니다. 풀이가 아니며, 입력한 생년월일은 어디에도 저장되지 않습니다.</p>';
+
+    if (out.scrollIntoView) setTimeout(function () { out.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 40);
+  }
+
+  form.addEventListener('submit', function (e) { e.preventDefault(); run(); });
+  birth.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); run(); } });
+})();
+</script>
+</body>
+</html>

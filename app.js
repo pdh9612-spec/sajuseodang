@@ -394,7 +394,7 @@
     var kids = [].slice.call(host.children).filter(function (el) {
       if (!el || el.nodeType !== 1) return false;
       if (/^(SCRIPT|STYLE|CANVAS|LINK)$/.test(el.tagName)) return false;
-      if (el.classList.contains('subbar') || el.classList.contains('topbar') || el.classList.contains('ribbon')) return false;
+      if (el.classList.contains('subbar') || el.classList.contains('topbar') || el.classList.contains('ribbon') || el.classList.contains('hd-card')) return false;
       if (el.classList.contains('res-card')) return false;
       if (el.classList.contains('rv')) return false;
       return true;
@@ -938,11 +938,9 @@
     var host = $('#view-home');
     var html = '';
 
-    /* v51 — 띠바: 누르면 「오늘의 띠별 한 줄」로 간다는 것이 바로 보이게(오른쪽 「보러가기 ›」 밑줄) */
-    html += '<button type="button" class="ribbon" data-tab-go="daily" aria-label="오늘의 띠별 한 줄 보러가기">' +
-      '<span class="ribbon-mark" aria-hidden="true">今</span>' +
-      '<b>오늘의 한 줄</b><i>열두 띠 · 출생연도별</i>' +
-      '<span class="ribbon-go">보러가기<u aria-hidden="true">›</u></span></button>';
+    /* v55 — 홈 첫 화면 「오늘의 한 줄」 카드(날짜 · 내 띠 · 한 줄). v51 띠바를 카드로 승격했다.
+       저장된 출생연도가 없거나 엔진을 못 읽으면 기존 띠바 그대로. */
+    html += homeDailyHtml();
 
     /* v51 — 우측 부적소·내 사주: 상자 테두리·평면 배경을 걷어내고 서당 씰·명조 글자만 남긴다 */
     html += '<header class="topbar"><div class="brand"><span class="seal">四柱<br>書堂</span><span class="brand-txt">사주서당</span></div>' +
@@ -966,10 +964,16 @@
       '<li><h4>만세력은 같은 엔진, 해석은 우리 것</h4><p>절기·음력·윤달까지 직접 계산합니다.</p></li>' +
       '</ul></section>';
 
+    /* v55 — 「서당에 다녀간 이야기」 최근 후기 3개 자리. data/reviews.json을 읽어 그린다 */
+    html += '<section class="block reviews-sec" id="reviews-sec" aria-label="서당에 다녀간 이야기">' +
+      '<div class="block-head"><h2>서당에 다녀간 이야기</h2><p>먼저 풀이를 읽어 본 분들이 남긴 소감입니다.</p></div>' +
+      '<div class="reviews-list" id="reviews-list" aria-live="polite"></div></section>';
+
     html += footHtml();
     host.innerHTML = html;
     anim();
     initFan();
+    loadReviews();
   }
 
   /* 홈 하단 배너 — 부적소(20종 도감)로 바로 들어가는 자리 */
@@ -1042,6 +1046,133 @@
       '<a href="https://okbfex.kbstar.com/quics?page=C021590&amp;cc=b034066:b035526&amp;mHValue=44143862fe46d87aa8d60a05b320f01d" target="_blank" rel="noopener" title="KB국민은행 에스크로 구매안전서비스 확인">구매안전서비스</a></nav>' +
       '<p class="foot-copy">오락 목적의 콘텐츠 · © 2026 사주서당 · sajuseodang.kr</p>' +
       '<p class="foot-refund"><a href="' + esc(CONFIG.LEGAL.refund) + '">환불 안내</a> · 결제·열람 전에는 전액 환불, 열어 본 뒤에는 청약철회가 제한됩니다</p></footer>';
+  }
+
+  /* ---------------------------------------------------------
+     v55 — 후기 자리 (정적 JSON + 외부 폼)
+     · 화면은 data/reviews.json만 읽는다. 공개 JSON에는 이름·생년·연락처·동의 기록을 넣지 않는다.
+     · 수집은 외부 폼(또는 메일)으로 받고, 공개 동의를 확인한 글만 사람이 손으로 JSON에 옮긴다.
+     · 지인에게 무료로 열어 준 후기에는 disclosure(대가 표시)를 반드시 적는다.
+     --------------------------------------------------------- */
+  var REVIEWS = {
+    url: 'data/reviews.json',
+    formUrl: '',                       /* 외부 폼 주소(구글 폼 등) — 확정 전까지 비워 둔다. 비면 메일 링크로 연다 */
+    formEntries: { teacher: '', menu: '' },   /* 폼 사전 채움 항목 이름(선택, 예: entry.123456) */
+    mail: CONFIG.BIZ.email || '',
+    minShow: 3,                        /* 홈 「서당에 다녀간 이야기」에 카드를 띄우는 최소 개수 */
+    showEmpty: true                    /* 3개 미만일 때 빈 자리 문구를 보여 줄지(숨기려면 false) */
+  };
+  var REVIEW_ASK = {
+    title: '서당에 소감을 남겨 주세요.',
+    sub: '좋았던 점도 아쉬웠던 점도 편하게 적어 주세요.',
+    lines: {
+      wealth: '오늘 들은 이야기가 어떠했나. 마음에 남은 것이 있다면 짧게 적어 두게.',
+      love: '오늘 나눈 이야기 중 마음에 남은 말이 있나요? 짧은 소감도 좋아요.',
+      relation: '오늘 이야기가 어떠셨는지요. 좋았던 점도 아쉬웠던 점도 편히 남겨 주세요.',
+      match: '오늘 내 이야기는 어땠어? 좋았던 것도 아쉬웠던 것도 말해 줘.',
+      newyear: '앞으로의 일을 생각하는 데 도움이 되었나요? 오늘 풀이에 대한 소감을 들려주세요.'
+    },
+    cta: '후기 남기기',
+    note: '후기는 선생 이름·풀이 주제·소감만 받습니다. 이름과 생년월일은 받지 않고, 공개에 동의하신 글만 서비스에 싣습니다. 지인에게 무료로 열어 준 분은 그 사실을 함께 적어 주세요.',
+    empty: '풀이를 읽은 분들의 소감이 이곳에 차곡차곡 쌓입니다.',
+    emptySub: '풀이를 마친 뒤 소감을 남겨 주시면 여기에 실어 드려요.'
+  };
+  function reviewAskHref(c) {
+    var ex = C.expertFor(c.menu), pd = C.PRODUCTS[c.menu] || {};
+    if (REVIEWS.formUrl) {
+      var q = [];
+      if (REVIEWS.formEntries.teacher) q.push(encodeURIComponent(REVIEWS.formEntries.teacher) + '=' + encodeURIComponent(ex.name));
+      if (REVIEWS.formEntries.menu) q.push(encodeURIComponent(REVIEWS.formEntries.menu) + '=' + encodeURIComponent(pd.name || c.menu));
+      return REVIEWS.formUrl + (q.length ? (REVIEWS.formUrl.indexOf('?') >= 0 ? '&' : '?') + q.join('&') : '');
+    }
+    var subj = '[사주서당 후기] ' + ex.name + ' · ' + (pd.name || c.menu);
+    var body = '선생: ' + ex.name + '\n주제: ' + (pd.name || c.menu) + '\n\n오늘의 소감:\n\n\n' +
+      '(공개에 동의하시면 이 문장을 남겨 주세요. 이름·생년월일은 적지 마세요. 무료로 받으셨다면 그 사실도 적어 주세요.)';
+    return 'mailto:' + REVIEWS.mail + '?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(body);
+  }
+  function reviewAskHtml(c) {
+    if (!c || !isOpen(c, 'full')) return '';
+    var line = REVIEW_ASK.lines[c.menu] || REVIEW_ASK.lines.wealth;
+    /* 월하 각시 요청문은 부제와 문구가 겹쳐 부제를 생략한다 */
+    var sub = line.indexOf('아쉬웠던') >= 0 ? '' : REVIEW_ASK.sub;
+    return '<section class="sec v55-review-ask" id="review-ask">' +
+      '<p class="rva-k">' + esc(REVIEW_ASK.title) + '</p>' +
+      '<p class="rva-by">' + esc(line) + '</p>' +
+      (sub ? '<p class="rva-sub">' + esc(sub) + '</p>' : '') +
+      '<a class="cta cta-sub cta-sm rva-cta" href="' + esc(reviewAskHref(c)) + '"' + (REVIEWS.formUrl ? ' target="_blank" rel="noopener"' : '') + '>' + esc(REVIEW_ASK.cta) + '</a>' +
+      '<p class="fine">' + esc(REVIEW_ASK.note) + '</p>' +
+      '</section>';
+  }
+  function reviewCardHtml(it) {
+    if (!it || typeof it.text !== 'string' || !it.text.trim()) return '';
+    var menu = it.menu || '';
+    var ex = C.PRODUCTS[menu] ? C.expertFor(menu) : null;
+    var teacher = it.teacher || (ex ? ex.name : '');
+    var subject = (C.PRODUCTS[menu] && C.PRODUCTS[menu].name) || it.subject || '';
+    var date = it.date ? String(it.date).replace(/-/g, '.') : '';
+    return '<li class="rv-card">' +
+      '<p class="rv-text">“' + esc(String(it.text).trim()) + '”</p>' +
+      '<p class="rv-meta"><b>' + esc(teacher) + '</b>' + (subject ? '<span>' + esc(subject) + '</span>' : '') +
+      (date ? '<em>' + esc(date) + '</em>' : '') + '</p>' +
+      (it.disclosure ? '<p class="rv-disc">' + esc(it.disclosure) + '</p>' : '') +
+      '</li>';
+  }
+  function renderReviews(el, items, max) {
+    if (!el) return;
+    max = max || 3;
+    var body = document.getElementById('reviews-list');
+    if (!body) return;
+    var list = (items || []).filter(function (x) { return x && typeof x.text === 'string' && x.text.trim(); }).slice(0, max);
+    if (list.length < REVIEWS.minShow) {
+      el.classList.add('is-empty');
+      if (!REVIEWS.showEmpty) { el.style.display = 'none'; body.innerHTML = ''; return; }
+      body.innerHTML = '<div class="rv-empty"><p>' + esc(REVIEW_ASK.empty) + '</p>' +
+        '<span>' + esc(REVIEW_ASK.emptySub) + '</span>' +
+        (list.length ? '<ul class="rv-list">' + list.map(reviewCardHtml).join('') + '</ul>' : '') + '</div>';
+      return;
+    }
+    el.classList.remove('is-empty');
+    body.innerHTML = '<ul class="rv-list">' + list.map(reviewCardHtml).join('') + '</ul>';
+  }
+  var REVIEWS_CACHE = null;
+  function loadReviews() {
+    var el = $('#reviews-sec'); if (!el) return;
+    if (REVIEWS_CACHE) { renderReviews(el, REVIEWS_CACHE); return; }
+    if (typeof fetch !== 'function') { renderReviews(el, []); return; }
+    fetch(REVIEWS.url, { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        REVIEWS_CACHE = (j && Array.isArray(j.items)) ? j.items : [];
+        var h = $('#reviews-sec'); if (h) renderReviews(h, REVIEWS_CACHE);
+      })
+      .catch(function () { var h = $('#reviews-sec'); if (h) renderReviews(h, []); });
+  }
+
+  /* ---------------------------------------------------------
+     v55 — 12장 직답 아래 「다른 질문으로 다시 묻기」
+     기존 상담 동선(data-start)을 그대로 재사용한다: 저장된 사주가 있으면 확인 1회 뒤 상황·질문만 묻는다.
+     --------------------------------------------------------- */
+  var MORE_ASK_LINE = {
+    wealth: '물음이 더 있거든 새로 펴 보게. 펼치는 값은 따로일세.',
+    love: '궁금한 게 또 생기면 새 질문으로 다시 열어 봐요. 처음 네 장은 무료예요.',
+    relation: '더 궁금한 것이 생기시면 새 질문으로 다시 여시지요. 처음 네 장은 그냥 보세요.',
+    match: '물어볼 게 더 있으면 새로 시작해 봐. 처음 네 장은 공짜야.',
+    newyear: '새해에 궁금한 점이 더 생기면 새 질문으로 다시 살펴보세요. 처음 네 장은 무료예요.'
+  };
+  function moreAskHtml(c) {
+    if (!c || !isOpen(c, 'full')) return '';
+    var cur = c.menu;
+    var others = Object.keys(FAN_TAG).filter(function (k) { return k !== cur; });
+    return '<section class="sec v55-more" id="more-ask">' +
+      '<div class="sec-top"><h3>다른 질문이 생겼다면</h3><span>새 질문으로 풀이 열기</span></div>' +
+      '<p class="ma-line">' + esc(MORE_ASK_LINE[cur] || MORE_ASK_LINE.wealth) + '</p>' +
+      '<button type="button" class="cta cta-sub cta-sm" data-start="' + esc(cur) + '">' + esc(C.expertFor(cur).name) + '에게 다른 질문으로 다시 묻기</button>' +
+      '<div class="ma-topics"><p class="ma-tk">다른 주제의 선생에게 묻기</p><div class="ma-chips">' +
+      others.map(function (k) {
+        return '<button type="button" class="ma-chip" data-start="' + k + '"><b>' + esc(FAN_TAG[k]) + '</b><span>' + esc(C.expertFor(k).name) + '</span></button>';
+      }).join('') + '</div></div>' +
+      '<p class="fine">새 질문으로 다시 물으면 풀이가 처음부터 새로 시작됩니다. 처음 네 장은 무료이고, 펼치는 값은 따로예요. 이미 연 장은 이 기기의 「내 사주」에 그대로 남습니다.</p>' +
+      '</section>';
   }
 
   /* ---------------------------------------------------------
@@ -1944,6 +2075,9 @@
       '<h4>' + esc(c.tone.name) + '의 총평</h4>' +
       '<p>“' + esc(c.toneEnd) + '”</p></div>';
 
+    /* v55 — 전체 열람 끝 화면: 선생별 후기 요청 + 폼(또는 메일) 링크. 전체 해금일 때만 */
+    html += reviewAskHtml(c);
+
     /* 2026-12-25 — 총평 바로 아래 중복 고지 박스(AI 고지·사업자 정보 표·약관·절입 안내)를 걷어내고
        아래 AI 고지 한 줄 + 공식 하단 푸터(footHtml)만 남긴다. 절입 경계 출생 안내만 해당 사용자에게 한 줄로 유지. */
     if (BOUNDARY) html += '<p class="fine center">' + esc(BOUNDARY) + '</p>';
@@ -2388,6 +2522,8 @@
       }
       /* v49 — 질문 직답은 12장으로 이동했다. 별도 직답 카드(qAnswerCard)는 띄우지 않는다 */
       h += '<div class="sec"><p class="closing">' + esc(c.tone.close) + '</p></div>';
+      /* v55 — 12장 직답 아래 「다른 질문으로 다시 묻기」 (기존 상담 동선 재사용) */
+      h += moreAskHtml(c);
       return h;
     }
     h += openedZone(c);
@@ -3486,18 +3622,30 @@
     if (legacyCopy(txt)) done(); else fail();
   }
 
-  /* ---------- 친구 초대 링크 (?invite=) — 이름·생년월일 없이 유형만 ---------- */
+  /* ---------- 친구 초대 링크 (#invite=) — 이름·생년월일 없이 사주 파생값만 ----------
+     v55 — 2단계: 일간(s)에 더해 일지(db)와 오행 개수(el, 여섯 글자)를 링크에 담는다.
+     이름·생년월일·년주·질문은 넣지 않는다. 파생값도 사주 일부라 복사 전에 고지한다(shareInviteCopy).
+     ?invite= v2 링크는 계속 읽는다. 새 링크는 서버 접속 기록에 남지 않게 #을 쓴다. */
+  function ocSixOf(sj) {
+    var c = { mok: 0, hwa: 0, to: 0, geum: 0, su: 0 };
+    for (var i = 0; i < 3; i++) {
+      var p = sj.pillars[i]; if (!p) continue;
+      if (p.s !== null && p.s !== undefined) c[E.elOfStem(p.s)] += 1;
+      if (p.b !== null && p.b !== undefined) c[E.elOfBranch(p.b)] += 1;
+    }
+    return E.EL_ORDER.map(function (k) { return c[k]; });
+  }
   function invitePayload(c) {
     var tIdx = 0;
     C.TYPE8.forEach(function (x, i) { if (x === c.type8) tIdx = i; });
     return {
-      v: 2, s: c.sj.dayStem, t: tIdx, p: c.menu,
+      v: 3, s: c.sj.dayStem, db: c.sj.dayBranch, el: ocSixOf(c.sj), t: tIdx, p: c.menu,
       k: C.util.keyTags(c),
       c: (hash(String(c.seed || c.sjWord)) % 46656).toString(36)
     };
   }
   function inviteUrl(c) {
-    return location.origin + location.pathname + '?invite=' + encodeShare(invitePayload(c));
+    return location.origin + location.pathname + '#invite=' + encodeShare(invitePayload(c));
   }
   function inviteParam() {
     var q = (location.search || '').replace(/^\?/, '');
@@ -3539,9 +3687,26 @@
       shareResultCard(c, fallback);
     }
   }
+  /* v55 — 초대 링크에는 사주 일부(일간·일지·오행 개수)가 담긴다. 복사 전에 한 번 알리고 확인을 받는다 */
   function shareInviteCopy(anchor) {
     if (!CTX) return;
-    copyText(inviteUrl(CTX), '친구 초대 링크를 복사했습니다. 카톡에 붙여 넣으십시오', anchor);
+    var old = document.getElementById('inv-notice');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var box = document.createElement('div');
+    box.id = 'inv-notice';
+    box.innerHTML = '<div class="inv-notice" role="note">' +
+      '<p><b>복사하기 전에 확인해 주세요.</b> 초대 링크에는 이름과 생년월일이 아니라 사주 일부(일간·일지·오행 개수)와 유형·키워드가 담깁니다. 링크를 받은 사람은 누구나 열어 볼 수 있어요.</p>' +
+      '<button type="button" class="cta cta-sub cta-sm" data-invite-copy-now>위 내용 확인, 링크 복사하기</button>' +
+      '<button type="button" class="inv-notice-x" data-invite-copy-cancel>닫기</button></div>';
+    var host = (anchor.closest && anchor.closest('.v29-invite, .v44-share, .rc-links, .share-links')) || anchor.parentNode;
+    host.parentNode.insertBefore(box, host.nextSibling);
+    if (box.scrollIntoView) box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  function inviteCopyNow(btn) {
+    if (!CTX) return;
+    var box = document.getElementById('inv-notice');
+    copyText(inviteUrl(CTX), '초대 링크를 복사했습니다. 카톡에 붙여 넣으십시오', btn);
+    if (box && box.parentNode) box.parentNode.removeChild(box);
   }
 
   /* ---------- 사주 맞춤 부적 이미지 (미리 그린 붓글씨 한지 부적) ---------- */
@@ -4208,12 +4373,81 @@
     var kws = [type.name, ig.img, E.EL_KO[lackEl] + ' 부족'];
     return { score: score, line: base.line, rel: rel, ig: ig, type: type, kws: kws, sj: sj };
   }
+  /* v55 — 2단계 초대: 「두 사람 미리보기」.
+     링크에는 초대자의 파생값(일간·일지·오행 개수)만 있고, 받은 사람의 생년월일은 브라우저 안에서만 계산한다.
+     본편 궁합 01~04장과 다른 간이 미리보기라 화면 이름을 「두 사람 미리보기」로 한다(01~02장이라 부르지 않는다). */
+  var INV_REL_KO = { same: '같은 기운', igive: '내가 내어주는 사이', iget: '내가 받는 사이', ipress: '내가 누르는 사이', press: '눌리는 사이' };
+  var BR_REL = {
+    same: { ko: '겹침', line: '두 사람 일지가 같은 자리예요. 닮은 만큼 부딪힐 때도 같은 곳에서 부딪히기 쉬워요.' },
+    hap6: { ko: '육합', line: '두 사람 일지가 짝을 이루는 자리예요. 가까워지는 힘이 있는 만큼 서로에게 기대려는 마음도 커지기 쉬워요.' },
+    hap3: { ko: '삼합', line: '두 사람 일지가 같은 편을 이루는 자리예요. 함께할 때 힘이 커지지만, 약속은 한 번 더 확인하는 편이 좋아요.' },
+    chung: { ko: '충', line: '두 사람 일지가 서로 마주 보는 자리예요. 자극이 되는 만큼 부딪히기 쉬워서, 순서를 정해 말하는 편이 좋아요.' },
+    hyeong: { ko: '형', line: '두 사람 일지가 서로를 긁는 자리예요. 사소한 말이 길어지기 쉬우니, 한 박자 늦춰 답해 보세요.' },
+    pa: { ko: '파', line: '두 사람 일지가 어긋나기 쉬운 자리예요. 약속과 계획을 글로 남겨 두면 오해가 줄어요.' },
+    hae: { ko: '해', line: '두 사람 일지가 서로 어긋나 오해가 생기기 쉬운 자리예요. 짐작 대신 말로 확인해 보세요.' },
+    none: { ko: '무관', line: '두 사람 일지 사이에 특별한 합이나 충이 없는 자리예요. 큰 자극 없이 평소의 흐름대로 가기 쉬워요.' }
+  };
+  function invitePreview(p, raw) {
+    var bd = parseSix(raw);
+    if (!bd) return null;
+    var sj;
+    try { sj = E.makeSaju({ y: bd.y, m: bd.m, d: bd.d, hour: null }); } catch (e) { return null; }
+    if (!sj || !sj.pillars || sj.pillars[2].s == null) return null;
+    var myEl = E.elOfStem(sj.dayStem), invEl = E.elOfStem(p.s);
+    var rel = E.relation(myEl, invEl);
+    var base = INV_REL[rel] || INV_REL.same;
+    var ig = C.ILGAN[sj.dayStem];
+    var type = C.TYPE8[E.typeIndex(sj)] || C.TYPE8[0];
+    var mySix = ocSixOf(sj);
+    var invSix = (p.el && p.el.length === 5) ? p.el : null;
+    var br = (typeof HYZodiacDaily !== 'undefined' && HYZodiacDaily.relationOf && typeof p.db === 'number')
+      ? HYZodiacDaily.relationOf(sj.dayBranch, p.db) : 'none';
+    var myOc = {}, invOc = {}, sum = [];
+    E.EL_ORDER.forEach(function (k, i) {
+      myOc[k] = mySix[i]; invOc[k] = invSix ? invSix[i] : null;
+      sum.push({ k: k, v: mySix[i] + (invSix ? invSix[i] : 0) });
+    });
+    var many = sum.slice().sort(function (a, b) { return b.v - a.v; })[0];
+    var lack = sum.slice().sort(function (a, b) { return a.v - b.v; })[0];
+    return { rel: rel, line: base.line, br: br, ig: ig, type: type, sj: sj, myOc: myOc, invOc: invOc, many: many.k, lack: lack.k };
+  }
+  function invPreviewHtml(p, r) {
+    var br = BR_REL[r.br] || BR_REL.none;
+    var invIg = C.ILGAN[p.s];
+    var invType = C.TYPE8[p.t] || C.TYPE8[0];
+    var kws = (p.k && p.k.length ? p.k : [r.type.name, r.ig.img, '']).filter(Boolean).slice(0, 3);
+    var rows = E.EL_ORDER.map(function (k) {
+      var col = { mok: 'var(--mok)', hwa: 'var(--hwa)', to: 'var(--to)', geum: 'var(--geum)', su: 'var(--su)' }[k];
+      var mine = r.myOc[k], theirs = r.invOc[k];
+      return '<div class="pvp-el-row"><span class="pvp-el-k">' + esc(E.EL_KO[k]) + '</span>' +
+        '<span class="pvp-el-bars"><i style="width:' + (mine ? Math.max(10, Math.round(mine / 6 * 100)) : 0) + '%;background:' + col + '"></i>' +
+        (theirs == null ? '' : '<i class="is-them" style="width:' + (theirs ? Math.max(10, Math.round(theirs / 6 * 100)) : 0) + '%;background:' + col + '"></i>') + '</span>' +
+        '<span class="pvp-el-v">' + mine + (theirs == null ? '' : ' · ' + theirs) + '</span></div>';
+    }).join('');
+    return '<div class="inv-out v55-preview">' +
+      '<p class="inv-kicker">두 사람 미리보기</p>' +
+      '<p class="inv-line">' + esc(r.line) + '</p>' +
+      '<div class="pvp-rows">' +
+      '<div class="pvp-row"><span>일간</span><b>내 ' + esc(E.STEM[r.sj.dayStem] + ' ' + r.ig.ko) + ' × 친구 ' + esc(invIg.han + ' ' + invIg.ko) + '</b><em>' + esc(INV_REL_KO[r.rel] || '') + '</em></div>' +
+      '<div class="pvp-row"><span>일지</span><b>내 ' + esc(E.BRANCH[r.sj.dayBranch]) + ' × 친구 ' + esc(E.BRANCH[p.db]) + '</b><em>' + esc(br.ko) + '</em></div>' +
+      '<p class="inv-note">' + esc(br.line) + '</p></div>' +
+      '<div class="pvp-el"><p class="pvp-el-legend"><b>오행 개수</b><span>내 · 친구 (여섯 글자씩 · 시간 제외)</span></p>' + rows + '</div>' +
+      '<p class="inv-note">둘을 합치면 ' + esc(E.EL_KO[r.many]) + ' 기운이 가장 많고, ' + esc(E.EL_KO[r.lack]) + ' 기운이 가장 적어요.</p>' +
+      '<p class="inv-note">두 사람 일간·일지와 오행 개수만 대 본 미리보기예요. 여덟 글자(시간을 알면 시주까지)와 상황·질문까지 함께 보는 궁합 본편 무료 네 장과는 달라요.</p>' +
+      '<div class="kw-row">' + kws.map(function (x, i) { return '<span class="kw"><i>' + (i + 1) + '</i>' + esc(x) + '</span>'; }).join('') + '</div>' +
+      '<p class="inv-my">내 유형은 <b>' + esc(r.type.name) + '</b>, 일간은 <b>' + esc(r.ig.ko) + ' ' + esc(r.ig.img) + '</b>입니다.</p>' +
+      '<p class="inv-my">친구는 <b>' + esc(invType.name) + '</b>, 일간은 <b>' + esc(invIg.ko) + ' ' + esc(invIg.img) + '</b>이에요.</p>' +
+      '<button type="button" class="cta cta-main" data-start="match">두 사람 궁합 본편 무료로 보기</button>' +
+      '<button type="button" class="cta cta-ghost cta-sm" data-start="wealth">내 사주로 다음 궁금증 열기</button>' +
+      '</div>';
+  }
   function renderInvite() {
     var raw = inviteParam();
     var p = decodeShare(raw);
     var host = $('#view-invite');
     if (!host) return;
-    if (!p || !C.ILGAN[p.s] || p.v !== 2) {
+    var isV3 = !!(p && p.v === 3 && typeof p.db === 'number' && p.el && p.el.length === 5);
+    if (!p || !C.ILGAN[p.s] || (p.v !== 2 && !isV3)) {
       host.innerHTML = '<header class="subbar"><button type="button" class="icon-btn" data-back="home" aria-label="뒤로">←</button>' +
         '<span class="subbar-title">친구가 보낸 사주</span></header><div class="empty"><p>초대 링크가 올바르지 않습니다.</p>' +
         '<span>친구에게 링크를 다시 받아 주십시오. 링크에는 이름과 생년월일이 들어가지 않습니다.</span>' +
@@ -4231,13 +4465,13 @@
       '<h1 class="inv-h"><b>' + esc(type.name) + '</b>이 보낸 사주</h1>' +
       '<p class="inv-sub">' + esc(ig.img) + ' · ' + esc(ig.core) + '</p>' +
       '<div class="kw-row">' + kws.map(function (x, i) { return '<span class="kw"><i>' + (i + 1) + '</i>' + esc(x) + '</span>'; }).join('') + '</div>' +
-      '<div class="inv-form"><p class="inv-label">내 생년월일 여섯 자리만 넣으면 두 사람 기운이 몇 점인지 바로 나옵니다.</p>' +
+      '<div class="inv-form"><p class="inv-label">' + (isV3 ? '내 생년월일 여섯 자리만 넣으면 두 사람 미리보기가 바로 나옵니다. (양력)' : '내 생년월일 여섯 자리만 넣으면 두 사람 기운이 몇 점인지 바로 나옵니다.') + '</p>' +
       '<input type="tel" inputmode="numeric" id="inv-birth" class="text-in num" maxlength="6" placeholder="예: 960503" autocomplete="off" />' +
-      '<button type="button" class="cta cta-main" data-invite-go>나랑 궁합 몇 점인지 보기</button>' +
+      '<button type="button" class="cta cta-main" data-invite-go>' + (isV3 ? '두 사람 미리보기 보기' : '나랑 궁합 몇 점인지 보기') + '</button>' +
       '<button type="button" class="cta cta-ghost cta-sm" data-start="destiny">내 사주 넣고 키워드 3개 뽑기</button>' +
       '<p class="fine">생년월일은 이 화면에서 계산에만 쓰고 저장하지 않습니다. 친구에게도 전송되지 않습니다.</p></div>' +
       '<div id="inv-out"></div>' +
-      '<p class="fine">이 링크에는 친구의 이름도 생년월일도 없습니다. 유형·일간·키워드 3개만 담깁니다.</p>' +
+      '<p class="fine">' + (isV3 ? '이 링크에는 친구의 이름도 생년월일도 없습니다. 일간·일지·오행 개수와 유형·키워드만 담깁니다.' : '이 링크에는 친구의 이름도 생년월일도 없습니다. 유형·일간·키워드 3개만 담깁니다.') + '</p>' +
       '</div>';
     host.innerHTML = html;
     show('invite'); setTab(''); hideTabs(false);
@@ -4248,6 +4482,14 @@
     var el = $('#inv-birth');
     var out = $('#inv-out');
     if (!p || !el || !out) return;
+    if (p.v === 3) {
+      var r3 = invitePreview(p, el.value.trim());
+      if (!r3) { toast('생년월일 여섯 자리를 확인해 주십시오. 예: 960503'); return; }
+      out.innerHTML = invPreviewHtml(p, r3);
+      anim();
+      out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
     var r = inviteResult(p, el.value.trim());
     if (!r) { toast('생년월일 여섯 자리를 확인해 주십시오. 예: 960503'); return; }
     out.innerHTML = '<div class="inv-out">' +
@@ -4280,6 +4522,53 @@
   var ZD_PAYLOAD = null; /* 지금 화면에 그린 하루치 묶음 */
   var ZD_MINE_YEAR = 0;  /* 이 기기에 남은 주문의 출생연도(있으면 그 해를 표시) */
 
+  /* v55 — 홈 「오늘의 한 줄」 카드 + 띠 선택 기억(기기에 띠 index만 저장, 생년월일 아님) */
+  var ZODIAC_PICK_KEY = 'sajuseodang.zodiac.v1';
+  function zdPickRead() {
+    try { var raw = localStorage.getItem(ZODIAC_PICK_KEY); if (raw === null) return -1; var n = +raw; return (n >= 0 && n <= 11) ? n : -1; } catch (e) { return -1; }
+  }
+  function zdPickWrite(i) {
+    try { localStorage.setItem(ZODIAC_PICK_KEY, String(((i % 12) + 12) % 12)); } catch (e) { }
+  }
+  /* 홈 카드에 쓸 오늘의 한 줄 고르기.
+     · 저장된 출생연도(주문 기록 → 저장 프로필)가 범위(1958~2007) 안이면 내 띠·내 출생연도의 한 줄.
+     · 없으면 「오늘의 띠별 한 줄」에서 고른 띠 → 그 띠의 출생연도 중 날짜 해시로 한 해를 골라 그 줄.
+     · 띠별 한 줄은 선생 말투가 아니므로 선생 이름은 붙이지 않는다. */
+  function homeDailyPick() {
+    if (typeof HYZodiacDaily === 'undefined') return null;
+    var P = zdBuildLocal(today());
+    if (!P || !P.zodiac || !P.zodiac.length) return null;
+    var y = zdSavedYear();
+    if (y) {
+      var zi = HYZodiacDaily.zodiacOfYear(y), z = P.zodiac[zi], e = null;
+      (z.years || []).forEach(function (x) { if (x.year === y) e = x; });
+      if (e) return { P: P, z: z, e: e, mine: true, year: y };
+    }
+    var pick = zdPickRead();
+    var z2 = P.zodiac[pick >= 0 ? pick : dailyIndex()] || P.zodiac[0];
+    if (!z2.years || !z2.years.length) return null;
+    var e2 = z2.years[hash('homeDaily|' + P.date + '|' + z2.key) % z2.years.length];
+    return { P: P, z: z2, e: e2, mine: false, year: 0 };
+  }
+  function homeDailyHtml() {
+    var pk = homeDailyPick();
+    if (!pk || !pk.e) {
+      /* 엔진을 못 읽으면 v51 띠바 그대로 */
+      return '<button type="button" class="ribbon" data-tab-go="daily" aria-label="오늘의 띠별 한 줄 보러가기">' +
+        '<span class="ribbon-mark" aria-hidden="true">今</span><b>오늘의 한 줄</b><i>열두 띠 · 출생연도별</i>' +
+        '<span class="ribbon-go">보러가기<u aria-hidden="true">›</u></span></button>';
+    }
+    var d = today();
+    var dtxt = d.m + '월 ' + d.d + '일 ' + dowKo(d.dow) + '요일';
+    return '<button type="button" class="hd-card" data-tab-go="daily" aria-label="오늘의 한 줄 — ' + esc(pk.z.ko) + '띠에게 전하는 한마디, 띠별 운세 보기">' +
+      '<span class="hd-top"><span class="ribbon-mark" aria-hidden="true">今</span><b>오늘의 한 줄</b><i>' + dtxt + '</i>' +
+      '<span class="hd-go">' + (pk.mine ? '내 띠 운세 보기' : '열두 띠 운세 보기') + '<u aria-hidden="true">›</u></span></span>' +
+      '<span class="hd-who">' + esc(pk.z.ko) + '띠에게 전하는 한마디' +
+      (pk.mine ? '<em>내 출생연도 ' + pk.year + '년생</em>' : '') + '</span>' +
+      '<span class="hd-line">“' + esc(pk.e.line) + '”</span>' +
+      '</button>';
+  }
+
   function zdSavedYear() {
     try {
       var ords = ordersRead();
@@ -4288,6 +4577,11 @@
         if (y >= HYZodiacDaily.YEAR_FROM && y <= HYZodiacDaily.YEAR_TO) return y;
       }
     } catch (e) { }
+    try {
+      var pf = profileRead();
+      var py = pf && pf.y;
+      if (py >= HYZodiacDaily.YEAR_FROM && py <= HYZodiacDaily.YEAR_TO) return py;
+    } catch (e2) { }
     return 0;
   }
   function zdBuildLocal(d) {
@@ -4319,6 +4613,7 @@
   }
   function zdSelect(i) {
     ZD_SEL = ((i % 12) + 12) % 12;
+    zdPickWrite(ZD_SEL);   /* v55 — 고른 띠를 기억해 다음에 홈 카드·이 화면에 그 띠부터 */
     var host = $('#zd-panel');
     if (host && ZD_PAYLOAD) host.innerHTML = zdPanelHtml(ZD_PAYLOAD);
     $$('#z-grid [data-zodiac]').forEach(function (b) {
@@ -4367,7 +4662,7 @@
     var P = zdBuildLocal(d);
     ZD_PAYLOAD = P;
     ZD_MINE_YEAR = (typeof HYZodiacDaily !== 'undefined') ? zdSavedYear() : 0;
-    if (ZD_SEL < 0) ZD_SEL = ZD_MINE_YEAR ? HYZodiacDaily.zodiacOfYear(ZD_MINE_YEAR) : 0;
+    if (ZD_SEL < 0) ZD_SEL = ZD_MINE_YEAR ? HYZodiacDaily.zodiacOfYear(ZD_MINE_YEAR) : (zdPickRead() >= 0 ? zdPickRead() : 0);
     var html = '';
     html += '<header class="subbar"><button type="button" class="icon-btn" data-back="home" aria-label="뒤로">←</button>' +
       '<span class="subbar-title">오늘의 띠별 한 줄</span></header>';
@@ -4598,7 +4893,7 @@
 
     document.addEventListener('click', function (e) {
       var t = e.target.closest('[data-start],[data-switch],[data-lp],[data-tab],[data-tab-go],[data-back],[data-chat-back],[data-edit],[data-gender],[data-next],[data-skip],[data-cast],[data-intro],[data-unlock],[data-unlock-jump],[data-rc-jump],[data-rc-free],[data-card],[data-copy],[data-daily-card],[data-del],' +
-        '[data-amulet],[data-amulet-card],[data-amulet-share],[data-share-native],[data-invite-copy],[data-invite-go],' +
+        '[data-amulet],[data-amulet-card],[data-amulet-share],[data-share-native],[data-invite-copy],[data-invite-go],[data-invite-copy-now],[data-invite-copy-cancel],' +
         '[data-talisman],[data-talisman-save],[data-talisman-lock],[data-talisman-share],[data-card-share],' +
         '[data-seal-pick],[data-seal-fullonly],[data-seal-buy],[data-seal-all],' +
         '[data-v38-line],[data-v38-q],[data-order-open],[data-order-del],' +
@@ -4758,6 +5053,8 @@
       if (t.hasAttribute('data-amulet-share')) { shareTalisman(); return; }
       if (t.hasAttribute('data-share-native')) { shareNative(CTX); return; }
       if (t.hasAttribute('data-invite-copy')) { shareInviteCopy(t); return; }
+      if (t.hasAttribute('data-invite-copy-now')) { inviteCopyNow(t); return; }
+      if (t.hasAttribute('data-invite-copy-cancel')) { var invBox = document.getElementById('inv-notice'); if (invBox && invBox.parentNode) invBox.parentNode.removeChild(invBox); return; }
       if (t.hasAttribute('data-invite-go')) { inviteGo(); return; }
       if (t.hasAttribute('data-del')) {
         var id = +t.getAttribute('data-del');

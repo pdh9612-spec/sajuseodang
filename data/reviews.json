@@ -1,0 +1,6 @@
+{
+  "v": 1,
+  "updated": "2026-12-26",
+  "note": "공개 후기만 싣는다. 이름·생년월일·연락처·동의 기록은 넣지 않는다. 지인에게 무료로 열어 준 후기에는 disclosure(대가 표시)를 반드시 적는다. 항목 형식: {id, menu: wealth|love|relation|match|newyear, teacher, text, date: YYYY-MM, source, disclosure}",
+  "items": []
+}

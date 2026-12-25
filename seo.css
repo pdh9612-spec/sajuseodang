@@ -1,0 +1,114 @@
+/* ============================================================
+   사주서당(四柱書堂) — seo.css (v1 · 2026-12-26)
+   정적 무료 페이지(/today/ · /2027/ · /manse/) 전용 스타일.
+   앱 셸(.app) 없이도 읽기 좋게 .seo-* 를 따로 둔다. styles.css 뒤에 로드한다.
+   ============================================================ */
+html{scroll-behavior:smooth}
+.seo-body{background:#07060A}
+.seo-page{
+  position:relative;max-width:480px;margin:0 auto;min-height:100vh;overflow:hidden;
+  background:
+    radial-gradient(120% 46% at 50% -8%, rgba(169,53,43,.18) 0%, rgba(12,10,14,0) 60%),
+    radial-gradient(80% 40% at 100% 4%, rgba(216,178,106,.08) 0%, rgba(12,10,14,0) 60%),
+    linear-gradient(180deg,#0E0B12 0%,#0B0910 42%,#0A080D 100%);
+  background-color:var(--ink);
+}
+.seo-wrap{position:relative;z-index:1;padding:0 0 8px}
+
+/* 상단 바 */
+.seo-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:calc(14px + env(safe-area-inset-top,0px)) 20px 8px}
+.seo-brand{display:flex;align-items:center;gap:9px;color:inherit}
+.seo-seal{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:4px;flex:0 0 auto;
+  background:linear-gradient(160deg,#B63A2C,#8C2A21);color:#FBEEDC;font-family:var(--serif);
+  font-size:9px;line-height:1.05;font-weight:700;letter-spacing:.02em;text-align:center;
+  box-shadow:inset 0 0 0 1px rgba(251,238,220,.26)}
+.seo-brand b{font-family:var(--serif);font-weight:700;font-size:16px;letter-spacing:.14em;color:#F3ECDF}
+.seo-back{font-family:var(--serif);font-size:12px;letter-spacing:.03em;color:#DCC9A4;
+  border-bottom:1px solid rgba(216,178,106,.45);padding-bottom:1px;white-space:nowrap}
+
+/* 본문 머리 */
+.seo-main{padding:6px 20px 0}
+.seo-kicker{margin:6px 0 8px;font-size:11px;letter-spacing:.14em;color:#B8924A}
+.seo-h1{margin:0 0 10px;font-family:var(--serif);font-size:29px;line-height:1.28;letter-spacing:-.03em;
+  font-weight:800;color:#F3ECDF;word-break:keep-all}
+.seo-lead{margin:0 0 14px;font-size:14px;line-height:1.72;color:#B7AEAC;word-break:keep-all}
+.seo-date{margin:0 0 10px;font-size:12px;letter-spacing:.06em;color:#8A817F}
+.seo-date time{color:#D8C49C}
+
+/* 띠 바로가기 */
+.seo-znav{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 20px}
+.seo-znav a{font-size:12px;padding:5px 9px;border:1px solid rgba(216,178,106,.24);border-radius:999px;
+  color:#DCC9A4;background:rgba(16,14,21,.6);line-height:1.3}
+.seo-znav a:active{background:rgba(216,178,106,.14)}
+
+/* 띠 카드 (앱의 .z-years/.z-year/.z-line 규칙을 그대로 쓴다) */
+.seo-zcard{margin:0 0 24px;scroll-margin-top:12px}
+.seo-zcard .z-head h2{margin:0;font-family:var(--serif);font-size:19px;font-weight:700;
+  letter-spacing:.02em;color:#F0E3C6}
+.seo-zcard .z-head h2 span{font-size:12px;color:#B8924A;margin-left:5px;letter-spacing:.04em}
+.seo-zcard .z-head p{margin:0;font-size:11px;letter-spacing:.08em;color:#7E7466;white-space:nowrap}
+.seo-zcard .z-line{margin:0;font-family:var(--serif);font-size:15px;line-height:1.74;letter-spacing:-.01em;
+  color:#E9DCC2;word-break:keep-all;overflow-wrap:anywhere}
+.seo-zsub{margin:0 0 7px;font-size:11px;letter-spacing:.03em;color:#8A817F}
+.seo-zcard.is-plain .z-line{padding:2px 0 14px 13px;border-left:1px solid rgba(216,178,106,.32)}
+
+/* 하단 CTA · 주제 링크 */
+.seo-cta{margin:26px 0 0;padding:18px 16px;border:1px solid var(--line-gold);border-radius:14px;
+  background:linear-gradient(180deg,rgba(216,178,106,.09),rgba(216,178,106,0));text-align:center}
+.seo-cta p{margin:0 0 4px;font-family:var(--serif);font-size:15.5px;line-height:1.62;color:#EDD9BC;word-break:keep-all}
+.seo-cta .fine{margin:10px 0 0}
+.seo-topics{margin:24px 0 0}
+.seo-topics h2{margin:0 0 9px;font-family:var(--serif);font-size:15.5px;font-weight:700;color:#F0E3C6;letter-spacing:.02em}
+.seo-topics ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seo-topics li:first-child{grid-column:1/-1}
+.seo-topics a{display:block;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#100E15}
+.seo-topics a b{display:block;font-size:13.5px;font-weight:500;color:#EBD9B4}
+.seo-topics a span{display:block;font-size:11.5px;color:#8E8478;margin-top:1px}
+.seo-topics a:active{border-color:rgba(216,178,106,.4)}
+.seo-note{margin:18px 0 0;font-size:11px;line-height:1.72;color:#7E7466;word-break:keep-all}
+.seo-rule{height:1px;background:rgba(216,178,106,.16);margin:22px 0 0;border:0}
+
+/* 하단 푸터 */
+.seo-foot{padding:22px 18px calc(26px + env(safe-area-inset-bottom,0px));text-align:center;
+  border-top:1px solid rgba(255,255,255,.05);margin-top:26px}
+.seo-foot .foot-brand{margin:0 0 8px;font-family:var(--serif);font-size:12px;letter-spacing:.16em;color:#D8C49B}
+.seo-foot .foot-info{margin:0 0 2px;font-size:10.5px;line-height:1.65;color:#716A6D;word-break:keep-all}
+.seo-foot .foot-links{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 10px;margin:12px 0 10px}
+.seo-foot .foot-links a{color:#7E7674;font-size:11px}
+.seo-foot .foot-copy{margin:0;font-size:10px;letter-spacing:.02em;color:#4E484C}
+.seo-foot .foot-refund{margin:7px 0 0;font-size:9.5px;line-height:1.65;color:#514B50;word-break:keep-all}
+
+/* ---------- 만세력 간이 조회 (/manse/) ---------- */
+.mn-form{margin:16px 0 0;padding:16px 14px;border:1px solid var(--line);border-radius:14px;background:#100E15}
+.mn-k{margin:14px 0 7px;font-size:12px;letter-spacing:.06em;color:#B8924A}
+.mn-label{display:block;margin:0 0 7px;font-size:12px;letter-spacing:.06em;color:#B8924A}
+.mn-input{width:100%;padding:13px 14px;border-radius:10px;border:1px solid var(--line);background:#0C0A10;
+  color:#F1E4C8;font-size:17px;letter-spacing:.08em;text-align:center;font-variant-numeric:tabular-nums}
+.mn-input::placeholder{color:#5F585C;font-size:14px;letter-spacing:.02em}
+.mn-input:focus{outline:none;border-color:rgba(216,178,106,.55)}
+.mn-form .hint{margin:8px 2px 0}
+.mn-msg{margin:10px 2px 0;font-size:12px;line-height:1.55;color:#E0A18F;min-height:0}
+.mn-summary{margin:16px 0 0;padding:14px 14px 12px;border:1px solid var(--line-gold);border-radius:14px;
+  background:linear-gradient(180deg,rgba(216,178,106,.08),rgba(216,178,106,0))}
+.mn-srow{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0;font-size:12.5px;color:#B7AEAC}
+.mn-srow b{color:#F1E4C8;font-weight:500}
+.mn-pillars{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0 0}
+.mn-pil{padding:11px 4px 9px;border-radius:10px;background:#131019;border:1px solid var(--line);text-align:center}
+.mn-pil.is-off{opacity:.55}
+.mn-pil-l{display:block;font-size:10.5px;letter-spacing:.1em;color:#8A817F}
+.mn-g{display:block;margin:5px 0 3px;font-family:var(--serif);font-size:22px;font-weight:800;letter-spacing:.06em;color:#F6E3B4;line-height:1.15}
+.mn-pil em{display:block;font-style:normal;font-size:10.5px;color:#9A8D79;letter-spacing:.02em}
+.mn-dayline{margin:12px 0 0;font-family:var(--serif);font-size:15px;line-height:1.6;color:#EDD9BC;word-break:keep-all}
+.mn-dayline b{color:#F6E3B4}
+.mn-oh{margin:14px 0 0;padding:14px;border-radius:12px;border:1px solid var(--line);background:#100E15}
+.mn-oh h3{margin:0 0 10px;font-family:var(--serif);font-size:14px;font-weight:700;color:#F0E3C6}
+.mn-read{margin:22px 0 0;padding:14px 14px 4px;border:1px solid var(--line);border-radius:14px;background:#100E15}
+.mn-read h2{margin:0 0 6px;font-family:var(--serif);font-size:15.5px;color:#F0E3C6}
+.mn-read p{margin:0 0 10px;font-size:12.5px;line-height:1.75;color:#A99C88;word-break:keep-all}
+.mn-read p b{color:#D8C49C;font-weight:500}
+@media (max-width:360px){
+  .seo-h1{font-size:25px}
+  .mn-g{font-size:19px}
+  .seo-topics ul{grid-template-columns:1fr}
+}

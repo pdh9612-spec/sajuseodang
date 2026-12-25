@@ -3263,3 +3263,106 @@ body{background:#0B0907}
   .z-tab{font-size:12.5px;gap:3px}
   .z-line{font-size:14.5px}
 }
+
+/* ============================================================
+   v55 (2026-12-26) — 오픈 후 로드맵: 홈 「오늘의 한 줄」 카드 · 후기 자리 · 더 묻기 · 초대 2단계
+   ============================================================ */
+
+/* 1) 홈 첫 화면 「오늘의 한 줄」 카드 (v51 띠바 자리) */
+.hd-card{
+  display:block;width:100%;text-align:left;
+  padding:calc(11px + env(safe-area-inset-top,0px)) 20px 13px;
+  background:linear-gradient(100deg,rgba(169,53,43,.20) 0%,rgba(169,53,43,.05) 42%,rgba(12,10,14,0) 72%);
+  border-bottom:1px solid rgba(216,178,106,.20);
+}
+.hd-top{display:flex;align-items:center;gap:8px;min-width:0}
+.hd-top b{font-family:var(--serif);font-weight:700;font-size:13px;letter-spacing:.02em;color:#F0DCB4;white-space:nowrap}
+.hd-top i{font-style:normal;font-size:11.5px;color:#9A8F86;letter-spacing:-.01em;margin-left:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.hd-go{margin-left:auto;display:inline-flex;align-items:center;gap:3px;flex:0 0 auto;
+  font-family:var(--serif);font-size:12px;letter-spacing:.02em;color:#F3DCA4;
+  padding:0 0 1px;border-bottom:1px solid rgba(216,178,106,.5);white-space:nowrap}
+.hd-go u{display:inline-block;text-decoration:none;font-size:14px;line-height:1;color:var(--gold);transform:translateY(-1px)}
+.hd-who{display:flex;align-items:baseline;gap:6px;margin-top:9px;font-family:var(--serif);
+  font-size:14.5px;font-weight:700;letter-spacing:.01em;color:#F1E4C8;word-break:keep-all}
+.hd-who em{margin-left:auto;font-style:normal;font-family:var(--sans);font-size:10.5px;font-weight:400;
+  letter-spacing:.04em;color:#D98E7E;white-space:nowrap}
+.hd-line{display:block;margin-top:4px;font-family:var(--serif);font-size:15px;line-height:1.66;
+  letter-spacing:-.01em;color:#E9DCC2;word-break:keep-all;overflow-wrap:anywhere}
+.hd-card:active{background:linear-gradient(100deg,rgba(169,53,43,.28) 0%,rgba(169,53,43,.08) 42%,rgba(12,10,14,0) 72%)}
+@media (max-height:760px){
+  .hd-card{padding-top:calc(8px + env(safe-area-inset-top,0px));padding-bottom:10px}
+  .hd-who{margin-top:7px}
+  .hd-line{font-size:14.5px;line-height:1.58}
+}
+@media (max-width:369px){
+  .hd-top i{display:none}
+}
+
+/* 2) 후기 — 홈 「서당에 다녀간 이야기」 · 전체 열람 끝 요청 */
+.reviews-sec.is-empty .block-head{margin-bottom:10px}
+.rv-list{list-style:none;margin:0;padding:0}
+.rv-list>li.rv-card{margin:0 0 10px;padding:14px 14px 12px;border-radius:12px;
+  border:1px solid var(--line);background:#100E15}
+.rv-text{margin:0 0 8px;font-family:var(--serif);font-size:14.5px;line-height:1.7;color:#E9DCC2;
+  letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere}
+.rv-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;margin:0;font-size:11.5px;color:#8E8478}
+.rv-meta b{color:#D8C49C;font-weight:500}
+.rv-meta span{color:#9A8D79}
+.rv-meta em{margin-left:auto;font-style:normal;color:#6E6660;letter-spacing:.02em}
+.rv-disc{margin:6px 0 0;font-size:10.5px;color:#B08A5A;letter-spacing:.01em}
+.rv-empty{margin:0;padding:16px 14px;border-radius:12px;border:1px dashed rgba(216,178,106,.24);
+  background:rgba(16,14,21,.55);text-align:center}
+.rv-empty p{margin:0 0 4px;font-family:var(--serif);font-size:14.5px;line-height:1.6;color:#DCC9A4;word-break:keep-all}
+.rv-empty span{display:block;font-size:11.5px;line-height:1.6;color:#8E8478;word-break:keep-all}
+.rv-empty .rv-list{margin-top:12px;text-align:left}
+
+.v55-review-ask{margin:26px 0 0;padding:18px 16px 14px;border-radius:14px;
+  border:1px solid rgba(216,178,106,.26);
+  background:linear-gradient(180deg,rgba(216,178,106,.07),rgba(216,178,106,0))}
+.v55-review-ask .rva-k{margin:0 0 8px;font-family:var(--serif);font-size:19px;font-weight:700;
+  letter-spacing:-.02em;color:#F3ECDF}
+.v55-review-ask .rva-by{margin:0 0 6px;font-family:var(--serif);font-size:15px;line-height:1.68;
+  color:#EDD9BC;word-break:keep-all}
+.v55-review-ask .rva-sub{margin:0 0 4px;font-size:12.5px;line-height:1.6;color:#9A8F86}
+.v55-review-ask .rva-cta{text-decoration:none;display:block}
+.v55-review-ask .fine{margin:10px 0 0}
+
+/* 3) 12장 직답 아래 「다른 질문으로 다시 묻기」 */
+.v55-more{margin:18px 0 0;padding:16px 14px 14px;border-radius:14px;
+  border:1px solid var(--line-gold);background:linear-gradient(180deg,#15121C,#100E15)}
+.v55-more .ma-line{margin:0 0 4px;font-family:var(--serif);font-size:15px;line-height:1.68;
+  color:#EDD9BC;word-break:keep-all}
+.v55-more .ma-topics{margin:16px 0 0}
+.v55-more .ma-tk{margin:0 0 8px;font-size:11px;letter-spacing:.1em;color:#8A817F}
+.v55-more .ma-chips{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.v55-more .ma-chip{padding:10px 10px;border-radius:10px;border:1px solid var(--line);background:#131019;text-align:left}
+.v55-more .ma-chip b{display:block;font-size:12.5px;font-weight:500;color:#EBD9B4}
+.v55-more .ma-chip span{display:block;font-size:11px;color:#8E8478;margin-top:1px}
+.v55-more .ma-chip:active{border-color:rgba(216,178,106,.45)}
+.v55-more .fine{margin:12px 0 0}
+
+/* 4) 초대 링크 복사 전 고지 (2단계 확인) */
+.inv-notice{margin:8px 0 4px;padding:12px 12px 10px;border-radius:10px;
+  border:1px solid rgba(216,178,106,.36);background:rgba(16,14,21,.92);text-align:left}
+.inv-notice p{margin:0 0 8px;font-size:11.5px;line-height:1.65;color:#B7AEAC;word-break:keep-all}
+.inv-notice p b{display:block;margin-bottom:3px;color:#EBD9B4;font-weight:500;font-size:12px}
+.inv-notice .cta{margin-top:0}
+.inv-notice .inv-notice-x{display:block;margin:8px auto 0;font-size:11.5px;color:#7E7674;
+  text-decoration:underline;text-underline-offset:2px;padding:4px 8px}
+
+/* 5) 두 사람 미리보기 (초대 2단계) */
+.v55-preview .pvp-rows{margin:8px 0 0;padding:12px 12px 4px;border-radius:10px;border:1px solid var(--line);background:rgba(12,10,15,.5)}
+.pvp-row{display:flex;align-items:baseline;gap:8px;margin:0 0 7px;font-size:12px;color:#8E8478}
+.pvp-row span{flex:0 0 26px;letter-spacing:.06em;color:#8A817F}
+.pvp-row b{flex:1;min-width:0;font-weight:500;color:#EBD9B4;word-break:keep-all}
+.pvp-row em{flex:0 0 auto;font-style:normal;font-size:11px;color:#D98E7E}
+.pvp-el{margin:10px 0 0;padding:12px 12px 8px;border-radius:10px;border:1px solid var(--line);background:rgba(12,10,15,.5)}
+.pvp-el-legend{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 9px}
+.pvp-el-legend b{font-size:12px;font-weight:500;color:#EBD9B4}
+.pvp-el-legend span{font-size:10.5px;color:#7E7674}
+.pvp-el-row{display:flex;align-items:center;gap:8px;margin:0 0 7px}
+.pvp-el-k{flex:0 0 16px;font-family:var(--serif);font-size:12px;color:#B7AEAC}
+.pvp-el-bars{flex:1;display:flex;flex-direction:column;gap:3px}
+.pvp-el-bars i{display:block;height:5px;border-radius:3px;opacity:.92}
+.pvp-el-bars i.is-them{opacity:.5}
+.pvp-el-v{flex:0 0 44px;text-align:right;font-size:11px;color:#9A8D79;font-variant-numeric:tabular-nums}
