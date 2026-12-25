@@ -117,6 +117,28 @@ worker/
 > `models` 는 실제로 응답을 만든 모델 목록(폴백이 섞이면 2개), `fallback` 은 폴백 모델을 썼는지, `fallbackProvider` 는 폴백 제공자(`"openai"`·`"gemini"`·없으면 `null`), `chunks` 는 묶음 수(전체 8장이면 4).
 > 크로스 벤더 폴백 성공 시 예: `"models": ["gpt-4o-mini"], "fallback": true, "fallbackProvider": "openai"`(일부 묶음만 폴백되면 `models` 에 두 모델).
 
+### `POST /api/interpret/stream` — NDJSON 스트림 (v54)
+
+- 요청 본문은 `/api/interpret` 과 같고 선택 필드 `priority`(전체 full 일 때 첫 장, 기본 5, 5~12 밖은 5 보정)를 받는다.
+- 스트림 시작 전 오류(Origin 403 · 테스트 토큰 401/403 · 입력 400/413 · 결제 402/404/503 · 바인딩 불일치 409 등)는 기존처럼 **JSON + HTTP 상태**로 돌려준다.
+- 200 이면 `Content-Type: application/x-ndjson; charset=utf-8` · `Cache-Control: no-store` · `X-Accel-Buffering: no`. 한 줄에 JSON 하나:
+
+```json
+{"type":"start","v":1,"menu":"wealth","scope":"full","total":8,"target":[5,6,7,8,9,10,11,12],"priority":5,"cached":[]}
+{"type":"chapter","no":5,"chapter":{"no":5,"num":5,"title":"새는 구멍 세 곳","body":"<p>…</p>","highlight":"…","action":"…","evidence":"…"},"done":1,"total":8,"pct":13,"cached":false,"source":"gemini","softened":false}
+{"type":"progress","done":1,"total":8,"pct":13,"no":5}
+{"type":"error","no":12,"code":"CONTENT_REJECTED","message":"생성된 풀이가 기준을 통과하지 못했습니다","done":7,"total":8,"pct":88,"retryable":true}
+{"type":"ping","t":1766667000000}
+{"type":"done","completed":[5,6,7,8,9,10,11,12],"failed":[],"done":8,"total":8,"pct":100,"meta":{"provider":"gemini","models":["gemini-3.5-flash-lite"],"model":"gemini-3.5-flash-lite","fallback":false,"fallbackProvider":null,"chunks":5,"menu":"wealth","scope":"full","chapter":null,"cached":false,"ms":10540,"generatedAt":"2026-12-25T16:22:59.683Z"}}
+```
+
+- `pct = Math.round(done / total * 100)` — 8장이면 13, 25, 38, 50, 63, 75, 88, 100 / 단품은 100. `ping` 은 10초 이상 조용할 때(진행률 안 올림).
+- **05장(또는 `priority`)을 단독 첫 작업으로 두고**, 나머지 06~12장은 2장 묶음 `[6,7] [8,9] [10,11]` + `[12]` 로 최대 4병렬(동시 4작업). 장 완료 즉시 `chapter → progress`. 검증을 통과한 장만 내보낸다(토큰 단위 스트리밍 없음).
+- 장 실패는 `error` 이벤트 후 다른 장은 계속, `done.failed` 에 남는다(HTTP 200 유지).
+- 장별 KV 캐시 `result:{paymentId}:{menu}:full:{no}` · 합본 캐시 `result:{paymentId}:{menu}:full`(8장 전부 성공 시, 구버전 클라이언트 호환) · 단품은 기존 `result:{paymentId}:{menu}:single:{chapter}`. 같은 paymentId 로 다시 부르면 캐시된 장은 `cached:true` 로 즉시, 빠진 장만 생성한다.
+- v54 품질 변경: **1차 생성부터 `allowSoften`**(단정 표현 `확정·절대·반드시·무조건` → 완곡 치환, 문두 AI 티 표현 정리)을 적용해 재작성 왕복을 없앴다. `보장·치료·100%·투자 추천` 등 위험 금지어와 형식 문제는 예전처럼 재작성 1회 뒤에도 실패하면 거부(로그 `interpret_softened` 에 `softened:true`·`items`). 프롬프트에 **한글 전용 지침**(`신축월·병오월·화`, 한자 금지) 추가. OpenAI 폴백 타임아웃 상한 40s → **15s**(`OPENAI_ATTEMPT_TIMEOUT_MS`).
+- `/api/health.checks.stream = true`.
+
 ### `GET /api/daily-zodiac` — 오늘의 띠별 한 줄
 
 - KV 키 `daily-zodiac:{YYYY-MM-DD}` 를 반환한다. 없으면 그 자리에서 1회 생성(같은 날짜는 이후 캐시).

@@ -211,6 +211,124 @@
 
   var inflight = false;
 
+  /* v54 — NDJSON 스트림(/api/interpret/stream). 결제 검증·바인딩은 서버에서 1회.
+     opts: { priority?, retry?, idleTimeout?, totalTimeout?, onChapter(no, chapter, meta), onProgress(ev), onError(ev), onDone(ev) }
+     → Promise<{ ok, bodies, chapters, failed, done, aborted, fallbackJson? , code? }>
+     구버전 Worker(404 또는 ndjson 이 아닌 응답)면 { fallbackJson:true, ok, bodies } 를 돌려준다 — 호출부가 fetchPaid 로 넘긴다. */
+  function fetchPaidStream(c, opts) {
+    opts = opts || {};
+    var onChapter = typeof opts.onChapter === 'function' ? opts.onChapter : function () { };
+    var onProgress = typeof opts.onProgress === 'function' ? opts.onProgress : function () { };
+    var onError = typeof opts.onError === 'function' ? opts.onError : function () { };
+    var onDone = typeof opts.onDone === 'function' ? opts.onDone : function () { };
+    if (!canUseWorker(c)) return Promise.resolve({ ok: false, code: 'NO_WORKER' });
+    var payload = workerPayload(c);
+    if (payload.priority == null) payload.priority = opts.priority || 5;
+    if (opts.retry) payload.retry = true;
+    var headers = { 'Content-Type': 'application/json' };
+    var tt = workerTestToken();
+    if (tt) headers['x-test-token'] = tt;
+
+    var ctrl = null, idleTimer = null, totalTimer = null, aborted = false;
+    try {
+      ctrl = new AbortController();
+      var idleMs = opts.idleTimeout || 20000;
+      var totalMs = opts.totalTimeout || 65000;
+      var armIdle = function () {
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(function () { aborted = true; try { ctrl.abort(); } catch (e) { } }, idleMs);
+      };
+      armIdle();
+      totalTimer = setTimeout(function () { aborted = true; try { ctrl.abort(); } catch (e) { } }, totalMs);
+    } catch (e) { }
+
+    var out = { ok: false, bodies: {}, chapters: [], failed: [], done: 0, total: 0, pct: 0, aborted: false };
+    function cleanup() { clearTimeout(idleTimer); clearTimeout(totalTimer); }
+
+    return fetch(workerUrl() + '/api/interpret/stream', {
+      method: 'POST', headers: headers, body: JSON.stringify(payload), signal: ctrl ? ctrl.signal : undefined
+    }).then(function (res) {
+      if (!res.ok) {
+        return res.json().catch(function () { return {}; }).then(function (j) {
+          cleanup();
+          return { ok: false, code: (j && j.code) || ('HTTP_' + res.status), status: res.status, fallbackJson: res.status === 404 };
+        });
+      }
+      var ct = String(res.headers.get('content-type') || '');
+      if (ct.indexOf('ndjson') < 0 || !res.body || typeof res.body.getReader !== 'function') {
+        /* 구버전 Worker 의 JSON 응답을 그대로 받아 기존 경로로 넘긴다 */
+        return res.json().then(function (j) { cleanup(); var nm = normalize(j); nm.fallbackJson = true; return nm; });
+      }
+      var reader = res.body.getReader();
+      var decoder = new TextDecoder();
+      var buf = '';
+      function handle(ev) {
+        if (!ev || typeof ev !== 'object') return;
+        if (ev.type === 'chapter') {
+          var no = Number(ev.no != null ? ev.no : (ev.chapter && (ev.chapter.no != null ? ev.chapter.no : ev.chapter.num)));
+          var ch = ev.chapter || {};
+          var body = sanitize(String(ch.body || '').slice(0, CONFIG.maxChapterChars));
+          if (!no || !body) return;
+          out.bodies[no] = body;
+          out.chapters.push({ no: no, body: body, highlight: ch.highlight || '', action: ch.action || '', evidence: ch.evidence || '' });
+          out.done = ev.done != null ? ev.done : out.done + 1;
+          out.total = ev.total != null ? ev.total : out.total;
+          out.pct = ev.pct != null ? ev.pct : out.pct;
+          try { onChapter(no, out.chapters[out.chapters.length - 1], { cached: !!ev.cached, source: ev.source || 'gemini', softened: !!ev.softened, done: out.done, total: out.total, pct: out.pct }); } catch (e) { }
+          return;
+        }
+        if (ev.type === 'progress') {
+          out.done = ev.done != null ? ev.done : out.done;
+          out.total = ev.total != null ? ev.total : out.total;
+          out.pct = ev.pct != null ? ev.pct : out.pct;
+          try { onProgress(ev); } catch (e) { }
+          return;
+        }
+        if (ev.type === 'error') {
+          var eno = Number(ev.no);
+          if (eno && out.failed.indexOf(eno) < 0) out.failed.push(eno);
+          try { onError(ev); } catch (e) { }
+          return;
+        }
+        if (ev.type === 'done') {
+          out.doneEvent = ev;
+          try { onDone(ev); } catch (e) { }
+          return;
+        }
+      }
+      function pump() {
+        return reader.read().then(function (r) {
+          if (r.done) return out;
+          armIdle();
+          buf += decoder.decode(r.value, { stream: true });
+          var i;
+          while ((i = buf.indexOf('\n')) >= 0) {
+            var line = buf.slice(0, i).trim();
+            buf = buf.slice(i + 1);
+            if (!line) continue;
+            var ev = null;
+            try { ev = JSON.parse(line); } catch (e) { ev = null; }
+            if (ev) handle(ev);
+          }
+          return pump();
+        });
+      }
+      return pump().then(function (r) {
+        cleanup();
+        out.aborted = aborted;
+        out.ok = Object.keys(out.bodies).length > 0;
+        return out;
+      });
+    }).catch(function (err) {
+      cleanup();
+      out.aborted = aborted;
+      out.code = aborted ? 'TIMEOUT' : 'FAIL';
+      out.message = String(err && err.message || err);
+      out.ok = Object.keys(out.bodies).length > 0;
+      return out;
+    });
+  }
+
   function fetchPaid(c, cb) {
     cb = cb || function () { };
     if (!available()) { cb({ ok: false, code: 'NO_URL' }); return; }
@@ -260,6 +378,7 @@
     CONFIG: CONFIG,
     available: available,
     fetchPaid: fetchPaid,
+    fetchPaidStream: fetchPaidStream,
     payload: payload,
     scopeOf: scopeOf,
     workerUrl: workerUrl,

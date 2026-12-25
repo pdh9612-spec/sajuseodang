@@ -438,34 +438,37 @@ async function handleInterpretStream(request, env, origin) {
     : CHAPTERS[menu].filter(function (c) { return c.no === chapter; });
   var total = wanted.length;
 
-  /* 1) 캐시 — 합본 캐시 → 없으면 장별 캐시(전체) */
-  var cachedMap = {};
-  if (kv) {
+  /* 1) 캐시 — 합본 캐시 → 없으면 장별 캐시(병렬로 읽어 첫 이벤트까지의 KV 왕복을 줄인다).
+        결제 검증·바인딩은 캐시 읽기와 동시에 진행하고, 실패하면 스트림 전에 에러를 돌려준다. */
+  var cacheP = (async function () {
+    var cm = {};
+    if (!kv) return cm;
     try {
       var hit = await kv.get(baseKey, 'json');
       if (hit && Array.isArray(hit.chapters) && hit.chapters.length) {
         hit.chapters.forEach(function (c) {
           if (!c || typeof c !== 'object') return;
           var n = Number(c.no != null ? c.no : c.num);
-          if (n) cachedMap[n] = c;
+          if (n) cm[n] = c;
         });
       }
     } catch (e) { /* 캐시 미스로 본다 */ }
     if (scope === 'full') {
-      for (var ci = 0; ci < wanted.length; ci++) {
-        var wn = wanted[ci].no;
-        if (cachedMap[wn]) continue;
-        try {
-          var one = await kv.get(baseKey + ':' + wn, 'json');
-          if (one && one.chapter && typeof one.chapter === 'object') cachedMap[wn] = one.chapter;
-        } catch (e) { /* 캐시 미스 */ }
-      }
+      var remain = wanted.filter(function (w) { return !cm[w.no]; });
+      await Promise.all(remain.map(function (w) {
+        return Promise.resolve(kv.get(baseKey + ':' + w.no, 'json')).then(function (one) {
+          if (one && one.chapter && typeof one.chapter === 'object') cm[w.no] = one.chapter;
+        }).catch(function () { /* 캐시 미스 */ });
+      }));
     }
-  }
+    return cm;
+  })();
+  var authP = bindOrVerifyPayment(env, kv, p);
+  var both = await Promise.all([cacheP, authP]);
+  var cachedMap = both[0], auth = both[1];
   var cachedNos = wanted.filter(function (w) { return !!cachedMap[w.no]; }).map(function (w) { return w.no; });
 
   /* 2) 결제 검증·바인딩 — 전부 캐시로 응답할 때도 게이트는 그대로 거친다 */
-  var auth = await bindOrVerifyPayment(env, kv, p);
   if (!auth.ok) return err(auth.status, auth.code, auth.message, cors);
 
   /* 3) 생성 대상 — 캐시에 없는 장만. 05(우선 장)을 단독 첫 작업으로, 나머지 06~12장은 2장 묶음 */
@@ -584,7 +587,7 @@ async function handleInterpretStream(request, env, origin) {
               saju: sajuVal, question: question, name: name, situ: situ, system: system,
               maxTokens: chapters.length > 1 ? MAX_OUTPUT_TOKENS.fullChunk : MAX_OUTPUT_TOKENS.single,
               deadline: deadline
-            }).then(function (r) {
+            }).then(async function (r) {
               if (r.ok) {
                 (r.models || (r.model ? [r.model] : [])).forEach(function (m) { if (m && modelsUsed.indexOf(m) < 0) modelsUsed.push(m); });
                 if (r.fallback) {
@@ -592,19 +595,22 @@ async function handleInterpretStream(request, env, origin) {
                   if (r.fallbackProvider === 'openai') fallbackProviderAny = 'openai';
                   else if (r.fallbackProvider && !fallbackProviderAny) fallbackProviderAny = r.fallbackProvider;
                 }
-                r.chapters.slice().sort(function (a, b) { return a.no - b.no; }).forEach(function (ch) {
+                var sorted = r.chapters.slice().sort(function (a, b) { return a.no - b.no; });
+                for (var si = 0; si < sorted.length; si++) {
+                  var ch = sorted[si];
                   var no = ch.no;
                   chaptersByNo[no] = ch;
                   completed.push(no);
                   if (kv) {
                     try {
-                      Promise.resolve(kv.put(baseKey + ':' + no, JSON.stringify({ chapter: ch, meta: { menu: menu, scope: scope, source: r.fallback ? (r.fallbackProvider || 'fallback') : 'gemini', softened: !!r.softenedFlag } }), { expirationTtl: TTL.result })).catch(function () {});
+                      /* 장별 캐시 저장을 마친 뒤 내보낸다 — 곧바로 재호출해도 캐시가 보이게 */
+                      await kv.put(baseKey + ':' + no, JSON.stringify({ chapter: ch, meta: { menu: menu, scope: scope, source: r.fallback ? (r.fallbackProvider || 'fallback') : 'gemini', softened: !!r.softenedFlag } }), { expirationTtl: TTL.result });
                     } catch (e) { /* 저장 실패해도 스트림은 계속 */ }
                   }
                   send({ type: 'chapter', no: no, chapter: ch, done: completed.length, total: total, pct: pct(), cached: false,
                     source: r.fallback ? (r.fallbackProvider || 'fallback') : 'gemini', softened: !!r.softenedFlag });
                   send({ type: 'progress', done: completed.length, total: total, pct: pct(), no: no });
-                });
+                }
               } else {
                 var nn = chapters.map(function (c) { return c.no; });
                 failNos(nn, r.code || 'FAILED', r.code === 'CONTENT_REJECTED' ? '생성된 풀이가 기준을 통과하지 못했습니다' : 'AI 호출에 실패했습니다');

@@ -66,7 +66,8 @@
 <script src="engine.js?v=13"></script>
 <script src="pro.js?v=14"></script>
 <script src="content.js?v=40"></script>
-<script src="ai.js?v=15"></script>
+<script src="ai.js?v=16"></script>
+<script src="analytics.js?v=1"></script>
 <script src="v31.js?v=39"></script>
 <script src="v38.js?v=47"></script>
 <script src="v44-data.js?v=53"></script>
@@ -76,6 +77,24 @@
 <script src="v46.js?v=48"></script>
 <script src="v49.js?v=49.4"></script>
 script src="zodiac-daily.js?v=52"></script>
-<script src="app.js?v=74"></script>
+<script src="app.js?v=75"></script>
+<!-- Meta Pixel 자리 표시 (v54) — 아래 META_PIXEL_ID 에 ID를 넣으면 그때만 로드된다.
+     빈 문자열이면 fbevents.js 로드·connect.facebook.net 요청·noscript 픽셀 모두 0건. advanced matching 없음. -->
+<script>
+(function () {
+  var META_PIXEL_ID = '';
+  window.SAJU_META_PIXEL_ID = META_PIXEL_ID;
+  if (!META_PIXEL_ID) return;
+  !function (f, b, e, v, n, t, s) {
+    if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); };
+    if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = '2.0'; n.queue = [];
+    t = b.createElement(e); t.async = !0; t.src = v; s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s);
+  }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+  fbq('init', META_PIXEL_ID);
+  fbq('track', 'PageView');
+  /* <noscript> 픽셀도 같은 가드 — ID가 있을 때만 심는다 */
+  document.write('<noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=' + encodeURIComponent(META_PIXEL_ID) + '&ev=PageView&noscript=1"/></noscript>');
+})();
+</script>
 </body>
 </html>

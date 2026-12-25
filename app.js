@@ -1805,6 +1805,8 @@
     var ctx = ctxFromState();
     if (!ctx) { toast('계산 중 문제가 생겼습니다. 입력을 다시 확인해 주십시오.'); return; }
     profileWrite();     /* v44 — 다음 주제부터 입력 재사용 */
+    /* v54 — 무료 01~04장 결과가 실제로 만들어진 성공 경로에서만 1회(세션 가드). PII 없이 menu 코드만 보냄 */
+    try { if (window.sajuTrackFreeStart) window.sajuTrackFreeStart({ menu: ctx.menu }); } catch (e) { }
     var sj = ctx.sj;
 
     navigate('loading', { push: false });
@@ -2472,6 +2474,10 @@
     SEL_NO = 0; JUST_OPENED = no; c.__v38Last = no;
     if (lockedNos(c).length === 0) c.open.full = true;
     orderSave(c);                 /* v38 — 로컬 주문 저장(새로고침·뒤로가기 복구) */
+    c.ai.retried = false; if (c.ai.state === 'single-done') c.ai.state = 'idle';
+    /* TODO(PG 연동): 나이스페이/포트원 **서버 검증 성공 콜백**에서만
+       sajuTrackPurchase({ value: 1990, currency: 'KRW', content_name: '한 장 해금', content_type: 'product', paymentId: c.paymentId, order_id: c.paymentId }) 를 호출한다.
+       지금은 모의 결제 경로라 호출하지 않는다. PII 금지. */
     if (c.open.full) {
       /* 마지막 한 장으로 전체가 될 때는 full 화면에 opened-zone이 없다 — 방금 연 장 카드로 스크롤(Muse 검토) */
       renderResult();
@@ -2909,9 +2915,14 @@
     var c = CTX; if (!c) return;
     if (isOpen(c, 'full')) { scrollPaid(); return; }
     c.open.full = true;
+    c.ai.retried = false; if (c.ai.state === 'single-done') c.ai.state = 'idle';
     SEL_NO = 0; JUST_OPENED = 0;
     orderSave(c);
     renderResult();
+    /* TODO(PG 연동): 나이스페이/포트원 **서버 검증 성공 콜백**에서만 아래를 호출한다.
+       지금은 모의 결제 경로라 호출하지 않는다(TEST_MODE·test_ 결제번호·모의 플래그면 래퍼도 거부).
+       sajuTrackPurchase({ value: 9900, currency: 'KRW', content_name: '전체 해금', content_type: 'product', paymentId: c.paymentId, order_id: c.paymentId });
+       ※ 한 장 1,990원 뒤 남은 장 전부면 value: 7910, 부적은 9900 — PII(이름·생년월일·성별·생시)는 절대 넣지 않는다. */
     var oz = $('#v38-receipt') || $('#opened-zone') || $('#paid-zone');
     if (oz) oz.scrollIntoView({ behavior: 'smooth', block: 'start' });
     /* v39 — 전체 해금 확인 띠가 말하므로 토스트는 띄우지 않는다(Muse) */
@@ -2920,7 +2931,27 @@
 
   /* 실시간 AI 풀이 — 설정이 없거나 응답이 없으면 조용히 로컬 정밀 엔진 그대로 둔다.
      v53 — 전체 해금이면 05~12장(full), 한 장만 열려 있으면 그 장(single)을 요청한다.
+     v54 — NDJSON 스트림(/api/interpret/stream): 장이 도착할 때마다 그 카드만 점진 반영한다
+           (renderResult 전체 호출 없음). 구버전 Worker(JSON)면 fetchPaid 로 폴백.
      Worker URL(localStorage·?worker=)이 설정되지 않으면 askAI 는 아무 것도 하지 않는다. */
+  /* v54 — 장 하나의 본문만 그 카드 안에서 교체한다. 나머지 결과 화면 DOM·스크롤은 건드리지 않는다 */
+  function applyAIChapter(c, no) {
+    var body = c.aiBodies && c.aiBodies[no];
+    var cc = c.chapters && c.chapters[no - 1];
+    if (!body || !cc) return;
+    var card = document.querySelector('#view-result .ch-card[data-ch-no="' + no + '"]');
+    if (!card) return;
+    var el = card.querySelector('.ch-body');
+    if (!el) return;
+    var h0 = card.offsetHeight;
+    el.innerHTML = (cc.sum ? C.util.sumBox(cc.sum, '3줄 요약') : '') + C.util.evBadge(cc.evi) + body;
+    var badge = card.querySelector('.ch-badge');
+    if (badge) { badge.textContent = 'AI 실시간'; badge.classList.add('is-ai'); }
+    if (h0 > 0) {
+      card.style.minHeight = h0 + 'px';
+      requestAnimationFrame(function () { setTimeout(function () { card.style.minHeight = ''; }, 300); });
+    }
+  }
   function askAI(c) {
     var AI = window.HYAI;
     if (!AI || !AI.available() || !c || c.ai.state === 'loading' || c.ai.state === 'done') return;
@@ -2928,25 +2959,66 @@
     if (scope === 'single' && c.ai.state === 'single-done') return;
     c.ai.state = 'loading';
     c.ai.scope = scope;
-    AI.fetchPaid(c, function (res) {
-      if (!res || !res.ok || !res.bodies || !Object.keys(res.bodies).length) {
-        if (scope === 'full') { c.ai.state = 'fallback'; renderResult(); }
-        else { c.ai.state = 'idle'; }   /* 단품 — 화면은 그대로(로컬 문장 유지) */
+    c.aiBodies = c.aiBodies || {};
+
+    /* 구버전 Worker(JSON 응답) 경로 — 예전 fetchPaid 동작 그대로 */
+    function useJsonPath() {
+      AI.fetchPaid(c, function (res) {
+        if (!res || !res.ok || !res.bodies || !Object.keys(res.bodies).length) {
+          if (scope === 'full') { c.ai.state = 'fallback'; }
+          else { c.ai.state = 'idle'; }   /* 단품 — 화면은 그대로(로컬 문장 유지) */
+          return;
+        }
+        Object.keys(res.bodies).forEach(function (k) { c.aiBodies[k] = res.bodies[k]; });
+        if (scope === 'full') {
+          c.ai.state = 'done';
+          renderResult();
+          scrollPaid();
+          return;
+        }
+        c.ai.state = 'single-done';
+        renderResult();
+        scrollToCh(+Object.keys(res.bodies)[0]);
+        if (isOpen(c, 'full')) { c.ai.state = 'idle'; askAI(c); }
+      });
+    }
+
+    if (typeof AI.fetchPaidStream !== 'function') { useJsonPath(); return; }
+
+    AI.fetchPaidStream(c, {
+      priority: 5,
+      retry: !!c.ai.retried,
+      onChapter: function (no, ch) { if (ch && ch.body) { c.aiBodies[no] = ch.body; applyAIChapter(c, no); } }
+    }).then(function (res) {
+      if (res && res.code === 'HTTP_404') { c.ai.state = 'idle'; useJsonPath(); return; }
+      if (res && res.fallbackJson) {
+        if (res.ok && res.bodies && Object.keys(res.bodies).length) {
+          Object.keys(res.bodies).forEach(function (k) { c.aiBodies[k] = res.bodies[k]; applyAIChapter(c, +k); });
+          c.ai.state = scope === 'full' ? 'done' : 'single-done';
+          if (scope === 'single' && isOpen(c, 'full')) { c.ai.state = 'idle'; askAI(c); }
+        } else {
+          c.ai.state = scope === 'full' ? 'fallback' : 'idle';
+        }
         return;
       }
-      c.aiBodies = c.aiBodies || {};
-      Object.keys(res.bodies).forEach(function (k) { c.aiBodies[k] = res.bodies[k]; });
+      if (!res || !res.ok) {
+        c.ai.state = scope === 'full' ? 'fallback' : 'idle';
+        return;
+      }
+      /* 부분 성공(일부 장 실패) — 캐시된 장은 화면에 그대로 두고, 빠진 장만 한 번 더 요청한다 */
+      if (scope === 'full' && res.failed && res.failed.length && !c.ai.retried && !res.aborted) {
+        c.ai.retried = true;
+        c.ai.state = 'idle';
+        askAI(c);
+        return;
+      }
       if (scope === 'full') {
-        c.ai.state = 'done';
-        renderResult();
-        scrollPaid();
+        c.ai.state = (res.failed && res.failed.length) ? 'fallback' : 'done';
         return;
       }
       c.ai.state = 'single-done';
-      renderResult();
-      scrollToCh(+Object.keys(res.bodies)[0]);
       /* 단품 응답을 기다리는 사이 전체 해금을 눌렀으면 이어서 전체 풀이를 요청한다 */
-      if (isOpen(c, 'full')) askAI(c);
+      if (isOpen(c, 'full')) { c.ai.state = 'idle'; askAI(c); }
     });
   }
 
