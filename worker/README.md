@@ -74,9 +74,11 @@ worker/
    - JSON 스키마 강제(`responseMimeType: application/json` + `responseSchema`):
      `chapters: [{ num, title, body, highlight, action, evidence }]`
    - **재시도·폴백** (`src/gemini.js`): 1차 모델(`GEMINI_MODEL`, 기본 `gemini-3.5-flash-lite`)에서
-     네트워크 오류·`429`·`500`·`502`·`503`·`504` 는 짧은 지수 백오프(**1s → 2s**)로 최대 2회 재시도하고,
+     네트워크 오류·`429`·`500`·`502`·`503`·`504` 는 지수 백오프(**1s → 2s → 2s → 3s → 3s → 4s → 4s → 5s**, 합 24s)로 재시도하고,
      그래도 실패하면 `GEMINI_FALLBACK_MODEL`(기본 `gemini-3.5-flash`)로 **1회 폴백**한다.
-     `404`(모델 제공 중단)는 재시도 없이 곧바로 폴백. `400·401·403` 등은 즉시 실패.
+     모든 시도는 요청 마감(`REQUEST_BUDGET_MS` 50s — `ai.js` 60s 타임아웃보다 짧게) 안에서만 한다. 마감이 8초 미만으로 남으면 폴백도 생략한다.
+     `404`(모델 제공 중단)는 재시도 없이 곧바로 폴백. `400·401·403` 등은 즉시 실패. 마감에 밀려 시도조차 못 하면 502 `GEMINI_TIMEOUT`.
+     (2026-12-25 실호출에서 503 'high demand'가 2장 묶음 요청의 절반 이상에서 나와, 1~2회 재시도로는 8장 전체 성공 확률이 낮아 재시도 횟수를 늘렸다.)
    - **전체(scope=full) 8장은 2장씩 4묶음으로 나눠 병렬(`Promise.all`) 호출**한다(1묶음 `maxOutputTokens` 8192, 단품 4096 — thinking 토큰 여유).
      묶음마다 검증하고, 걸린 묶음만 1회 재작성한 뒤 장 번호(5~12) 순으로 정렬·중복/누락을 검사해 한 번에 KV 에 저장한다(`meta.chunks=4`).
    - 생성 결과를 서버에서 검증: 누락 장·짧은 본문(80자 미만)·필수 필드·금지어(AI 티·초성·밈·PG 위험어) → **1회 재작성** → 그래도 걸리면 502 `CONTENT_REJECTED` (캐시 저장 안 함)
@@ -138,7 +140,7 @@ worker/
 | `ENVIRONMENT` | 변수(wrangler) | `development`(기본) / `production` |
 | `GEMINI_MODEL` | 변수(선택) | 기본 `gemini-3.5-flash-lite`. 무료 등급 모델 목록에 맞춰 바꿀 수 있다 |
 | `GEMINI_FALLBACK_MODEL` | 변수(선택) | 기본 `gemini-3.5-flash`. 1차가 429·5xx로 끝나면 1회 폴백할 모델(같게 두면 폴백 생략) |
-| `GEMINI_RETRY_BASE_MS` | 변수(선택) | 재시도 대기 기준(기본 1000ms → 1s, 2s). 테스트에서 대기 시간을 줄일 때만 |
+| `GEMINI_RETRY_BASE_MS` | 변수(선택) | 재시도 대기 배수의 기준(기본 1000ms → 1s, 2s, 2s, 3s, 3s, 4s, 4s, 5s). 테스트에서 대기 시간을 줄일 때만 |
 | `PREVIEW_ORIGINS` | 변수(선택) | development 에서 추가로 허용할 Origin(쉼표 구분) |
 
 ## 로컬 실행 · 테스트
@@ -147,7 +149,7 @@ worker/
 cd worker
 cp .dev.vars.example .dev.vars     # GEMINI_API_KEY, TEST_TOKEN 등 채우기 (.gitignore 됨)
 npm run check                      # node --check (구문 검사)
-npm test                           # 모의 테스트 34개 (Gemini·PortOne·KV 모두 모의)
+npm test                           # 모의 테스트 35개 (Gemini·PortOne·KV 모두 모의)
 
 npx wrangler dev                   # http://localhost:8787 (로컬 KV 사용 · id 없이 동작)
 # Cron 수동 실행
@@ -234,7 +236,7 @@ npx wrangler deploy --env production
 | 409 | `PAYMENT_BINDING_MISMATCH` | 같은 결제 번호를 다른 풀이에 재사용 |
 | 413 | `TOO_LARGE` / `SAJU_TOO_LARGE` | 요청·사주 값이 너무 큼 |
 | 429 | `GEMINI_RATE_LIMITED` | Gemini 호출 한도(재시도·폴백 뒤에도 429) |
-| 502 | `CONTENT_REJECTED` / `DAILY_BAD_OUTPUT` / `GEMINI_UPSTREAM` | 생성 실패·기준 미달(캐시 저장 안 함). `GEMINI_UPSTREAM` 은 재시도·폴백 뒤에도 실패한 업스트림 오류 |
+| 502 | `CONTENT_REJECTED` / `DAILY_BAD_OUTPUT` / `GEMINI_UPSTREAM` / `GEMINI_TIMEOUT` | 생성 실패·기준 미달(캐시 저장 안 함). `GEMINI_UPSTREAM` 은 재시도·폴백 뒤에도 실패한 업스트림 오류, `GEMINI_TIMEOUT` 은 마감 안에 시도조차 못 한 경우 |
 | 503 | `NO_KEY` / `NO_PAYMENT_KEY` | Gemini 키·포트원 시크릿 미설정 |
 
 ## 보안 메모

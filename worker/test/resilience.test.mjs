@@ -5,7 +5,7 @@ import worker, { mergeChapters } from '../src/index.js';
 import { CHAPTERS } from '../src/prompts.js';
 import {
   DEFAULT_MODEL, DEFAULT_FALLBACK_MODEL, geminiModel, geminiFallbackModel, callGemini,
-  RETRY_DELAYS_MS, RETRYABLE_STATUS, FALLBACK_STATUS
+  RETRY_DELAYS_MS, RETRY_BACKOFF_UNITS, RETRYABLE_STATUS, FALLBACK_STATUS, DEFAULT_BUDGET_MS
 } from '../src/gemini.js';
 import { limitBoldTags, validateInterpretOutput } from '../src/validate.js';
 import {
@@ -14,6 +14,8 @@ import {
 } from './helpers.mjs';
 
 const TEST_HEAD = { 'x-test-token': 'local-secret' };
+/* 1차 모델의 총 시도 횟수(초기 1 + 재시도) */
+const PRIMARY_TRIES = 1 + RETRY_BACKOFF_UNITS.length;
 
 function httpError(status, message) {
   return new Response(JSON.stringify({ error: { code: status, message: message || 'err' } }), {
@@ -72,10 +74,11 @@ test('503 일시 과부하: 1s→2s 백오프로 재시도해 성공한다(같�
   } finally { mock.restore(); }
 });
 
-test('기본 백오프는 1s → 2s (RETRY_DELAYS_MS) — 500 도 재시도 대상', async () => {
-  assert.deepEqual(RETRY_DELAYS_MS, [1000, 2000]);
+test('백오프 배수는 1s → 2s → … (RETRY_BACKOFF_UNITS) · 500 도 재시도 대상 · 마감 안에서만 시도한다', async () => {
+  assert.deepEqual(RETRY_DELAYS_MS, [1000, 2000, 2000, 3000, 3000, 4000, 4000, 5000]);
   assert.deepEqual(RETRYABLE_STATUS, [429, 500, 502, 503, 504]);
   assert.deepEqual(FALLBACK_STATUS, [404]);
+  assert.equal(DEFAULT_BUDGET_MS, 50000);
   let n = 0;
   const mock = installFetch({ gemini: () => { n++; return httpError(500, 'internal'); } });
   try {
@@ -86,8 +89,32 @@ test('기본 백오프는 1s → 2s (RETRY_DELAYS_MS) — 500 도 재시도 대�
     });
     assert.equal(r.ok, false);
     assert.equal(r.code, 'GEMINI_UPSTREAM');
-    assert.equal(r.attempts, 4);   // 1차 3회(초기1 + 재시도2) + 폴백 1회
-    assert.equal(n, 4);
+    assert.equal(r.attempts, PRIMARY_TRIES + 1);   // 1차 재시도 전부 + 폴백 1회
+    assert.equal(n, PRIMARY_TRIES + 1);
+  } finally { mock.restore(); }
+});
+
+test('마감(deadline): 마감이 임박하면 재시도·폴백을 멈추고 GEMINI_TIMEOUT / 마지막 오류를 돌려준다', async () => {
+  let n = 0;
+  const mock = installFetch({ gemini: () => { n++; return httpError(503, 'high demand'); } });
+  try {
+    // ① 마감이 기본 최소 시도 시간보다 짧으면 시도조차 하지 않는다
+    let r = await callGemini({ GEMINI_API_KEY: 'k', GEMINI_RETRY_BASE_MS: '0' }, {
+      system: 's', user: 'u', schema: { type: 'OBJECT' }, maxOutputTokens: 16, deadline: Date.now() + 500
+    });
+    assert.equal(r.ok, false);
+    assert.equal(r.code, 'GEMINI_TIMEOUT');
+    assert.equal(r.attempts, 0);
+    assert.equal(n, 0);
+
+    // ② 재시도 대기(1s) + 최소 시도(2s)가 마감을 넘기면 거기서 멈춘다(폴백도 시간이 없어 생략)
+    r = await callGemini({ GEMINI_API_KEY: 'k' }, {
+      system: 's', user: 'u', schema: { type: 'OBJECT' }, maxOutputTokens: 16, deadline: Date.now() + 2500
+    });
+    assert.equal(r.ok, false);
+    assert.equal(r.code, 'GEMINI_UPSTREAM');
+    assert.equal(r.attempts, 1);
+    assert.equal(n, 1);
   } finally { mock.restore(); }
 });
 
@@ -95,7 +122,7 @@ test('기본 백오프는 1s → 2s (RETRY_DELAYS_MS) — 500 도 재시도 대�
    3. 폴백 모델
    ============================================================ */
 
-test('1차 모델이 3회 모두 503 → 폴백 모델(gemini-3.5-flash) 1회로 성공한다', async () => {
+test('1차 모델이 재시도까지 모두 503 → 폴백 모델(gemini-3.5-flash) 1회로 성공한다', async () => {
   let n = 0;
   const mock = installFetch({
     gemini: (rec) => {
@@ -117,11 +144,11 @@ test('1차 모델이 3회 모두 503 → 폴백 모델(gemini-3.5-flash) 1회로
     assert.deepEqual(j.meta.models, ['gemini-3.5-flash']);
 
     const calls = mock.geminiCalls();
-    assert.equal(calls.length, 4);
-    assert.ok(calls.slice(0, 3).every((c) => c.url.includes('/models/gemini-3.5-flash-lite:generateContent')));
-    assert.match(calls[3].url, /\/models\/gemini-3\.5-flash:generateContent$/);
-    assert.equal(calls[3].headers['x-goog-api-key'], 'test-gemini-key');
-    assert.equal(calls[3].body.generationConfig.maxOutputTokens, 4096);
+    assert.equal(calls.length, PRIMARY_TRIES + 1);
+    assert.ok(calls.slice(0, PRIMARY_TRIES).every((c) => c.url.includes('/models/gemini-3.5-flash-lite:generateContent')));
+    assert.match(calls[PRIMARY_TRIES].url, /\/models\/gemini-3\.5-flash:generateContent$/);
+    assert.equal(calls[PRIMARY_TRIES].headers['x-goog-api-key'], 'test-gemini-key');
+    assert.equal(calls[PRIMARY_TRIES].body.generationConfig.maxOutputTokens, 4096);
   } finally { mock.restore(); }
 });
 
@@ -165,11 +192,11 @@ test('네트워크 오류도 재시도 → 폴백으로 이어간다', async () 
     const j = await res.json();
     assert.equal(j.meta.fallback, true);
     assert.equal(j.meta.model, 'gemini-3.5-flash');
-    assert.equal(n, 4);
+    assert.equal(n, PRIMARY_TRIES + 1);
   } finally { mock.restore(); }
 });
 
-test('429 반복(1차 3회 + 폴백 1회) → 429 GEMINI_RATE_LIMITED, 결과는 캐시하지 않는다', async () => {
+test('429 반복(1차 재시도 전부 + 폴백 1회) → 429 GEMINI_RATE_LIMITED, 결과는 캐시하지 않는다', async () => {
   let n = 0;
   const mock = installFetch({ gemini: () => { n++; return httpError(429, 'quota'); } });
   try {
@@ -178,7 +205,7 @@ test('429 반복(1차 3회 + 폴백 1회) → 429 GEMINI_RATE_LIMITED, 결과는
       interpretBody({ paymentId: 'test_429_6' }), { headers: TEST_HEAD }), env, {});
     assert.equal(res.status, 429);
     assert.equal((await res.json()).code, 'GEMINI_RATE_LIMITED');
-    assert.equal(n, 4);
+    assert.equal(n, PRIMARY_TRIES + 1);
     assert.ok(!env.SAJU_KV.keys().some((k) => k.startsWith('result:')));
   } finally { mock.restore(); }
 });

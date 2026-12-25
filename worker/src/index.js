@@ -44,6 +44,8 @@ var TTL = {
 var MAX_OUTPUT_TOKENS = { single: 4096, fullChunk: 8192 };
 /* 전체(full) 8장은 2장씩 묶음으로 나눠 병렬 호출 — 60초 타임아웃 안에 들어오게 */
 var FULL_CHUNK_SIZE = 2;
+/* Gemini 호출 전체(재시도 포함)에 주는 시간 예산 — ai.js workerTimeout 60000 보다 짧게 */
+var REQUEST_BUDGET_MS = 50000;
 var MAX_SAJU_CHARS = 30000;
 
 function originOf(request) { return request.headers.get('origin') || ''; }
@@ -138,7 +140,7 @@ async function generateChapters(env, ctx) {
         '. 이번에 요청한 장(' + nums + ')을 모두 처음부터 다시 쓰고 같은 문제를 반복하지 마라.';
     var g = await callGemini(env, {
       system: ctx.system, user: user, schema: INTERPRET_SCHEMA,
-      maxOutputTokens: ctx.maxTokens, temperature: 0.85
+      maxOutputTokens: ctx.maxTokens, temperature: 0.85, deadline: ctx.deadline
     });
     calls++;
     if (!g.ok) return { ok: false, code: g.code, errStatus: g.status || null, calls: calls };
@@ -285,6 +287,7 @@ async function handleInterpret(request, env, origin) {
   var system = buildSystemPrompt(menu);
   var sajuVal = { chart: saju.chart, compat: compat };
   var t0 = Date.now();
+  var deadline = t0 + REQUEST_BUDGET_MS;
   var finalChapters = null, modelsUsed = [], chunkCount = 1, fallbackAny = false, shortChapters = [];
 
   if (scope === 'full' && wanted.length > FULL_CHUNK_SIZE) {
@@ -294,7 +297,7 @@ async function handleInterpret(request, env, origin) {
       return generateChapters(env, {
         menu: menu, scope: scope, chapter: null, chapters: chapters, total: wanted.length,
         saju: sajuVal, question: question, name: name, situ: situ, system: system,
-        maxTokens: MAX_OUTPUT_TOKENS.fullChunk
+        maxTokens: MAX_OUTPUT_TOKENS.fullChunk, deadline: deadline
       });
     }));
     var failed = null;
@@ -315,7 +318,7 @@ async function handleInterpret(request, env, origin) {
     var one = await generateChapters(env, {
       menu: menu, scope: scope, chapter: chapter, chapters: wanted, total: wanted.length,
       saju: sajuVal, question: question, name: name, situ: situ, system: system,
-      maxTokens: MAX_OUTPUT_TOKENS.single
+      maxTokens: MAX_OUTPUT_TOKENS.single, deadline: deadline
     });
     if (!one.ok) return interpretFailure(one, cors);
     finalChapters = one.chapters;

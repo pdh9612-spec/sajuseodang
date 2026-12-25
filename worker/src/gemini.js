@@ -3,8 +3,9 @@
    · 키는 Worker 시크릿 GEMINI_API_KEY (프론트·로그·에러 메시지에 절대 노출 금지)
    · x-goog-api-key 헤더로 보낸다(URL 쿼리에 키를 싣지 않는다)
    · responseMimeType: application/json + responseSchema 로 JSON 강제
-   · 429·5xx(일시 과부하)는 짧은 지수 백오프(1s → 2s)로 1~2회 재시도 →
+   · 429·5xx(일시 과부하)는 짧은 지수 백오프(1s → 2s → …)로 재시도 →
      그래도 실패하면 GEMINI_FALLBACK_MODEL(기본 gemini-3.5-flash)로 1회 폴백
+   · 모든 시도는 요청 마감(deadline) 안에서만 — 클라이언트 60초 타임아웃을 넘기지 않는다
    ============================================================ */
 
 export const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
@@ -14,8 +15,20 @@ export const DEFAULT_FALLBACK_MODEL = 'gemini-3.5-flash';
 export const RETRYABLE_STATUS = [429, 500, 502, 503, 504];
 /* 재시도 없이 곧바로 폴백 모델로 넘기는 HTTP 상태 (모델 제공 중단·이름 오류) */
 export const FALLBACK_STATUS = [404];
-/* 1차 모델의 재시도 대기(ms) — 지수 백오프: 1s → 2s */
-export const RETRY_DELAYS_MS = [1000, 2000];
+/* 1차 모델의 재시도 대기 배수 — 기본 1000ms 기준: 1s → 2s → 2s → 3s → 3s → 4s → 4s → 5s (합 24s)
+   ※ 실측(2026-12-25) 503 'high demand'가 2장 묶음 요청의 절반 이상에서 나와, 1~2회 재시도로는
+     8장 전체가 성공할 확률이 낮았다(4묶음 중 하나라도 실패 ≈ 60%). 마감 안에서 재시도를 늘린다. */
+export const RETRY_BACKOFF_UNITS = [1, 2, 2, 3, 3, 4, 4, 5];
+export const RETRY_DELAYS_MS = RETRY_BACKOFF_UNITS.map(function (u) { return u * 1000; });
+
+/* 요청 기본 마감(ms) — ai.js workerTimeout 60000 보다 짧게 */
+export const DEFAULT_BUDGET_MS = 50000;
+/* 한 번의 generateContent 요청 상한(ms) */
+export const ATTEMPT_TIMEOUT_MS = 30000;
+/* 마감까지 이보다 적게 남으면 새 시도(또는 폴백)를 하지 않는다 */
+export const MIN_ATTEMPT_MS = 2000;
+/* 폴백 모델은 느리므로(실측 2장 ~35s) 이만큼 남았을 때만 시도 */
+export const FALLBACK_MIN_REMAINING_MS = 8000;
 
 export function geminiModel(env) {
   var m = String((env && env.GEMINI_MODEL) || '').trim();
@@ -31,10 +44,11 @@ export function geminiKey(env) {
   return String((env && env.GEMINI_API_KEY) || '').trim();
 }
 
-/* 테스트에서 대기 시간을 줄이기 위한 선택 변수(기본 1000ms → 대기 1s, 2s) */
+/* 테스트에서 대기 시간을 줄이기 위한 선택 변수(기본 1000ms) */
 function retryBaseMs(env) {
-  var n = Number(env && env.GEMINI_RETRY_BASE_MS);
-  return (env && env.GEMINI_RETRY_BASE_MS != null && env.GEMINI_RETRY_BASE_MS !== '' && isFinite(n) && n >= 0) ? n : 1000;
+  var raw = env && env.GEMINI_RETRY_BASE_MS;
+  var n = Number(raw);
+  return (raw != null && raw !== '' && isFinite(n) && n >= 0) ? n : 1000;
 }
 
 function sleep(ms) {
@@ -42,29 +56,38 @@ function sleep(ms) {
   return new Promise(function (resolve) { setTimeout(resolve, ms); });
 }
 
-/* generateContent 1회 요청 → { ok, status, text, network } */
-async function requestGemini(key, model, body) {
+/* generateContent 1회 요청 → { ok, status, text, network, timedOut } */
+async function requestGemini(key, model, body, timeoutMs) {
   var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
   var res;
+  var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  var timer = null;
+  if (ctrl && timeoutMs > 0) {
+    timer = setTimeout(function () { try { ctrl.abort(); } catch (e) { /* noop */ } }, timeoutMs);
+  }
   try {
     res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify(body)
+      body: JSON.stringify(body),
+      signal: ctrl ? ctrl.signal : undefined
     });
   } catch (e) {
-    return { ok: false, network: true, status: 0, text: '' };
+    var aborted = ctrl && ctrl.signal && ctrl.signal.aborted;
+    return { ok: false, network: true, timedOut: !!aborted, status: 0, text: '' };
+  } finally {
+    if (timer) clearTimeout(timer);
   }
   var text = '';
   try { text = await res.text(); } catch (e) { text = ''; }
-  return { ok: !!res.ok, network: false, status: res.status, text: text };
+  return { ok: !!res.ok, network: false, timedOut: false, status: res.status, text: text };
 }
 
 /* HTTP 응답 → 호출 결과 객체 */
 function interpretResponse(r, model) {
   if (r.ok) {
     var j;
-    try { j = JSON.parse(r.text); } catch (e) { return { ok: false, code: 'GEMINI_BAD_RESPONSE', status: r.status }; }
+    try { j = JSON.parse(r.text); } catch (e) { return { ok: false, code: 'GEMINI_BAD_RESPONSE', status: r.status, model: model }; }
     var cand = j && Array.isArray(j.candidates) ? j.candidates[0] : null;
     var finishReason = cand && cand.finishReason ? String(cand.finishReason) : null;
     var raw = '';
@@ -85,15 +108,19 @@ function interpretResponse(r, model) {
 }
 
 /**
- * callGemini(env, { system, user, schema, maxOutputTokens, temperature })
+ * callGemini(env, { system, user, schema, maxOutputTokens, temperature, deadline? })
  * → 성공: { ok:true, raw, model, fallback, attempts, finishReason, usage }
  * → 실패: { ok:false, code, status?, detail?, model?, attempts }
  *
- * 1) 1차 모델(GEMINI_MODEL, 기본 gemini-3.5-flash-lite)로 최대 3회(초기 1 + 재시도 2, 대기 1s → 2s)
- *    - 재시도 대상: 네트워크 오류 · 429 · 500 · 502 · 503 · 504
+ * 1) 1차 모델(GEMINI_MODEL, 기본 gemini-3.5-flash-lite)로 재시도
+ *    - 재시도 대상: 네트워크 오류·시간 초과 · 429 · 500 · 502 · 503 · 504
+ *    - 대기: RETRY_BACKOFF_UNITS × GEMINI_RETRY_BASE_MS(기본 1000) — 1s → 2s → 2s → 3s → …
+ *    - 마감(deadline, 기본 지금+50s)이 다 되면 재시도를 멈춘다
  *    - 404(모델 제공 중단)는 재시도 없이 폴백으로 넘어간다
  *    - 400·401·403 등 나머지는 그대로 실패
- * 2) 1차가 일시 오류로 끝나면 폴백 모델(GEMINI_FALLBACK_MODEL, 기본 gemini-3.5-flash)로 1회 호출
+ * 2) 1차가 일시 오류로 끝나고 마감까지 8초 이상 남았을 때만 폴백 모델
+ *    (GEMINI_FALLBACK_MODEL, 기본 gemini-3.5-flash)로 1회 호출
+ * 3) 마감 때문에 시도조차 못 하면 GEMINI_TIMEOUT
  */
 export async function callGemini(env, opts) {
   var key = geminiKey(env);
@@ -102,6 +129,9 @@ export async function callGemini(env, opts) {
   var fallback = geminiFallbackModel(env);
   var models = [primary];
   if (fallback && fallback !== primary) models.push(fallback);
+
+  var now = Date.now();
+  var deadline = (opts.deadline && isFinite(opts.deadline)) ? opts.deadline : now + DEFAULT_BUDGET_MS;
 
   var generationConfig = {
     temperature: opts.temperature == null ? 0.85 : opts.temperature,
@@ -117,14 +147,23 @@ export async function callGemini(env, opts) {
   var base = retryBaseMs(env);
   var attempts = 0;
   var last = null;
+  var timedOut = false;
+
+  function attemptTimeout() {
+    var remaining = deadline - Date.now();
+    return Math.max(MIN_ATTEMPT_MS, Math.min(remaining, ATTEMPT_TIMEOUT_MS));
+  }
 
   for (var mi = 0; mi < models.length; mi++) {
     var model = models[mi];
     var isFallback = mi > 0;
-    var tries = isFallback ? 1 : RETRY_DELAYS_MS.length + 1;
-    for (var t = 0; t < tries; t++) {
+    var maxTries = isFallback ? 1 : RETRY_BACKOFF_UNITS.length + 1;
+    if (isFallback && (deadline - Date.now()) < FALLBACK_MIN_REMAINING_MS) break;
+
+    for (var t = 0; t < maxTries; t++) {
+      if ((deadline - Date.now()) < MIN_ATTEMPT_MS) { timedOut = true; break; }
       attempts++;
-      var r = await requestGemini(key, model, body);
+      var r = await requestGemini(key, model, body, attemptTimeout());
       var out = interpretResponse(r, model);
       if (out.ok) {
         out.fallback = isFallback;
@@ -133,11 +172,12 @@ export async function callGemini(env, opts) {
       }
       last = out;
       var retryable = r.network || RETRYABLE_STATUS.indexOf(r.status) >= 0;
-      if (!isFallback && retryable && t < tries - 1) {
-        var waitMs = base * Math.pow(2, t);
+      if (!isFallback && retryable && t < maxTries - 1) {
+        var waitMs = base * RETRY_BACKOFF_UNITS[t];
+        if ((Date.now() + waitMs + MIN_ATTEMPT_MS) > deadline) { timedOut = true; break; }
         console.log(JSON.stringify({
-          event: 'gemini_retry', model: model, status: r.status || null,
-          network: !!r.network, attempt: t + 1, waitMs: waitMs
+          event: 'gemini_retry', model: model, status: r.status || null, network: !!r.network,
+          timedOut: !!r.timedOut, attempt: t + 1, waitMs: waitMs
         }));
         await sleep(waitMs);
         continue;
@@ -146,7 +186,8 @@ export async function callGemini(env, opts) {
         /* 이 모델은 접고(폴백이 있으면) 다음 모델로 */
         if (!isFallback && models.length > 1) {
           console.log(JSON.stringify({
-            event: 'gemini_fallback', from: model, to: models[1], status: r.status || null, network: !!r.network
+            event: 'gemini_fallback', from: model, to: models[1], status: r.status || null,
+            network: !!r.network, timedOut: !!r.timedOut
           }));
         }
         break;
@@ -155,6 +196,13 @@ export async function callGemini(env, opts) {
       last.attempts = attempts;
       return last;
     }
+  }
+  if (!last) {
+    return { ok: false, code: 'GEMINI_TIMEOUT', status: 0, attempts: attempts };
+  }
+  if (timedOut && (last.code === 'GEMINI_RATE_LIMITED' || last.code === 'GEMINI_UPSTREAM')) {
+    /* 마감에 밀려 끝난 경우 — 마지막 업스트림 사유를 status 에 남기되 코드는 타임아웃 */
+    last.timedOut = true;
   }
   last.attempts = attempts;
   return last;
