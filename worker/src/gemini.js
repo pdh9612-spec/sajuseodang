@@ -108,7 +108,7 @@ function interpretResponse(r, model) {
 }
 
 /**
- * callGemini(env, { system, user, schema, maxOutputTokens, temperature, deadline? })
+ * callGemini(env, { system, user, schema, maxOutputTokens, temperature, deadline?, label? })
  * → 성공: { ok:true, raw, model, fallback, attempts, finishReason, usage }
  * → 실패: { ok:false, code, status?, detail?, model?, attempts }
  *
@@ -176,7 +176,7 @@ export async function callGemini(env, opts) {
         var waitMs = base * RETRY_BACKOFF_UNITS[t];
         if ((Date.now() + waitMs + MIN_ATTEMPT_MS) > deadline) { timedOut = true; break; }
         console.log(JSON.stringify({
-          event: 'gemini_retry', model: model, status: r.status || null, network: !!r.network,
+          event: 'gemini_retry', label: opts.label || null, model: model, status: r.status || null, network: !!r.network,
           timedOut: !!r.timedOut, attempt: t + 1, waitMs: waitMs
         }));
         await sleep(waitMs);
@@ -186,7 +186,7 @@ export async function callGemini(env, opts) {
         /* 이 모델은 접고(폴백이 있으면) 다음 모델로 */
         if (!isFallback && models.length > 1) {
           console.log(JSON.stringify({
-            event: 'gemini_fallback', from: model, to: models[1], status: r.status || null,
+            event: 'gemini_fallback', label: opts.label || null, from: model, to: models[1], status: r.status || null,
             network: !!r.network, timedOut: !!r.timedOut
           }));
         }

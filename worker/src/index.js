@@ -140,7 +140,7 @@ async function generateChapters(env, ctx) {
         '. 이번에 요청한 장(' + nums + ')을 모두 처음부터 다시 쓰고 같은 문제를 반복하지 마라.';
     var g = await callGemini(env, {
       system: ctx.system, user: user, schema: INTERPRET_SCHEMA,
-      maxOutputTokens: ctx.maxTokens, temperature: 0.85, deadline: ctx.deadline
+      maxOutputTokens: ctx.maxTokens, temperature: 0.85, deadline: ctx.deadline, label: 'ch' + nums
     });
     calls++;
     if (!g.ok) return { ok: false, code: g.code, errStatus: g.status || null, calls: calls };
