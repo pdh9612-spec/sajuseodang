@@ -3263,3 +3263,50 @@ body{background:#0B0907}
   .z-tab{font-size:12.5px;gap:3px}
   .z-line{font-size:14.5px}
 }
+
+/* ============================================================
+   v53 (2026-12-26) — 오픈 전 신뢰 장치
+   · 목차 12행 '전체 해금 전용' 배지 · 12장 분량 표기 한 줄
+   · 견본 한 장(#lp-sample · 봉인 목록 아래 <details>) — 챕터 카드와 같은 지면 결
+   ============================================================ */
+.vol-line{margin:5px 0 0!important;font-size:12.5px!important;line-height:1.55!important;color:#D8B26A!important;letter-spacing:-.01em}
+.toc-badge.is-fullonly{color:#DEC9A0;border-color:rgba(216,178,106,.48);background:rgba(216,178,106,.06);white-space:nowrap}
+.toc li.is-locked.is-fullonly .toc-t{color:#C9B58C}
+.seal-vol{margin:0 2px 4px;font-size:11.5px;line-height:1.55;color:#8A7F6C;letter-spacing:-.01em}
+.sample-fold{margin:12px 0 6px;border:1px solid rgba(216,178,106,.3);border-radius:4px;background:rgba(216,178,106,.035)}
+.sample-fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:12px 14px;font-family:var(--serif);font-size:14.5px;font-weight:700;color:#EAD9B4;letter-spacing:-.02em}
+.sample-fold>summary::-webkit-details-marker{display:none}
+.sample-fold>summary::after{content:"펼치기 ▾";flex:0 0 auto;font-family:var(--sans);font-size:11px;font-weight:400;color:#A88C5E;letter-spacing:.02em}
+.sample-fold[open]>summary::after{content:"접기 ▴"}
+.sample-fold[open]>summary{border-bottom:1px solid rgba(216,178,106,.18)}
+.sample-fold-note{margin:10px 14px 0;font-size:11.5px;line-height:1.6;color:#9A8E7C}
+.sample-card{padding:12px 14px 16px}
+.sam-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px}
+.sam-label{display:inline-block;padding:3px 8px 2px;border-radius:2px;background:linear-gradient(170deg,#F6DE9F,#D4A94F);color:#20180B;font-size:11px;font-weight:700;letter-spacing:.06em}
+.sam-who{font-style:normal;font-size:11.5px;color:#B79B6B;letter-spacing:.02em}
+.sam-notice{margin:0 0 3px!important;font-size:12px!important;line-height:1.6!important;color:#CFC3AF!important}
+.sam-origin{margin:0 0 12px!important;font-size:11px!important;line-height:1.55!important;color:#8C817A!important}
+.sam-head{margin:0 0 4px}
+.sam-no{display:block;margin:0 0 4px;font-family:var(--sans);font-size:11px;font-weight:500;letter-spacing:.18em;color:#B08F55}
+.sam-title{display:block;font-family:var(--serif);font-size:22px;line-height:1.34;letter-spacing:-.04em;color:#F7F0E3;font-weight:800;word-break:keep-all}
+.sam-sub{margin:4px 0 14px!important;font-size:13px!important;line-height:1.6!important;color:#948979!important}
+.sample-card .ch-body p{margin:0 0 14px;font-size:15px;line-height:1.86;color:#DDD5C9;font-weight:400;letter-spacing:-.012em}
+.sample-card .ch-body p.sam-lead{font-family:var(--serif);font-size:16px!important;line-height:1.8!important;color:#F2E5CA!important;font-weight:700;letter-spacing:-.02em}
+.sam-ev{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:2px 0 14px;padding:7px 0;
+  border-top:1px dashed rgba(216,178,106,.22);border-bottom:1px dashed rgba(216,178,106,.22)}
+.sam-ev span{font-size:11px;letter-spacing:.08em;color:#A88C5E;font-weight:600}
+.sam-ev em{font-style:normal;font-size:11.5px;line-height:1.5;color:#8C817A}
+.sample-card .ch-body p.sam-do-h{margin:2px 0 6px!important}
+.sam-do-h b{color:#F4E6C8;font-weight:600}
+.sample-card ul.sam-do{margin:0 0 14px;padding:0;list-style:none}
+.sam-do li{position:relative;padding:0 0 0 16px;margin:0 0 6px;font-size:14.5px;line-height:1.75;color:#DDD5C9;word-break:keep-all}
+.sam-do li::before{content:"";position:absolute;left:2px;top:11px;width:4px;height:4px;border-radius:50%;background:#C49A52}
+.sample-card .ch-body p.sam-caution{margin:0 0 12px!important;padding:10px 12px;border-left:2px solid rgba(216,178,106,.35);
+  background:rgba(216,178,106,.05);border-radius:0 3px 3px 0;font-size:12.5px!important;line-height:1.65!important;color:#A99C88!important}
+.sam-notice.is-bottom{margin:0 0 12px!important;padding-top:12px;border-top:1px solid rgba(216,178,106,.16);font-size:12px!important;color:#A99C88!important}
+.sam-foot{display:flex;justify-content:flex-end}
+@media (max-width:360px){
+  .sam-title{font-size:20px}
+  .sample-card .ch-body p{font-size:14.5px}
+}

@@ -224,11 +224,24 @@
      새로고침·뒤로가기 뒤에도 해금 상태를 되찾고, '내 책장'에서 이어서 연다.
      --------------------------------------------------------- */
   var ORD_LS = 'sajuseodang.orders.v1';
+  var ORD_MAX = 200;   /* v53 — 이 기기에 남기는 주문 기록 상한. 열린 장·전체 해금·부적이 있는 기록은 상한을 넘어도 보존한다 */
   function ordersRead() {
     try { var a = JSON.parse(localStorage.getItem(ORD_LS) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
   }
+  function orderHasOpen(x) {
+    return !!(x && x.open && (x.open.full || (x.open.single && x.open.single.length) || x.open.talisman));
+  }
   function ordersWrite(list) {
-    try { localStorage.setItem(ORD_LS, JSON.stringify(list.slice(0, 12))); } catch (e) { }
+    try {
+      /* v53 — 구매 기록(open.full · open.single · talisman)은 잘라내지 않는다.
+         열린 것이 없는 기록만 최근 순으로 상한 안에서 함께 보관한다 */
+      var keep = [], rest = [];
+      (list || []).forEach(function (x) { if (x) (orderHasOpen(x) ? keep : rest).push(x); });
+      rest.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+      var out = keep.concat(rest.slice(0, Math.max(0, ORD_MAX - keep.length)));
+      out.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+      localStorage.setItem(ORD_LS, JSON.stringify(out));
+    } catch (e) { }
   }
   function orderSigOf(c) {
     var h = STATE.hourSet ? (STATE.hour === null ? 'x' : STATE.hour) : '';
@@ -436,7 +449,7 @@
     STATE.view = name;
     renderView(name);
     if (opts.push !== false) {
-      try { history.pushState({ v: name, k: opts.key || STATE.lpKey }, '', hashFor(name, opts.key || STATE.lpKey)); } catch (e) { }
+      try { history.pushState({ v: name, k: opts.key || STATE.lpKey }, '', opts.hash || hashFor(name, opts.key || STATE.lpKey)); } catch (e) { }
     }
   }
   function renderView(name) {
@@ -463,6 +476,9 @@
     if (h.indexOf('#share=') === 0) return { v: 'share' };
     if (inviteParam()) return { v: 'invite' };
     if (h === '#/invite') return { v: 'invite' };
+    /* v53 — 구매 기록 다시 열기(같은 브라우저 전용). orderId는 입력값을 해시로 만든 값이라 생년월일이 담기지 않는다 */
+    var mo = h.match(/^#\/open\/([^/?#]+)$/);
+    if (mo) { var oid = mo[1]; try { oid = decodeURIComponent(oid); } catch (e) { } return { v: 'open', id: oid }; }
     var m = h.match(/^#\/(wealth|reunion|destiny|love|newyear|match|relation)$/);
     if (m) return { v: 'lp', k: m[1] };
     if (h === '#/daily') return { v: 'daily' };
@@ -477,6 +493,7 @@
     if (r.v === 'share') { renderShare(); return; }
     if (r.v === 'invite') { renderInvite(); return; }
     if (r.v === 'bujeok') { renderBujeok(r); return; }
+    if (r.v === 'open') { openOrder(r.id); return; }
     renderView(r.v);
   }
 
@@ -1047,6 +1064,62 @@
   /* ---------------------------------------------------------
      7. 상품 랜딩
      --------------------------------------------------------- */
+  /* v53 — 분량 표기(사실만): 12장 = 무료 4장 + 추가 8장(05~11 본편 7장 + 12장 질문 직답 1장 · 전체 해금 시 포함).
+     글자 수·쪽수와, 실제 구조에 없는 '판정·장면·시기·실천' 같은 표현은 쓰지 않는다. */
+  var VOLUME_LINE = '무료 4장 + 추가 8장 · 전체 열람 시 질문에 대한 최종 풀이 포함';
+
+  /* v53 — 견본 한 장(samples.js · 가상의 인물을 바탕으로 구성한 풀이 견본, 실제 명식 계산 없음) */
+  function sampleData(menu) {
+    var S = window.HYSamples;
+    if (!S || !S.items) return null;
+    var it = S.items[menu];
+    return (it && it.title && it.paras && it.paras.length) ? it : null;
+  }
+  function sampleCardHtml(menu) {
+    var S = window.HYSamples, it = sampleData(menu);
+    if (!it) return '';
+    var paras = it.paras.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('');
+    var lines = (it.lines || []).map(function (x) { return esc(x); }).join('<br>');
+    var act = it.action || {};
+    return '<article class="sample-card" data-sample="' + esc(menu) + '">' +
+      '<div class="sam-top"><span class="sam-label">' + esc(S.label || '풀이 견본') + '</span>' +
+      '<em class="sam-who">' + esc(it.teacher) + ' · ' + esc(it.product) + '</em></div>' +
+      '<p class="sam-notice">' + esc(S.noticeTop || '') + '</p>' +
+      (S.origin ? '<p class="sam-origin">' + esc(S.origin) + '</p>' : '') +
+      '<div class="sam-head"><span class="sam-no">' + esc(it.ord || (pad2(it.chapterNo) + '장')) + '</span>' +
+      '<b class="sam-title">' + esc(it.title) + '</b></div>' +
+      '<p class="sam-sub">' + esc(it.sub || '') + '</p>' +
+      '<div class="ch-body">' +
+      (lines ? '<p class="sam-lead">' + lines + '</p>' : '') +
+      '<div class="sam-ev"><span>근거</span><em>' + esc(S.evNote || '견본에서는 표시하지 않습니다') + '</em></div>' +
+      paras +
+      (act.title ? '<p class="sam-do-h"><b>' + esc(act.title) + '</b></p>' : '') +
+      (act.items && act.items.length ? '<ul class="sam-do">' + act.items.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+      (it.closing ? '<p>' + esc(it.closing) + '</p>' : '') +
+      (it.caution ? '<p class="sam-caution">' + esc(it.caution) + '</p>' : '') +
+      '</div>' +
+      '<p class="sam-notice is-bottom">' + esc(S.noticeBottom || '') + '</p>' +
+      '<div class="sam-foot"><button type="button" class="cta cta-ghost cta-sm" data-sample-close>' + esc(S.closeLabel || '내 풀이로 돌아가기') + '</button></div>' +
+      '</article>';
+  }
+  function sampleFoldHtml(menu) {
+    var S = window.HYSamples;
+    if (!sampleData(menu)) return '';
+    return '<details class="sample-fold" id="seal-sample"><summary>' + esc((S && S.summary) || '견본 한 장 읽어보기') + '</summary>' +
+      '<p class="sample-fold-note">봉인된 장은 이렇게 풀이합니다.</p>' +
+      sampleCardHtml(menu) + '</details>';
+  }
+  function closeSample(btn) {
+    var det = btn && btn.closest ? btn.closest('details') : null;
+    if (!det) return;
+    det.open = false;
+    var sum = det.querySelector('summary');
+    if (sum) {
+      try { sum.focus({ preventScroll: true }); } catch (e) { }
+      det.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+
   function renderLP(key) {
     var p = C.PRODUCTS[key], pr = P[key];
     var host = $('#view-lp');
@@ -1083,7 +1156,8 @@
     var fChs = chs.slice(0, free), paidChs = chs.slice(free);
     html += '<section class="block"><div class="block-head"><h2>' + pr.chapters + '장 구성</h2>' +
       '<p>첫 네 장은 그냥 보여 드려요 — ' + esc(p.name) + '마다 다른 네 장입니다(유형 · 반복 버릇 · 상황별 반응 · 지금 막힌 자리).<br>' +
-      pad2(free + 1) + '~' + pad2(pr.chapters) + '장은 ' + esc(p.name) + ' 본편 ' + paidChs.length + '장으로, 한 장씩 ' + won(snPr) + '에 펼치거나 전부 ' + won(pr.price) + '에 펼칩니다.</p></div>' +
+      pad2(free + 1) + '~' + pad2(pr.chapters) + '장은 ' + esc(p.name) + ' 본편 ' + paidChs.length + '장으로, 한 장씩 ' + won(snPr) + '에 펼치거나 전부 ' + won(pr.price) + '에 펼칩니다.</p>' +
+      '<p class="vol-line">' + VOLUME_LINE + '</p></div>' +
       '<ul class="toc">' +
       '<li class="toc-head"><span>첫 네 장 · ' + pad2(1) + '~' + pad2(free) + '장</span><em>그냥 보여 드려요 · 무료</em></li>' +
       fChs.map(function (c, i) {
@@ -1093,10 +1167,20 @@
       }).join('') +
       '<li class="toc-head"><span>' + esc(p.name) + ' 본편 · ' + pad2(free + 1) + '~' + pad2(pr.chapters) + '장</span><em>한 장 ' + won(snPr) + ' · 전부 ' + won(pr.price) + '</em></li>' +
       paidChs.map(function (c, i) {
-        return '<li class="is-locked"><span class="toc-no">' + pad2(free + i + 1) + '</span>' +
+        var no = free + i + 1, fullOnly = isFullOnlyNo(no);
+        /* v53 — 12장 배열에는 봉인 카드와 같은 어휘 '전체 해금 전용' 배지를 단다 */
+        return '<li class="is-locked' + (fullOnly ? ' is-fullonly' : '') + '"><span class="toc-no">' + pad2(no) + '</span>' +
           '<span class="toc-t">' + esc(c[0]) + '</span><span class="toc-p">' + esc(c[1]) + '</span>' +
-          '<span class="toc-badge">封</span></li>';
+          '<span class="toc-badge' + (fullOnly ? ' is-fullonly' : '') + '">' + (fullOnly ? '전체 해금 전용' : '封') + '</span></li>';
       }).join('') + '</ul></section>';
+
+    /* v53 — 상품 안내의 견본 한 장(견본이 있는 종목만: 재물 산군 · 연애 도화) */
+    if (sampleData(key)) {
+      var S = window.HYSamples;
+      html += '<section class="block" id="lp-sample"><div class="block-head"><h2>' + esc(S.lpHead || '미리 펼쳐 보는 한 장') + '</h2>' +
+        '<p>' + esc(S.lpSub || '') + '</p></div>' +
+        '<details class="sample-fold"><summary>' + esc(S.summary || '견본 한 장 읽어보기') + '</summary>' + sampleCardHtml(key) + '</details></section>';
+    }
 
     html += '<section class="block"><div class="block-head"><h2>이렇게 진행됩니다</h2></div><ol class="flow">' +
       '<li><b>이름·생년월일 여섯 자리</b><span>태어난 시간을 몰라도 됩니다.</span></li>' +
@@ -1780,11 +1864,23 @@
     BOUNDARY = (sj.flags && sj.flags.showBoundaryNote) ? E.BOUNDARY_NOTE : '';
     try { return buildContext(sj); } catch (err) { return null; }
   }
-  /* v38 — '내 책장'에서 구매한 풀이를 다시 연다(로딩 연출 없이, 해금 상태 그대로) */
+  /* v38 — '내 책장'에서 구매한 풀이를 다시 연다(로딩 연출 없이, 해금 상태 그대로)
+     v53 — #/open/{orderId} 라우트로도 연다. 기록이 없으면 이 브라우저에 기록이 없다고 안내한다 */
   function openOrder(id) {
     var rec = null;
     ordersRead().forEach(function (x) { if (x.id === id) rec = x; });
-    if (!rec || !rec.input) { toast('구매 기록을 찾지 못했습니다'); return; }
+    if (!rec || !rec.input) {
+      var mh = $('#view-mine');
+      if (mh) {
+        mh.innerHTML = '<header class="subbar"><button type="button" class="icon-btn" data-back="home" aria-label="뒤로">←</button>' +
+          '<span class="subbar-title">내 사주</span></header>' +
+          '<div class="empty"><p>이 브라우저에는 이 열람 기록이 없습니다.</p>' +
+          '<span>펼치셨던 기기와 브라우저에서 열어 주십시오. 열람 기록은 이 기기의 이 브라우저에만 저장됩니다.</span>' +
+          '<button type="button" class="cta cta-main" data-start="wealth">내 사주로 다음 궁금증 열기</button></div>';
+      }
+      show('mine'); setTab('mine');
+      return false;
+    }
     var inp = rec.input, pp = inp.partner || {};
     STATE.menu = rec.menu; STATE.lpKey = rec.menu;
     STATE.name = inp.name || ''; STATE.gender = inp.gender || 'f'; STATE.genderSet = true;
@@ -1795,11 +1891,20 @@
     STATE.question = inp.question || ''; STATE.questionSet = true; STATE.questionNote = ''; STATE.qError = ''; STATE.nameError = '';
     STATE.situ = inp.situ || {}; STATE.situSet = true;
     var ctx = ctxFromState();
-    if (!ctx) { toast('구매 기록을 여는 데 문제가 생겼습니다. 다시 시작해 주십시오'); return; }
+    if (!ctx) { toast('구매 기록을 여는 데 문제가 생겼습니다. 다시 시작해 주십시오'); return false; }
     CTX = ctx; CARD_UNROLLED = false; SEL_NO = 0; JUST_OPENED = 0;
     SHARE_IDX = 0; SHARE_NAME_ON = false;
     saveCurrent(ctx);
-    navigate('result');
+    STATE.view = 'result';
+    renderView('result');
+    /* 주소를 #/open/{orderId}로 남겨 새로고침·북마크로도 같은 풀이를 다시 열 수 있게 한다.
+       이미 그 주소로 들어온 경우(새로고침·뒤로가기)에는 기록을 새로 쌓지 않고 주소만 맞춘다 */
+    var want = '#/open/' + encodeURIComponent(rec.id);
+    try {
+      if (location.hash === want) history.replaceState({ v: 'open', id: rec.id }, '', want);
+      else history.pushState({ v: 'open', id: rec.id }, '', want);
+    } catch (e) { }
+    return true;
   }
   function castSaju() {
     var ctx = ctxFromState();
@@ -2331,7 +2436,10 @@
     var head = opened ? (ui.sealedMore ? ui.sealedMore(c) : '') : (ui.sealedHead ? ui.sealedHead(c) : '');
     return '<div class="sec v29-sealed' + (done ? ' is-done' : '') + '" id="sealed-zone">' +
       '<div class="v29-sealed-head"><p>' + head + '</p></div>' +
+      '<p class="seal-vol">' + VOLUME_LINE + '</p>' +
       '<div class="seal-list" id="seal-list">' + locked.map(function (k) { return sealCardHtml(c, k, sel === k, done); }).join('') + '</div>' +
+      /* v53 — 봉인 목록 아래에서 견본 한 장을 그 자리에서 펼쳐 본다(화면 이동 없음) */
+      sampleFoldHtml(c.menu) +
       '<p class="seal-more-note">' + (ui.sealNote ? ui.sealNote(c, done) : (done ? '이 장은 남은 장과 함께 열려요.' : '봉인된 장이에요. 누르면 골라지고, 아래 버튼으로 펼칠 수 있어요.')) + '</p>' +
       '</div>';
   }
@@ -4175,23 +4283,8 @@
     ipress: { line: '한쪽이 세게 밀면 다른 쪽이 조용히 빠져나갑니다.' },
     press: { line: '눌리는 쪽이 생기는 사이입니다. 좋아서 참는 것과는 다릅니다.' }
   };
-  /* 본편 compat()와 같은 산식 — 38 + 58×(합 / (합+충)) + 일간 관계 보정, 28~94로 자른다.
-     초대는 두 사람 일간 두 글자만 알고 계산하므로 '간이 점수'로 표기한다. */
-  var INV_REL_ADJ = { same: 0, igive: 2, iget: 4, ipress: -3, press: -5 };
-  function inviteScore(a, b) {
-    var sp = stemPairScore(a, b);
-    var pw = sp > 0 ? 6 : 0, cw = sp < 0 ? 7 : 0;
-    var rel = E.relation(E.elOfStem(a), E.elOfStem(b));
-    var v = Math.round(38 + 58 * ((pw + 4) / (pw + cw + 10)) + (INV_REL_ADJ[rel] || 0));
-    return Math.max(28, Math.min(94, v));
-  }
-  function stemPairScore(a, b) {
-    var hap = [[0, 5], [1, 6], [2, 7], [3, 8], [4, 9]];
-    var chung = [[0, 6], [1, 7], [2, 8], [3, 9]];
-    for (var i = 0; i < hap.length; i++) if ((hap[i][0] === a && hap[i][1] === b) || (hap[i][1] === a && hap[i][0] === b)) return 9;
-    for (var j = 0; j < chung.length; j++) if ((chung[j][0] === a && chung[j][1] === b) || (chung[j][1] === a && chung[j][0] === b)) return -7;
-    return 0;
-  }
+  /* v53 — 초대 화면의 간이 점수(gauge · score/100)는 근거 없는 지수라 꺼다.
+     두 사람 일간의 관계 한 줄과 키워드만 보여 준다. */
   function inviteResult(p, raw) {
     var bd = parseSix(raw);
     if (!bd) return null;
@@ -4201,12 +4294,11 @@
     var myEl = E.elOfStem(sj.dayStem);
     var rel = E.relation(myEl, E.elOfStem(p.s));
     var base = INV_REL[rel] || INV_REL.same;
-    var score = inviteScore(sj.dayStem, p.s);
     var ig = C.ILGAN[sj.dayStem];
     var type = C.TYPE8[E.typeIndex(sj)] || C.TYPE8[0];
     var oc = E.ohaengCount(sj), lackEl = E.EL_ORDER.slice().sort(function (a, b) { return oc[a] - oc[b]; })[0];
     var kws = [type.name, ig.img, E.EL_KO[lackEl] + ' 부족'];
-    return { score: score, line: base.line, rel: rel, ig: ig, type: type, kws: kws, sj: sj };
+    return { line: base.line, rel: rel, ig: ig, type: type, kws: kws, sj: sj };
   }
   function renderInvite() {
     var raw = inviteParam();
@@ -4231,9 +4323,9 @@
       '<h1 class="inv-h"><b>' + esc(type.name) + '</b>이 보낸 사주</h1>' +
       '<p class="inv-sub">' + esc(ig.img) + ' · ' + esc(ig.core) + '</p>' +
       '<div class="kw-row">' + kws.map(function (x, i) { return '<span class="kw"><i>' + (i + 1) + '</i>' + esc(x) + '</span>'; }).join('') + '</div>' +
-      '<div class="inv-form"><p class="inv-label">내 생년월일 여섯 자리만 넣으면 두 사람 기운이 몇 점인지 바로 나옵니다.</p>' +
+      '<div class="inv-form"><p class="inv-label">내 생년월일 여섯 자리(양력)만 넣으면 두 사람 기운을 한 줄로 짚어 드립니다.</p>' +
       '<input type="tel" inputmode="numeric" id="inv-birth" class="text-in num" maxlength="6" placeholder="예: 960503" autocomplete="off" />' +
-      '<button type="button" class="cta cta-main" data-invite-go>나랑 궁합 몇 점인지 보기</button>' +
+      '<button type="button" class="cta cta-main" data-invite-go>우리 둘이 어떤지 보기</button>' +
       '<button type="button" class="cta cta-ghost cta-sm" data-start="destiny">내 사주 넣고 키워드 3개 뽑기</button>' +
       '<p class="fine">생년월일은 이 화면에서 계산에만 쓰고 저장하지 않습니다. 친구에게도 전송되지 않습니다.</p></div>' +
       '<div id="inv-out"></div>' +
@@ -4251,9 +4343,8 @@
     var r = inviteResult(p, el.value.trim());
     if (!r) { toast('생년월일 여섯 자리를 확인해 주십시오. 예: 960503'); return; }
     out.innerHTML = '<div class="inv-out">' +
-      C.util.gaugeHtml(r.score, '일간 간이 궁합', '두 사람 일간 두 글자와 천간 합·충만 본 값 · 본편은 여덟 글자를 모두 대조', '/100') +
       '<p class="inv-line">' + esc(r.line) + '</p>' +
-      '<p class="inv-note">간이 점수입니다. 본편에서 두 원국의 여덟 글자를 모두 대조하면 보통 ±20점 안팎에서 달라집니다.</p>' +
+      '<p class="inv-note">두 사람 일간의 기운만 본 짧은 풀이입니다. 본편 궁합은 두 원국의 여덟 글자를 모두 대조합니다.</p>' +
       '<div class="kw-row">' + r.kws.map(function (x, i) { return '<span class="kw"><i>' + (i + 1) + '</i>' + esc(x) + '</span>'; }).join('') + '</div>' +
       '<p class="inv-my">내 유형은 <b>' + esc(r.type.name) + '</b>, 일간은 <b>' + esc(r.ig.ko) + ' ' + esc(r.ig.img) + '</b>입니다.</p>' +
       '<button type="button" class="cta cta-main" data-start="match">두 사람 궁합 본편 보기</button>' +
@@ -4599,7 +4690,7 @@
     document.addEventListener('click', function (e) {
       var t = e.target.closest('[data-start],[data-switch],[data-lp],[data-tab],[data-tab-go],[data-back],[data-chat-back],[data-edit],[data-gender],[data-next],[data-skip],[data-cast],[data-intro],[data-unlock],[data-unlock-jump],[data-rc-jump],[data-rc-free],[data-card],[data-copy],[data-daily-card],[data-del],' +
         '[data-amulet],[data-amulet-card],[data-amulet-share],[data-share-native],[data-invite-copy],[data-invite-go],' +
-        '[data-talisman],[data-talisman-save],[data-talisman-lock],[data-talisman-share],[data-card-share],' +
+        '[data-talisman],[data-talisman-save],[data-talisman-lock],[data-talisman-share],[data-card-share],[data-sample-close],' +
         '[data-seal-pick],[data-seal-fullonly],[data-seal-buy],[data-seal-all],' +
         '[data-v38-line],[data-v38-q],[data-order-open],[data-order-del],' +
         '[data-bujeok-go],[data-bj-cat],[data-bj-tag],[data-bj-open],[data-bj-list],[data-bj-one],[data-bj-three],' +
@@ -4759,6 +4850,7 @@
       if (t.hasAttribute('data-share-native')) { shareNative(CTX); return; }
       if (t.hasAttribute('data-invite-copy')) { shareInviteCopy(t); return; }
       if (t.hasAttribute('data-invite-go')) { inviteGo(); return; }
+      if (t.hasAttribute('data-sample-close')) { closeSample(t); return; }
       if (t.hasAttribute('data-del')) {
         var id = +t.getAttribute('data-del');
         writeStore(readStore().filter(function (x) { return x.id !== id; }));
@@ -4782,7 +4874,7 @@
 
     window.addEventListener('popstate', function (e) {
       var st = e.state || {};
-      if (st.v) { if (st.k) STATE.lpKey = st.k; applyRoute({ v: st.v, k: st.k }); return; }
+      if (st.v) { if (st.k) STATE.lpKey = st.k; applyRoute({ v: st.v, k: st.k, id: st.id }); return; }
       applyRoute(routeFromHash());
     });
     window.addEventListener('hashchange', function () {
@@ -4802,8 +4894,9 @@
     if (r.v === 'share') { renderShare(); }
     else if (r.v === 'invite') { renderInvite(); }
     else if (r.v === 'bujeok') { renderBujeok(r); }
+    else if (r.v === 'open') { openOrder(r.id); }
     else { if (r.k) STATE.lpKey = r.k; renderView(r.v); }
-    try { history.replaceState({ v: r.v, k: r.k }, '', location.href); } catch (e) { }
+    try { history.replaceState({ v: r.v, k: r.k, id: r.id }, '', location.href); } catch (e) { }
   }
   document.addEventListener('DOMContentLoaded', boot);
   if (document.readyState !== 'loading') boot();
