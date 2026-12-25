@@ -260,7 +260,8 @@ test('POST /api/interpret: 테스트 모드 전체(full) → 2장씩 4묶음 병
     assert.equal(j.chapters.length, 8);
     assert.deepEqual(j.chapters.map((c) => c.no), [5, 6, 7, 8, 9, 10, 11, 12]);
     assert.equal(j.chapters[0].title, '그 사람이 숨기는 것');
-    assert.equal(j.chapters[7].title, '마지막 한마디');
+    assert.equal(j.chapters[1].title, '만나기 전 네 칸 점검표');   /* 상대 생일 없음(compat null) → 라이브 v44 분기 */
+    assert.equal(j.chapters[7].title, '그 질문 하나엔 이렇게 답해 줄게요');   /* v49 12장 질문 직답 */
     assert.equal(j.meta.chunks, 4);
     assert.deepEqual(j.meta.models, ['gemini-3.5-flash-lite']);
     assert.equal(j.meta.fallback, false);
@@ -430,7 +431,7 @@ test('실결제 검증(포트원 V2): PAID·금액·통화·취소 확인, 캐�
     j = await res.json();
     assert.equal(j.chapters.length, 1);
     assert.equal(j.chapters[0].no, 9);
-    assert.equal(j.chapters[0].title, '움직여도 되는 달');
+    assert.equal(j.chapters[0].title, '2027년에 미는 것과 접는 것');   /* 라이브 v44-data toc */
 
     // full 차감 잔액 7,910 → 허용
     res = await worker.fetch(requestPost(

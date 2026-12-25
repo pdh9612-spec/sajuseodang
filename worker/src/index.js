@@ -23,7 +23,7 @@ import {
   kstDateParts, isValidDateKey
 } from './util.js';
 import {
-  MENUS, CHAPTERS, SINGLE_CHAPTER_MIN, SINGLE_CHAPTER_MAX,
+  MENUS, chaptersFor, SINGLE_CHAPTER_MIN, SINGLE_CHAPTER_MAX,
   buildSystemPrompt, buildUserPrompt, INTERPRET_SCHEMA,
   DAILY_SYSTEM, buildDailyUserPrompt, DAILY_SCHEMA
 } from './prompts.js';
@@ -332,9 +332,11 @@ async function handleInterpret(request, env, origin) {
   /* 3) Gemini 호출 — full 은 2장씩 묶어 병렬, single 은 한 장 */
   if (!geminiKey(env)) return err(503, 'NO_KEY', 'AI 키가 아직 설정되지 않았습니다', cors);
 
+  /* 장 제목·소제목은 라이브 카드와 1:1 — 질문 유무(12장)·연애운 단계·상대 유무를 반영한 제목 */
+  var allWanted = chaptersFor(menu, { question: question, situ: situ, saju: sajuVal });
   var wanted = scope === 'full'
-    ? CHAPTERS[menu].slice()
-    : CHAPTERS[menu].filter(function (c) { return c.no === chapter; });
+    ? allWanted
+    : allWanted.filter(function (c) { return c.no === chapter; });
   var system = buildSystemPrompt(menu);
   var t0 = Date.now();
   var deadline = t0 + REQUEST_BUDGET_MS;
@@ -433,9 +435,10 @@ async function handleInterpretStream(request, env, origin) {
 
   var kv = env.SAJU_KV || null;
   var baseKey = 'result:' + paymentId + ':' + menu + ':' + scope + (scope === 'single' && chapter ? ':' + chapter : '');
+  var allWanted = chaptersFor(menu, { question: question, situ: situ, saju: sajuVal });
   var wanted = scope === 'full'
-    ? CHAPTERS[menu].slice()
-    : CHAPTERS[menu].filter(function (c) { return c.no === chapter; });
+    ? allWanted
+    : allWanted.filter(function (c) { return c.no === chapter; });
   var total = wanted.length;
 
   /* 1) 캐시 — 합본 캐시 → 없으면 장별 캐시(병렬로 읽어 첫 이벤트까지의 KV 왕복을 줄인다).

@@ -28,6 +28,7 @@ worker/
     resilience.test.mjs  재시도·폴백·분할 병렬 호출 테스트
     openai-fallback.test.mjs  OpenAI 크로스 벤더 폴백 · 금지어 완화 테스트
     client-ai.test.mjs   루트 ai.js 클라이언트 테스트 (node:vm + 모의 fetch)
+    chapters-live-titles.test.mjs  라이브 카드 제목(v44-data toc · v49 12장) ↔ CHAPTERS 40슬롯 1:1 정합성 검사
     helpers.mjs          Fake KV · 모의 응답 도구
 ```
 
@@ -184,7 +185,7 @@ worker/
 cd worker
 cp .dev.vars.example .dev.vars     # GEMINI_API_KEY, TEST_TOKEN 등 채우기 (.gitignore 됨)
 npm run check                      # node --check (구문 검사)
-npm test                           # 모의 테스트 52개 (Gemini·OpenAI·PortOne·KV 모두 모의)
+npm test                           # 모의 테스트 73개 (Gemini·OpenAI·PortOne·KV 모두 모의)
 
 npx wrangler dev                   # http://localhost:8787 (로컬 KV 사용 · id 없이 동작)
 # Cron 수동 실행
@@ -209,6 +210,17 @@ curl -s http://localhost:8787/api/interpret \
 # 띠별 한 줄 (개발 환경에서 날짜 지정)
 curl -s 'http://localhost:8787/api/daily-zodiac?date=2026-12-26'
 ```
+
+## 장 제목 동기 (라이브 카드 ↔ Worker CHAPTERS)
+
+`src/prompts.js` 의 `CHAPTERS` `title`·`sub`·`role` 은 라이브 결과지 카드에 실제로 뜨는 제목·소제목과 1:1이어야 한다.
+프론트 `applyAIChapter` 는 카드의 `.ch-body` 만 바꾸므로, 제목이 어긋나면 카드 제목과 AI 본문 주제가 다른 장이 만들어진다.
+
+- 05~11장 : `v44-data.js` `D[menu].toc` 의 제목·설명·질문, 소제목은 `v44.js` `v40Ch` 가 넘기는 문구
+- 12장 : `v49.js` 질문 직답 — 질문이 있으면 `QT[menu]`, 없으면 `QT_NOQ[menu]` (소제목은 `v46.js` `SUB04` / `NOQ_SUB`)
+- 연애운 05~09장은 단계 0(솔로)일 때 `v44-data.js` `love.solo.toc` 제목, 06장은 상대 생일이 없으면 `만나기 전 네 칸 점검표`
+- `chaptersFor(menu, { question, situ, saju })` 가 요청 입력(질문 유무·`situ.stage`·`compat` 유무)에 맞는 제목을 골라 `buildUserPrompt`·검증 제목에 쓴다.
+- 라이브 toc·v49 제목을 바꾸면 `npm test` 의 `chapters-live-titles.test.mjs` 가 먼저 실패한다 — 그때 `CHAPTERS` 를 새 제목에 맞춰 갱신할 것.
 
 ## 브랜치에서 프론트(ai.js)와 함께 시험하기
 
