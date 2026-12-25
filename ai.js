@@ -1,11 +1,14 @@
 /* ============================================================
-   사주서당(四柱書堂) — ai.js  (v8.1 실시간 AI 풀이 클라이언트)
-   · 본편(05장~)을 열 때 만세력·정밀 분석 결과를 Supabase Edge Function
-     프록시(supabase/functions/saju-ai-reading)로 보내 문장을 받아온다.
-   · CONFIG.url 이 비어 있거나 응답이 없으면 아무 것도 하지 않는다.
+   사주서당(四柱書堂) — ai.js  (v8.1 + v53 스테이징 Worker 클라이언트)
+   · 본편(05장~)을 열 때 만세력·정밀 분석 결과를 실시간 AI 프록시로 보내 문장을 받아온다.
+     - 기본: CONFIG.url(Supabase Edge Function 호환). 비어 있으면 아무 것도 하지 않는다.
+     - v53 스테이징: localStorage 'sajuseodang.workerUrl' 또는 ?worker=https://… 로
+       Cloudflare Worker 주소를 지정했을 때만 Worker(/api/interpret)를 호출한다.
+       지정하지 않으면 예전과 똑같이 동작한다(무료 01~04장 조립형 흐름은 건드리지 않음).
+   · 주소가 없거나 응답이 없으면 아무 것도 하지 않는다.
      화면은 saju/pro.js 로 계산한 정밀 로컬 엔진 문장을 그대로 쓴다(에러 표시 없음).
    ------------------------------------------------------------
-   설정 방법은 같은 폴더의 AI_SETUP.md 참고.
+   설정 방법은 같은 폴더의 AI_SETUP.md · worker/README.md 참고.
    ============================================================ */
 (function (global) {
   'use strict';
@@ -17,10 +20,67 @@
     /* Supabase anon key — 공개되어도 되는 키. 함수에서 JWT 검증을 켠 경우에만 필요 */
     anonKey: '',
     timeout: 24000,
+    /* v53 — Cloudflare Worker(스테이징) 실시간 API 타임아웃. 전체 8장 생성은 24초를 넘을 수 있다 */
+    workerTimeout: 60000,
     maxChapterChars: 2600
   };
 
-  function available() { return !!CONFIG.url; }
+  /* ------------------------------------------------------------
+     v53 — 스테이징 Worker URL (기본값은 꺼짐 · 기존 동작 유지)
+       · localStorage 'sajuseodang.workerUrl' = 'https://…' (로컬은 http://localhost:8787)
+       · 또는 쿼리 파라미터 ?worker=https://…
+       · 테스트 토큰: localStorage 'sajuseodang.workerTestToken' → x-test-token 헤더
+         (운영·배포 코드에는 절대 넣지 않는다. 테스터가 자기 브라우저 콘솔에만 넣는다)
+     ------------------------------------------------------------ */
+  var WORKER_MENUS = ['wealth', 'love', 'relation', 'match', 'newyear'];
+  var WORKER_URL_KEY = 'sajuseodang.workerUrl';
+  var WORKER_TOKEN_KEY = 'sajuseodang.workerTestToken';
+  var WORKER_PAYMENT_KEY = 'sajuseodang.paymentId';
+
+  function safeGet(key) {
+    try { return localStorage.getItem(key) || ''; } catch (e) { return ''; }
+  }
+  function allowedWorkerUrl(u) {
+    u = String(u || '').trim().replace(/\/+$/, '');
+    if (/^https:\/\/[A-Za-z0-9.-]+(?::\d+)?(?:\/[^\s]*)?$/.test(u)) return u;
+    if (/^http:\/\/(localhost|127\.0\.0\.1)(?::\d+)?$/.test(u)) return u;
+    return '';
+  }
+  function workerUrl() {
+    var u = allowedWorkerUrl(safeGet(WORKER_URL_KEY));
+    if (u) return u;
+    try {
+      var m = /[?&]worker=([^&#]+)/.exec(location.search || '');
+      if (m) u = allowedWorkerUrl(decodeURIComponent(m[1]));
+    } catch (e) { }
+    return u || '';
+  }
+  function workerTestToken() { return safeGet(WORKER_TOKEN_KEY); }
+
+  /* 요청 범위 — 전체 해금이면 full(05~12장), 한 장만 열려 있으면 single(그 장) */
+  function scopeOf(c) {
+    if (c && c.open && c.open.full) return { scope: 'full', chapter: null };
+    var sn = (c && c.open && c.open.single) || [];
+    if (sn.length) {
+      var ch = sn.indexOf(c.__v38Last) >= 0 ? c.__v38Last : sn[0];
+      return { scope: 'single', chapter: Number(ch) };
+    }
+    return { scope: 'full', chapter: null };
+  }
+
+  /* 결제 번호 — 결제 연동 전에는 localStorage 값, 테스트 모드에서는 test_… 를 만든다 */
+  function workerPaymentId(c) {
+    if (c && c.paymentId) return String(c.paymentId);
+    var p = safeGet(WORKER_PAYMENT_KEY);
+    if (p) return String(p).trim();
+    if (workerTestToken()) {
+      var sc = scopeOf(c);
+      return 'test_' + c.menu + '_' + sc.scope + (sc.chapter ? '_' + sc.chapter : '');
+    }
+    return '';
+  }
+
+  function available() { return !!(workerUrl() || CONFIG.url); }
 
   function pillarRows(sj) {
     return sj.pillars.map(function (p, i) {
@@ -113,7 +173,7 @@
     if (Array.isArray(src)) {
       src.forEach(function (x) {
         if (!x || typeof x !== 'object') return;
-        var no = Number(x.no);
+        var no = Number(x.no != null ? x.no : x.num);
         if (!no) return;
         var body = sanitize(String(x.body || '').slice(0, CONFIG.maxChapterChars));
         if (body) bodies[no] = body;
@@ -129,30 +189,62 @@
     return { ok: !!(res && res.ok !== false) && Object.keys(bodies).length > 0, bodies: bodies };
   }
 
+  /* Worker 로 보낼 본문 — 종목 5개만. { paymentId, menu, scope, chapter, saju, question } */
+  function canUseWorker(c) {
+    return !!workerUrl() && !!c && WORKER_MENUS.indexOf(c.menu) >= 0;
+  }
+  function workerPayload(c) {
+    if (!canUseWorker(c)) return null;
+    var legacy = payload(c);
+    var sc = scopeOf(c);
+    return {
+      paymentId: workerPaymentId(c),
+      menu: c.menu,
+      scope: sc.scope,
+      chapter: sc.scope === 'single' ? sc.chapter : null,
+      saju: { chart: legacy.chart, compat: legacy.compat },
+      question: legacy.question || '',
+      name: legacy.name || '',
+      situ: legacy.situ || {}
+    };
+  }
+
   var inflight = false;
 
   function fetchPaid(c, cb) {
     cb = cb || function () { };
     if (!available()) { cb({ ok: false, code: 'NO_URL' }); return; }
     if (inflight) { cb({ ok: false, code: 'BUSY' }); return; }
+
+    var useWorker = canUseWorker(c);
+    if (!useWorker && !CONFIG.url) { cb({ ok: false, code: 'UNSUPPORTED' }); return; }
+
     inflight = true;
     var done = false;
     function finish(res) { if (done) return; done = true; inflight = false; cb(res); }
 
     var ctrl = null, timer = null;
+    var target = useWorker ? workerUrl() + '/api/interpret' : CONFIG.url;
     var opts = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload(c))
+      body: JSON.stringify(useWorker ? workerPayload(c) : payload(c))
     };
-    if (CONFIG.anonKey) { opts.headers['Authorization'] = 'Bearer ' + CONFIG.anonKey; opts.headers['apikey'] = CONFIG.anonKey; }
+    if (useWorker) {
+      var tt = workerTestToken();
+      if (tt) opts.headers['x-test-token'] = tt;
+    } else if (CONFIG.anonKey) {
+      opts.headers['Authorization'] = 'Bearer ' + CONFIG.anonKey;
+      opts.headers['apikey'] = CONFIG.anonKey;
+    }
+    var to = useWorker ? CONFIG.workerTimeout : CONFIG.timeout;
     try {
       ctrl = new AbortController();
       opts.signal = ctrl.signal;
-      timer = setTimeout(function () { try { ctrl.abort(); } catch (e) { } finish({ ok: false, code: 'TIMEOUT' }); }, CONFIG.timeout);
+      timer = setTimeout(function () { try { ctrl.abort(); } catch (e) { } finish({ ok: false, code: 'TIMEOUT' }); }, to);
     } catch (e) { }
 
-    fetch(CONFIG.url, opts).then(function (r) {
+    fetch(target, opts).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     }).then(function (json) {
@@ -164,5 +256,13 @@
     });
   }
 
-  global.HYAI = { CONFIG: CONFIG, available: available, fetchPaid: fetchPaid, payload: payload };
+  global.HYAI = {
+    CONFIG: CONFIG,
+    available: available,
+    fetchPaid: fetchPaid,
+    payload: payload,
+    scopeOf: scopeOf,
+    workerUrl: workerUrl,
+    workerPayload: workerPayload
+  };
 })(window);

@@ -2496,6 +2496,8 @@
       setTimeout(function () { rc.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
     }
     /* v39 — 확인 띠가 잔액을 말하므로 토스트로 같은 말을 겹쳐 띄우지 않는다(Muse) */
+    /* v53 — 스테이징 Worker URL 이 설정된 경우에만 단품 1장 실시간 풀이를 요청한다(기본은 무동작) */
+    askAI(c);
   }
 
   /* ---------------------------------------------------------
@@ -2916,21 +2918,35 @@
     askAI(c);
   }
 
-  /* 실시간 AI 풀이 — 설정이 없거나 응답이 없으면 조용히 로컬 정밀 엔진 그대로 둔다 */
+  /* 실시간 AI 풀이 — 설정이 없거나 응답이 없으면 조용히 로컬 정밀 엔진 그대로 둔다.
+     v53 — 전체 해금이면 05~12장(full), 한 장만 열려 있으면 그 장(single)을 요청한다.
+     Worker URL(localStorage·?worker=)이 설정되지 않으면 askAI 는 아무 것도 하지 않는다. */
   function askAI(c) {
     var AI = window.HYAI;
     if (!AI || !AI.available() || !c || c.ai.state === 'loading' || c.ai.state === 'done') return;
+    var scope = isOpen(c, 'full') ? 'full' : 'single';
+    if (scope === 'single' && c.ai.state === 'single-done') return;
     c.ai.state = 'loading';
+    c.ai.scope = scope;
     AI.fetchPaid(c, function (res) {
       if (!res || !res.ok || !res.bodies || !Object.keys(res.bodies).length) {
-        c.ai.state = 'fallback';
-        renderResult();
+        if (scope === 'full') { c.ai.state = 'fallback'; renderResult(); }
+        else { c.ai.state = 'idle'; }   /* 단품 — 화면은 그대로(로컬 문장 유지) */
         return;
       }
-      c.aiBodies = res.bodies;
-      c.ai.state = 'done';
+      c.aiBodies = c.aiBodies || {};
+      Object.keys(res.bodies).forEach(function (k) { c.aiBodies[k] = res.bodies[k]; });
+      if (scope === 'full') {
+        c.ai.state = 'done';
+        renderResult();
+        scrollPaid();
+        return;
+      }
+      c.ai.state = 'single-done';
       renderResult();
-      scrollPaid();
+      scrollToCh(+Object.keys(res.bodies)[0]);
+      /* 단품 응답을 기다리는 사이 전체 해금을 눌렀으면 이어서 전체 풀이를 요청한다 */
+      if (isOpen(c, 'full')) askAI(c);
     });
   }
 
