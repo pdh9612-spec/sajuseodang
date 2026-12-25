@@ -152,12 +152,16 @@ async function generateChapters(env, ctx) {
       return { ok: true, chapters: checked.chapters, short: checked.short || [], model: modelUsed, fallback: fallbackUsed, calls: calls };
     }
     problems = checked.problems;
+    console.log(JSON.stringify({ event: 'interpret_rewrite', label: 'ch' + nums, attempt: attempt + 1, problems: problems.slice(0, 8) }));
   }
   return { ok: false, code: 'CONTENT_REJECTED', problems: problems, calls: calls };
 }
 
 function interpretFailure(r, cors) {
-  if (r.code === 'CONTENT_REJECTED') return err(502, 'CONTENT_REJECTED', '생성된 풀이가 기준을 통과하지 못했습니다', cors);
+  if (r.code === 'CONTENT_REJECTED') {
+    console.log(JSON.stringify({ event: 'gemini_error', code: r.code, problems: (r.problems || []).slice(0, 8) }));
+    return err(502, 'CONTENT_REJECTED', '생성된 풀이가 기준을 통과하지 못했습니다', cors);
+  }
   var st = r.code === 'GEMINI_RATE_LIMITED' ? 429 : (r.code === 'NO_KEY' ? 503 : 502);
   console.log(JSON.stringify({ event: 'gemini_error', code: r.code, status: r.errStatus || null }));
   return err(st, r.code, 'AI 호출에 실패했습니다', cors);
