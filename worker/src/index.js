@@ -98,7 +98,8 @@ async function handleHealth(request, env, origin) {
       geminiKey: !!geminiKey(env),
       openaiKey: !!openaiKey(env),
       portoneSecret: !!portoneSecret(env),
-      testMode: isTestModeConfigured(env)
+      testMode: isTestModeConfigured(env),
+      stream: true
     }
   };
   var headers = (origin && isOriginAllowed(origin, env)) ? corsHeaders(origin, env) : {};
@@ -126,7 +127,10 @@ export function mergeChapters(parts, wanted) {
   return { ok: dup.length === 0 && missing.length === 0, chapters: merged, dup: dup, missing: missing };
 }
 
-/* 한 묶음(1~4장) 생성 → 검증 실패 시 그 묶음만 1회 재작성 */
+/* 한 묶음(1~2장) 생성 → 검증 실패 시 그 묶음만 1회 재작성
+   v54 — 첫 생성부터 allowSoften(단정 표현 완곡 치환 + 문두·접속형 AI 티 정리)을 적용해
+   사소한 단정 표현 때문에 재작성 호출을 한 번 더 도는 일(왕복 +4~7초)을 없앴다.
+   위험 금지어(보장·치료·100% 등)와 형식 문제는 예전처럼 재작성 1회 뒤에도 실패하면 거부한다. */
 async function generateChapters(env, ctx) {
   var baseUser = buildUserPrompt({
     menu: ctx.menu, scope: ctx.scope, chapter: ctx.chapter, chapters: ctx.chapters,
@@ -147,17 +151,22 @@ async function generateChapters(env, ctx) {
     });
     calls++;
     if (!g.ok) return { ok: false, code: g.code, errStatus: g.status || null, calls: calls, fallbackProvider: g.fallbackProvider || null };
-    /* 재작성 1회 뒤에도 사소한 단정 표현·문두 AI 티 표현만 남았으면 완화해 통과시킨다 */
-    var checked = validateInterpretOutput(parseJsonLoose(g.raw), ctx.chapters, { allowSoften: attempt === 1 });
+    /* 1차부터 완화 허용 — 사소한 단정 표현·AI 티 표현만 남았으면 곧바로 정리해 통과시킨다 */
+    var checked = validateInterpretOutput(parseJsonLoose(g.raw), ctx.chapters, { allowSoften: true });
     if (checked.ok) {
-      if (checked.softened && checked.softened.length) {
-        console.log(JSON.stringify({ event: 'interpret_softened', label: 'ch' + nums, attempt: attempt + 1, softened: checked.softened.slice(0, 8) }));
+      var softenedList = checked.softened || [];
+      var softenedFlag = softenedList.length > 0;
+      if (softenedFlag) {
+        console.log(JSON.stringify({
+          event: 'interpret_softened', label: 'ch' + nums, softened: true,
+          attempt: attempt + 1, rewritten: attempt > 0, items: softenedList.slice(0, 8)
+        }));
       }
       return {
         ok: true, chapters: checked.chapters, short: checked.short || [],
         model: g.model || geminiModel(env), models: g.model ? [g.model] : [],
         fallback: !!g.fallback, fallbackProvider: g.fallback ? (g.fallbackProvider || null) : null,
-        softened: checked.softened || [], calls: calls
+        softened: softenedList, softenedFlag: softenedFlag, calls: calls
       };
     }
     problems = checked.problems;
@@ -177,49 +186,50 @@ function interpretFailure(r, cors) {
 }
 
 /* ------------------------------------------------------------
-   POST /api/interpret — 유료 05~12장 실시간 생성
+   공통 요청 파싱 — /api/interpret 와 /api/interpret/stream 이 함께 쓴다
+   → 실패 시 { error: Response } (HTTP 상태·JSON 에러), 성공 시 검증된 입력값
    ------------------------------------------------------------ */
-async function handleInterpret(request, env, origin) {
-  if (request.method !== 'POST') return err(405, 'METHOD_NOT_ALLOWED', 'POST만 허용합니다', corsHeaders(origin, env));
-  if (!isOriginAllowed(origin, env)) return err(403, 'ORIGIN_NOT_ALLOWED', '허용되지 않은 출처입니다');
+async function parseInterpretRequest(request, env, origin) {
+  if (request.method !== 'POST') return { error: err(405, 'METHOD_NOT_ALLOWED', 'POST만 허용합니다', corsHeaders(origin, env)) };
+  if (!isOriginAllowed(origin, env)) return { error: err(403, 'ORIGIN_NOT_ALLOWED', '허용되지 않은 출처입니다') };
 
   var cors = corsHeaders(origin, env);
   var cl = Number(request.headers.get('content-length') || 0);
-  if (cl > MAX_BODY_BYTES) return err(413, 'TOO_LARGE', '요청 본문이 너무 큽니다', cors);
+  if (cl > MAX_BODY_BYTES) return { error: err(413, 'TOO_LARGE', '요청 본문이 너무 큽니다', cors) };
 
   var raw = '';
-  try { raw = await request.text(); } catch (e) { return err(400, 'BAD_REQUEST', '요청을 읽지 못했습니다', cors); }
-  if (raw.length > MAX_BODY_BYTES) return err(413, 'TOO_LARGE', '요청 본문이 너무 큽니다', cors);
+  try { raw = await request.text(); } catch (e) { return { error: err(400, 'BAD_REQUEST', '요청을 읽지 못했습니다', cors) }; }
+  if (raw.length > MAX_BODY_BYTES) return { error: err(413, 'TOO_LARGE', '요청 본문이 너무 큽니다', cors) };
 
   var body;
-  try { body = JSON.parse(raw); } catch (e) { return err(400, 'BAD_REQUEST', 'JSON 요청이 아닙니다', cors); }
-  if (!body || typeof body !== 'object' || Array.isArray(body)) return err(400, 'BAD_REQUEST', 'JSON 요청이 아닙니다', cors);
+  try { body = JSON.parse(raw); } catch (e) { return { error: err(400, 'BAD_REQUEST', 'JSON 요청이 아닙니다', cors) }; }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return { error: err(400, 'BAD_REQUEST', 'JSON 요청이 아닙니다', cors) };
 
   var paymentId = String(body.paymentId || '').trim();
-  if (!paymentIdOk(paymentId)) return err(400, 'BAD_PAYMENT_ID', '결제 번호(paymentId)가 없거나 형식이 맞지 않습니다', cors);
+  if (!paymentIdOk(paymentId)) return { error: err(400, 'BAD_PAYMENT_ID', '결제 번호(paymentId)가 없거나 형식이 맞지 않습니다', cors) };
 
   var menu = String(body.menu || '').trim();
-  if (MENUS.indexOf(menu) < 0) return err(400, 'BAD_MENU', '지원하지 않는 종목입니다', cors);
+  if (MENUS.indexOf(menu) < 0) return { error: err(400, 'BAD_MENU', '지원하지 않는 종목입니다', cors) };
 
   var scope = String(body.scope || '').trim();
-  if (scope !== 'single' && scope !== 'full') return err(400, 'BAD_SCOPE', 'scope는 single 또는 full 이어야 합니다', cors);
+  if (scope !== 'single' && scope !== 'full') return { error: err(400, 'BAD_SCOPE', 'scope는 single 또는 full 이어야 합니다', cors) };
 
   var chapter = null;
   if (scope === 'single') {
     chapter = Number(body.chapter);
     if (!Number.isInteger(chapter) || chapter < SINGLE_CHAPTER_MIN || chapter > SINGLE_CHAPTER_MAX) {
-      return err(400, 'BAD_CHAPTER', '단품은 5~11장만 열 수 있습니다(12장은 전체 해금 전용)', cors);
+      return { error: err(400, 'BAD_CHAPTER', '단품은 5~11장만 열 수 있습니다(12장은 전체 해금 전용)', cors) };
     }
   }
 
   var saju = body.saju;
   if (!saju || typeof saju !== 'object' || !saju.chart || typeof saju.chart !== 'object' || Array.isArray(saju.chart)) {
-    return err(400, 'BAD_SAJU', '사주 계산값(saju.chart)이 필요합니다', cors);
+    return { error: err(400, 'BAD_SAJU', '사주 계산값(saju.chart)이 필요합니다', cors) };
   }
   var compat = (saju.compat && typeof saju.compat === 'object') ? saju.compat : null;
   var sajuStr = '';
   try { sajuStr = JSON.stringify({ chart: saju.chart, compat: compat }); } catch (e) { sajuStr = ''; }
-  if (!sajuStr || sajuStr.length > MAX_SAJU_CHARS) return err(413, 'SAJU_TOO_LARGE', '사주 계산값이 너무 큽니다', cors);
+  if (!sajuStr || sajuStr.length > MAX_SAJU_CHARS) return { error: err(413, 'SAJU_TOO_LARGE', '사주 계산값이 너무 큽니다', cors) };
 
   var question = safeQuestion(body.question);
   var name = cleanText(body.name, 16);
@@ -230,8 +240,73 @@ async function handleInterpret(request, env, origin) {
   if (isTestId) {
     /* test_ 결제 번호는 운영·실결제 검증으로 넘어가지 않고, 테스트 모드가 아니면 항상 거부한다 */
     var tm0 = checkTestMode(request, env);
-    if (!tm0.ok) return err(tm0.status, tm0.code, testFailMessage(tm0.code), cors);
+    if (!tm0.ok) return { error: err(tm0.status, tm0.code, testFailMessage(tm0.code), cors) };
   }
+
+  /* 스트림 전용 선택 필드 — 우선 장(기본 5장), 5~12 범위 밖은 5로 보정 */
+  var priority = Number(body.priority);
+  if (!Number.isInteger(priority) || priority < SINGLE_CHAPTER_MIN || priority > 12) priority = 5;
+
+  return {
+    cors: cors, paymentId: paymentId, isTestId: isTestId, menu: menu, scope: scope, chapter: chapter,
+    saju: { chart: saju.chart, compat: compat }, question: question, name: name, situ: situ, priority: priority
+  };
+}
+
+/* KV 캐시 조회 → 없으면 결제 검증·바인딩 (기존 /api/interpret 과 같은 순서)
+   full 바인딩은 같은 menu·scope 면 chapter 와 무관하게 허용한다. */
+async function bindOrVerifyPayment(env, kv, p) {
+  var bindKey = 'pay:' + p.paymentId;
+  var binding = null;
+  if (kv) { try { binding = await kv.get(bindKey, 'json'); } catch (e) { binding = null; } }
+  if (binding) {
+    var same = binding.menu === p.menu && binding.scope === p.scope &&
+      (p.scope !== 'single' || Number(binding.chapter) === p.chapter);
+    if (!same) return { ok: false, status: 409, code: 'PAYMENT_BINDING_MISMATCH', message: '이 결제 건은 다른 풀이에 이미 쓰였습니다' };
+    return { ok: true, binding: binding };
+  }
+  if (p.isTestId) {
+    if (kv) {
+      try {
+        await kv.put(bindKey, JSON.stringify({
+          menu: p.menu, scope: p.scope, chapter: p.chapter || null,
+          amount: p.scope === 'single' ? PRICE.single : PRICE.fullAfterSingle, mode: 'test', at: Date.now()
+        }), { expirationTtl: TTL.bind });
+      } catch (e) { /* 캐시 없이도 진행 */ }
+    }
+    return { ok: true, binding: null };
+  }
+  var v = await verifyPortOnePayment(env, p.paymentId);
+  if (!v.ok) {
+    if (v.code === 'NO_PAYMENT_KEY') return { ok: false, status: 503, code: 'NO_PAYMENT_KEY', message: '결제 검증 키가 아직 설정되지 않았습니다' };
+    if (v.code === 'PAYMENT_NOT_FOUND') return { ok: false, status: 404, code: 'PAYMENT_NOT_FOUND', message: '결제 건을 찾을 수 없습니다' };
+    if (v.code === 'PAYMENT_NOT_PAID') return { ok: false, status: 402, code: 'PAYMENT_NOT_PAID', message: '결제가 완료되지 않았습니다' };
+    return { ok: false, status: 502, code: v.code, message: '결제 확인 중 오류가 발생했습니다' };
+  }
+  var expectedAmounts = p.scope === 'single' ? [PRICE.single] : [PRICE.full, PRICE.fullAfterSingle];
+  if (v.cancelled > 0) return { ok: false, status: 402, code: 'PAYMENT_CANCELLED', message: '취소된 결제입니다' };
+  if (v.currency !== 'KRW') return { ok: false, status: 402, code: 'PAYMENT_CURRENCY_MISMATCH', message: '결제 통화가 원화가 아닙니다' };
+  if (expectedAmounts.indexOf(v.amount) < 0) return { ok: false, status: 402, code: 'PAYMENT_AMOUNT_MISMATCH', message: '결제 금액이 이 풀이의 금액과 다릅니다' };
+  if (kv) {
+    try {
+      await kv.put(bindKey, JSON.stringify({
+        menu: p.menu, scope: p.scope, chapter: p.chapter || null,
+        amount: v.amount, mode: 'portone', at: Date.now()
+      }), { expirationTtl: TTL.bind });
+    } catch (e) { /* 캐시 없이도 진행 */ }
+  }
+  return { ok: true, binding: null };
+}
+
+/* ------------------------------------------------------------
+   POST /api/interpret — 유료 05~12장 실시간 생성
+   ------------------------------------------------------------ */
+async function handleInterpret(request, env, origin) {
+  var p = await parseInterpretRequest(request, env, origin);
+  if (p.error) return p.error;
+  var cors = p.cors;
+  var menu = p.menu, scope = p.scope, chapter = p.chapter, paymentId = p.paymentId;
+  var isTestId = p.isTestId, sajuVal = p.saju, question = p.question, name = p.name, situ = p.situ;
 
   var kv = env.SAJU_KV || null;
   var cacheKey = 'result:' + paymentId + ':' + menu + ':' + scope + (chapter ? ':' + chapter : '');
@@ -250,46 +325,9 @@ async function handleInterpret(request, env, origin) {
     } catch (e) { /* KV 오류는 캐시 미스로 본다 */ }
   }
 
-  /* 2) 결제 검증 — 같은 paymentId 는 처음 쓴 풀이(menu/scope/chapter)에만 묶인다 */
-  var bindKey = 'pay:' + paymentId;
-  var binding = null;
-  if (kv) { try { binding = await kv.get(bindKey, 'json'); } catch (e) { binding = null; } }
-  if (binding) {
-    var same = binding.menu === menu && binding.scope === scope &&
-      (scope !== 'single' || Number(binding.chapter) === chapter);
-    if (!same) return err(409, 'PAYMENT_BINDING_MISMATCH', '이 결제 건은 다른 풀이에 이미 쓰였습니다', cors);
-  } else {
-    if (isTestId) {
-      if (kv) {
-        try {
-          await kv.put(bindKey, JSON.stringify({
-            menu: menu, scope: scope, chapter: chapter || null,
-            amount: scope === 'single' ? PRICE.single : PRICE.fullAfterSingle, mode: 'test', at: Date.now()
-          }), { expirationTtl: TTL.bind });
-        } catch (e) { /* 캐시 없이도 진행 */ }
-      }
-    } else {
-      var v = await verifyPortOnePayment(env, paymentId);
-      if (!v.ok) {
-        if (v.code === 'NO_PAYMENT_KEY') return err(503, 'NO_PAYMENT_KEY', '결제 검증 키가 아직 설정되지 않았습니다', cors);
-        if (v.code === 'PAYMENT_NOT_FOUND') return err(404, 'PAYMENT_NOT_FOUND', '결제 건을 찾을 수 없습니다', cors);
-        if (v.code === 'PAYMENT_NOT_PAID') return err(402, 'PAYMENT_NOT_PAID', '결제가 완료되지 않았습니다', cors);
-        return err(502, v.code, '결제 확인 중 오류가 발생했습니다', cors);
-      }
-      var expectedAmounts = scope === 'single' ? [PRICE.single] : [PRICE.full, PRICE.fullAfterSingle];
-      if (v.cancelled > 0) return err(402, 'PAYMENT_CANCELLED', '취소된 결제입니다', cors);
-      if (v.currency !== 'KRW') return err(402, 'PAYMENT_CURRENCY_MISMATCH', '결제 통화가 원화가 아닙니다', cors);
-      if (expectedAmounts.indexOf(v.amount) < 0) return err(402, 'PAYMENT_AMOUNT_MISMATCH', '결제 금액이 이 풀이의 금액과 다릅니다', cors);
-      if (kv) {
-        try {
-          await kv.put(bindKey, JSON.stringify({
-            menu: menu, scope: scope, chapter: chapter || null,
-            amount: v.amount, mode: 'portone', at: Date.now()
-          }), { expirationTtl: TTL.bind });
-        } catch (e) { /* 캐시 없이도 진행 */ }
-      }
-    }
-  }
+  /* 2) 결제 검증·바인딩 — 같은 paymentId 는 처음 쓴 풀이(menu/scope/chapter)에만 묶인다 */
+  var auth = await bindOrVerifyPayment(env, kv, p);
+  if (!auth.ok) return err(auth.status, auth.code, auth.message, cors);
 
   /* 3) Gemini 호출 — full 은 2장씩 묶어 병렬, single 은 한 장 */
   if (!geminiKey(env)) return err(503, 'NO_KEY', 'AI 키가 아직 설정되지 않았습니다', cors);
@@ -298,7 +336,6 @@ async function handleInterpret(request, env, origin) {
     ? CHAPTERS[menu].slice()
     : CHAPTERS[menu].filter(function (c) { return c.no === chapter; });
   var system = buildSystemPrompt(menu);
-  var sajuVal = { chart: saju.chart, compat: compat };
   var t0 = Date.now();
   var deadline = t0 + REQUEST_BUDGET_MS;
   var finalChapters = null, modelsUsed = [], chunkCount = 1, fallbackAny = false, fallbackProviderAny = null, shortChapters = [], softenedAny = [];
@@ -366,9 +403,237 @@ async function handleInterpret(request, env, origin) {
     event: 'interpret', menu: menu, scope: scope, chapter: chapter || null,
     cached: false, ms: ms, mode: isTestId ? 'test' : 'portone', chapters: finalChapters.length,
     chunks: chunkCount, models: modelsUsed, fallback: fallbackAny, fallbackProvider: meta.fallbackProvider,
-    softened: softenedAny, shortChapters: shortChapters
+    softened: softenedAny.length > 0, softenedItems: softenedAny, shortChapters: shortChapters
   }));
   return json({ ok: true, chapters: finalChapters, meta: meta }, 200, cors);
+}
+
+/* ------------------------------------------------------------
+   POST /api/interpret/stream — NDJSON 스트림 (v54)
+   ------------------------------------------------------------
+   · 결제 검증·바인딩 1회. 스트림 시작 전 오류(Origin·JSON·결제·409 등)는 기존처럼 JSON + HTTP 상태.
+   · 200 되면 한 줄에 JSON 하나(NDJSON):
+       start → chapter(도착 즉시) → progress(완료 장 수 기준 %) → … → done
+       장 실패는 error 이벤트(code, no, retryable) 후 다른 장은 계속, done.failed 에 남는다.
+       10초 이상 조용하면 ping. 토큰 단위 스트리밍은 하지 않는다(검증 통과한 장만 내보낸다).
+   · full 은 우선 장(기본 05장)을 먼저, 나머지 06~12장은 2장 묶음·최대 4병렬(동시 4청크).
+     pct = Math.round(done / total * 100) — 8장: 13,25,38,50,63,75,88,100 / 1장: 100
+   · 장별 KV 캐시(result:{id}:{menu}:full:{no})와 합본 캐시(result:{id}:{menu}:{scope})를 함께 쓴다.
+     같은 paymentId로 다시 부르면 캐시된 장은 즉시 chapter(cached:true)로, 빠진 장만 새로 만든다.
+   ------------------------------------------------------------ */
+var STREAM_MAX_PARALLEL = 4;
+var STREAM_PING_MS = 10000;
+
+async function handleInterpretStream(request, env, origin) {
+  var p = await parseInterpretRequest(request, env, origin);
+  if (p.error) return p.error;
+  var cors = p.cors;
+  var menu = p.menu, scope = p.scope, chapter = p.chapter, paymentId = p.paymentId;
+  var isTestId = p.isTestId, sajuVal = p.saju, question = p.question, name = p.name, situ = p.situ;
+
+  var kv = env.SAJU_KV || null;
+  var baseKey = 'result:' + paymentId + ':' + menu + ':' + scope + (scope === 'single' && chapter ? ':' + chapter : '');
+  var wanted = scope === 'full'
+    ? CHAPTERS[menu].slice()
+    : CHAPTERS[menu].filter(function (c) { return c.no === chapter; });
+  var total = wanted.length;
+
+  /* 1) 캐시 — 합본 캐시 → 없으면 장별 캐시(전체) */
+  var cachedMap = {};
+  if (kv) {
+    try {
+      var hit = await kv.get(baseKey, 'json');
+      if (hit && Array.isArray(hit.chapters) && hit.chapters.length) {
+        hit.chapters.forEach(function (c) {
+          if (!c || typeof c !== 'object') return;
+          var n = Number(c.no != null ? c.no : c.num);
+          if (n) cachedMap[n] = c;
+        });
+      }
+    } catch (e) { /* 캐시 미스로 본다 */ }
+    if (scope === 'full') {
+      for (var ci = 0; ci < wanted.length; ci++) {
+        var wn = wanted[ci].no;
+        if (cachedMap[wn]) continue;
+        try {
+          var one = await kv.get(baseKey + ':' + wn, 'json');
+          if (one && one.chapter && typeof one.chapter === 'object') cachedMap[wn] = one.chapter;
+        } catch (e) { /* 캐시 미스 */ }
+      }
+    }
+  }
+  var cachedNos = wanted.filter(function (w) { return !!cachedMap[w.no]; }).map(function (w) { return w.no; });
+
+  /* 2) 결제 검증·바인딩 — 전부 캐시로 응답할 때도 게이트는 그대로 거친다 */
+  var auth = await bindOrVerifyPayment(env, kv, p);
+  if (!auth.ok) return err(auth.status, auth.code, auth.message, cors);
+
+  /* 3) 생성 대상 — 캐시에 없는 장만. 05(우선 장)을 단독 첫 작업으로, 나머지 06~12장은 2장 묶음 */
+  var missing = wanted.filter(function (w) { return !cachedMap[w.no]; });
+  if (missing.length > 0 && !geminiKey(env)) return err(503, 'NO_KEY', 'AI 키가 아직 설정되지 않았습니다', cors);
+
+  var prio = scope === 'full' ? p.priority : (chapter || wanted[0].no);
+  var firstWanted = null, rest = [];
+  missing.forEach(function (w) { if (w.no === prio && !firstWanted) firstWanted = w; else rest.push(w); });
+  var jobs = [];
+  if (firstWanted) jobs.push([firstWanted]);
+  if (scope === 'full') {
+    chunkChapters(rest, FULL_CHUNK_SIZE).forEach(function (g) { jobs.push(g); });
+  } else {
+    rest.forEach(function (w) { jobs.push([w]); });
+  }
+
+  var system = missing.length ? buildSystemPrompt(menu) : '';
+  var t0 = Date.now();
+  var deadline = t0 + REQUEST_BUDGET_MS;
+  var encoder = new TextEncoder();
+
+  var completed = [];
+  var failed = [];
+  var chaptersByNo = {};
+  var modelsUsed = [], fallbackAny = false, fallbackProviderAny = null;
+  var cancelled = false;
+
+  var body = new ReadableStream({
+    start: function (controller) {
+      var pingTimer = null;
+      function send(obj) {
+        if (cancelled) return;
+        try { controller.enqueue(encoder.encode(JSON.stringify(obj) + '\n')); } catch (e) { cancelled = true; }
+      }
+      function pct() { return total ? Math.round(completed.length / total * 100) : 0; }
+      function stopPing() { if (pingTimer) { clearInterval(pingTimer); pingTimer = null; } }
+
+      send({ type: 'start', v: 1, menu: menu, scope: scope, total: total,
+        target: wanted.map(function (w) { return w.no; }), priority: prio, cached: cachedNos });
+
+      /* 캐시 된 장을 먼저 내보낸다 — 우선 장 → 나머지 번호순 */
+      var cachedOrder = wanted.filter(function (w) { return !!cachedMap[w.no]; })
+        .sort(function (a, b) { return (a.no === prio ? -1 : 0) - (b.no === prio ? -1 : 0) || a.no - b.no; });
+      cachedOrder.forEach(function (w) {
+        var ch = Object.assign({}, cachedMap[w.no], { no: w.no, num: w.no, title: w.title });
+        chaptersByNo[w.no] = ch;
+        completed.push(w.no);
+        send({ type: 'chapter', no: w.no, chapter: ch, done: completed.length, total: total, pct: pct(), cached: true, source: 'cache', softened: false });
+        send({ type: 'progress', done: completed.length, total: total, pct: pct(), no: w.no });
+      });
+
+      function sendDone(allCached) {
+        stopPing();
+        send({ type: 'done', completed: completed.slice().sort(function (a, b) { return a - b; }),
+          failed: failed.slice().sort(function (a, b) { return a - b; }),
+          done: completed.length, total: total, pct: pct(),
+          meta: { provider: 'gemini', models: modelsUsed.slice(), model: modelsUsed[0] || geminiModel(env),
+            fallback: fallbackAny, fallbackProvider: fallbackAny ? fallbackProviderAny : null,
+            chunks: jobs.length, menu: menu, scope: scope, chapter: scope === 'single' ? chapter : null,
+            cached: !!allCached, ms: Date.now() - t0, generatedAt: new Date().toISOString() } });
+        try { controller.close(); } catch (e) { /* already closed */ }
+      }
+
+      if (jobs.length === 0) {
+        console.log(JSON.stringify({ event: 'interpret_stream', menu: menu, scope: scope, chapter: scope === 'single' ? chapter : null,
+          ms: 0, mode: isTestId ? 'test' : 'portone', done: completed.length, failed: [], jobs: 0, cachedIn: cachedNos.length }));
+        sendDone(true);
+        return;
+      }
+
+      pingTimer = setInterval(function () { send({ type: 'ping', t: Date.now() }); }, STREAM_PING_MS);
+
+      var queue = jobs.slice();
+      var active = 0;
+
+      function failNos(nos, code, message) {
+        nos.forEach(function (no) {
+          if (failed.indexOf(no) < 0) failed.push(no);
+          send({ type: 'error', no: no, code: code, message: message, done: completed.length, total: total, pct: pct(), retryable: true });
+        });
+      }
+
+      function finish() {
+        stopPing();
+        /* 8장 전부 성공하면 구버전 클라이언트 호환용 합본 캐시도 저장 */
+        if (scope === 'full' && failed.length === 0 && completed.length === total && kv) {
+          var all = wanted.map(function (w) { return chaptersByNo[w.no]; }).filter(Boolean);
+          if (all.length === total) {
+            try {
+              var mergedMeta = { provider: 'gemini', models: modelsUsed.slice(), fallback: fallbackAny, fallbackProvider: fallbackAny ? fallbackProviderAny : null, chunks: jobs.length, menu: menu, scope: scope, chapter: null, cached: false, ms: Date.now() - t0, generatedAt: new Date().toISOString() };
+              Promise.resolve(kv.put(baseKey, JSON.stringify({ chapters: all, meta: mergedMeta }), { expirationTtl: TTL.result })).catch(function () {});
+            } catch (e) { /* 저장 실패해도 스트림 결과는 이미 보냈다 */ }
+          }
+        }
+        console.log(JSON.stringify({ event: 'interpret_stream', menu: menu, scope: scope, chapter: scope === 'single' ? chapter : null,
+          ms: Date.now() - t0, mode: isTestId ? 'test' : 'portone', done: completed.length, failed: failed.slice().sort(function (a, b) { return a - b; }),
+          jobs: jobs.length, models: modelsUsed.slice(), fallback: fallbackAny, fallbackProvider: fallbackProviderAny, cachedIn: cachedNos.length }));
+        sendDone(false);
+      }
+
+      function pump() {
+        if (cancelled) return;
+        while (active < STREAM_MAX_PARALLEL && queue.length) {
+          if (Date.now() >= deadline) {
+            while (queue.length) {
+              failNos(queue.shift().map(function (c) { return c.no; }), 'BUDGET_EXHAUSTED', '요청 시간이 초과되었습니다');
+            }
+            break;
+          }
+          (function (chapters) {
+            active++;
+            generateChapters(env, {
+              menu: menu, scope: scope, chapter: scope === 'single' ? chapter : null,
+              chapters: chapters, total: total,
+              saju: sajuVal, question: question, name: name, situ: situ, system: system,
+              maxTokens: chapters.length > 1 ? MAX_OUTPUT_TOKENS.fullChunk : MAX_OUTPUT_TOKENS.single,
+              deadline: deadline
+            }).then(function (r) {
+              if (r.ok) {
+                (r.models || (r.model ? [r.model] : [])).forEach(function (m) { if (m && modelsUsed.indexOf(m) < 0) modelsUsed.push(m); });
+                if (r.fallback) {
+                  fallbackAny = true;
+                  if (r.fallbackProvider === 'openai') fallbackProviderAny = 'openai';
+                  else if (r.fallbackProvider && !fallbackProviderAny) fallbackProviderAny = r.fallbackProvider;
+                }
+                r.chapters.slice().sort(function (a, b) { return a.no - b.no; }).forEach(function (ch) {
+                  var no = ch.no;
+                  chaptersByNo[no] = ch;
+                  completed.push(no);
+                  if (kv) {
+                    try {
+                      Promise.resolve(kv.put(baseKey + ':' + no, JSON.stringify({ chapter: ch, meta: { menu: menu, scope: scope, source: r.fallback ? (r.fallbackProvider || 'fallback') : 'gemini', softened: !!r.softenedFlag } }), { expirationTtl: TTL.result })).catch(function () {});
+                    } catch (e) { /* 저장 실패해도 스트림은 계속 */ }
+                  }
+                  send({ type: 'chapter', no: no, chapter: ch, done: completed.length, total: total, pct: pct(), cached: false,
+                    source: r.fallback ? (r.fallbackProvider || 'fallback') : 'gemini', softened: !!r.softenedFlag });
+                  send({ type: 'progress', done: completed.length, total: total, pct: pct(), no: no });
+                });
+              } else {
+                var nn = chapters.map(function (c) { return c.no; });
+                failNos(nn, r.code || 'FAILED', r.code === 'CONTENT_REJECTED' ? '생성된 풀이가 기준을 통과하지 못했습니다' : 'AI 호출에 실패했습니다');
+                console.log(JSON.stringify({ event: 'stream_chapter_error', label: 'ch' + nn.join(','), code: r.code || null, problems: (r.problems || []).slice(0, 6) }));
+              }
+            }).catch(function () {
+              failNos(chapters.map(function (c) { return c.no; }), 'INTERNAL', 'AI 호출에 실패했습니다');
+            }).then(function () {
+              active--;
+              if (queue.length === 0 && active === 0) finish();
+              else pump();
+            });
+          })(queue.shift());
+        }
+      }
+
+      pump();
+    },
+    cancel: function () { cancelled = true; }
+  });
+
+  return new Response(body, {
+    status: 200,
+    headers: Object.assign({
+      'Content-Type': 'application/x-ndjson; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Accel-Buffering': 'no'
+    }, cors)
+  });
 }
 
 /* ------------------------------------------------------------
@@ -482,6 +747,7 @@ export default {
       }
       if (path === '/api/health') return handleHealth(request, env, origin);
       if (path === '/api/interpret') return handleInterpret(request, env, origin);
+      if (path === '/api/interpret/stream') return handleInterpretStream(request, env, origin);
       if (path === '/api/daily-zodiac') return handleDailyZodiac(request, env, url, origin);
       return err(404, 'NOT_FOUND', '없는 경로입니다', corsHeaders(origin, env));
     } catch (e) {

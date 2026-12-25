@@ -265,7 +265,8 @@ test('full 8장: 한 묶음만 검증에 걸리면 그 묶음만 1회 재작성�
       const usr = rec.body.contents[0].parts[0].text;
       users.push(usr);
       if (!usr.includes('[재작성 지시]') && usr.includes('07장')) {
-        return geminiJson(makeInterpretOutput(usr, { badBody: (n, t, b) => b + '<p>이 결과는 확정입니다.</p>' }));
+        /* v54 — 단정 표현(확정 등)은 1차에서 완화되므로, 재작성을 부르는 위험 단어(보장)로 검증한다 */
+        return geminiJson(makeInterpretOutput(usr, { badBody: (n, t, b) => b + '<p>이 결과는 보장입니다.</p>' }));
       }
       return geminiJson(makeInterpretOutput(usr));
     }
@@ -285,7 +286,7 @@ test('full 8장: 한 묶음만 검증에 걸리면 그 묶음만 1회 재작성�
     assert.ok(rewrites[0].includes('08장'));
     assert.ok(!rewrites[0].includes('05장'));
     assert.ok(!rewrites[0].includes('09장'));
-    assert.ok(rewrites[0].includes('금지어(확정):7장'));
+    assert.ok(rewrites[0].includes('금지어(보장):7장'));
   } finally { mock.restore(); }
 });
 

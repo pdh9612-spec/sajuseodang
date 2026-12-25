@@ -497,7 +497,8 @@ test('금지어·형식 검사: 걸리면 1회 재작성, 그래도 걸리면 50
       const user = rec.body.contents[0].parts[0].text;
       if (mode === 'one-bad-then-good') {
         if (!user.includes('[재작성 지시]')) {
-          return geminiJson(makeInterpretOutput(user, { badBody: (n, t, b) => b + '<p>이 결과는 확정입니다.</p>' }));
+          /* v54 — 단정 표현(확정 등)은 1차에서 완화되므로, 재작성을 부르는 위험 단어(보장)로 검증한다 */
+          return geminiJson(makeInterpretOutput(user, { badBody: (n, t, b) => b + '<p>이 결과는 보장입니다.</p>' }));
         }
         return geminiJson(makeInterpretOutput(user));
       }
@@ -527,7 +528,7 @@ test('금지어·형식 검사: 걸리면 1회 재작성, 그래도 걸리면 50
     assert.equal(geminiCount, 2);
     const second = mock.geminiCalls()[1];
     assert.ok(second.body.contents[0].parts[0].text.includes('[재작성 지시]'));
-    assert.ok(second.body.contents[0].parts[0].text.includes('확정'));
+    assert.ok(second.body.contents[0].parts[0].text.includes('보장'));
 
     // 2) 두 번 다 걸리면 502 CONTENT_REJECTED + 캐시 저장 없음
     mode = 'always-bad';

@@ -307,9 +307,12 @@ test('/api/health: openaiKey boolean 반환 · 키 값은 내보내지 않는다
    4. 금지어 완화 — 사소한 단정 표현만 남았을 때
    ============================================================ */
 
-test('재작성 1회 뒤에도 확정·절대·반드시·무조건만 남으면 502 대신 완곡 표현으로 정리한다', async () => {
+test('v54 — 첫 생성에서 확정·절대·반드시·무조건만 남으면 재작성 없이 곧바로 완곡 표현으로 정리한다(softened:true 로그)', async () => {
   const bad = '<p>이 결과는 확정입니다. 절대 잊지 마시고 반드시 챙기며 무조건 피하십시오.</p>';
   let n = 0;
+  const logs = [];
+  const origLog = console.log;
+  console.log = (...a) => { try { logs.push(JSON.parse(a.map(String).join(' '))); } catch (e) {} };
   const mock = installFetch({
     gemini: (rec) => {
       n++;
@@ -324,7 +327,7 @@ test('재작성 1회 뒤에도 확정·절대·반드시·무조건만 남으면
     assert.equal(res.status, 200);
     const j = await res.json();
     assert.equal(j.ok, true);
-    assert.equal(n, 2, '재작성 1회는 그대로 한다');
+    assert.equal(n, 1, '1차에서 바로 완화 — 재작성 왕복 없음');
     const ch = j.chapters[0];
     const text = [ch.body, ch.highlight, ch.action, ch.evidence].join('\n');
     assert.deepEqual(scanForbidden(text), []);
@@ -333,7 +336,13 @@ test('재작성 1회 뒤에도 확정·절대·반드시·무조건만 남으면
     assert.ok(ch.body.includes('가급적'));
     assert.ok(ch.body.includes('되도록'));
     assert.ok(kv.has('result:test_soften_6:wealth:single:6'));
-  } finally { mock.restore(); }
+    const ev = logs.find((e) => e.event === 'interpret_softened');
+    assert.ok(ev, 'interpret_softened 이벤트');
+    assert.equal(ev.softened, true);
+    assert.equal(ev.attempt, 1);
+    assert.equal(ev.rewritten, false);
+    assert.ok(ev.items.some((s) => s.startsWith('6:') && s.includes('확정')));
+  } finally { mock.restore(); console.log = origLog; }
 });
 
 test('위험 단어(보장·치료·투자 추천)는 재작성 1회 뒤에도 그대로 502 — 완화 대상 아님', async () => {
@@ -481,7 +490,7 @@ test('cleanAiTic: 문두·접속형 AI 티 표현을 지우거나 자연스럽�
   assert.deepEqual(scanForbidden('이 프롬프트를 따르겠습니다'), ['AI·모델 용어']);
 });
 
-test('AI 티 접속 표현만 남으면 재작성 1회 뒤 깔끔히 지워 200 — 본문·highlight·action·evidence 모두 · 로그 기록', async () => {
+test('AI 티 접속 표현만 남으면 첫 생성에서 바로 깔끔히 지워 200 — 본문·highlight·action·evidence 모두 · softened:true 로그', async () => {
   const bad = '<p>결론적으로, 자네는 새는 구멍부터 막아야 하네. 요약하자면, 지금은 지르지 말고 지키는 때라네. 데이터상으로도 그렇네.</p>' +
     '<p>이를 종합하면, 자네의 재물운은 겨울에 트이네.</p>';
   let n = 0;
@@ -508,7 +517,7 @@ test('AI 티 접속 표현만 남으면 재작성 1회 뒤 깔끔히 지워 200 
     assert.equal(res.status, 200);
     const j = await res.json();
     assert.equal(j.ok, true);
-    assert.equal(n, 2, '재작성 1회는 그대로 한다');
+    assert.equal(n, 1, '1차에서 바로 정리 — 재작성 왕복 없음');
     const ch = j.chapters[0];
     const text = [ch.body, ch.highlight, ch.action, ch.evidence].join('\n');
     assert.deepEqual(scanForbidden(text), []);
@@ -525,7 +534,8 @@ test('AI 티 접속 표현만 남으면 재작성 1회 뒤 깔끔히 지워 200 
     const softenedEv = logs.find((e) => e.event === 'interpret_softened');
     assert.ok(softenedEv, 'interpret_softened 이벤트');
     assert.equal(softenedEv.label, 'ch6');
-    assert.ok(softenedEv.softened.some((s) => s.startsWith('6:') && s.includes('결론적으로')));
+    assert.equal(softenedEv.softened, true);
+    assert.ok(softenedEv.items.some((s) => s.startsWith('6:') && s.includes('결론적으로')));
     assert.ok(kv.has('result:test_ai_tic_6:wealth:single:6'));
   } finally { mock.restore(); console.log = origLog; }
 });

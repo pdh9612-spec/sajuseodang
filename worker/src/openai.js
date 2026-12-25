@@ -13,8 +13,9 @@
 
 export const DEFAULT_OPENAI_MODEL = 'gpt-4o-mini';
 export const OPENAI_ENDPOINT = 'https://api.openai.com/v1/chat/completions';
-/* 한 번의 폴백 요청 상한(ms) — 남은 마감이 더 짧으면 그 예산 안에서만 기다린다 */
-export const OPENAI_ATTEMPT_TIMEOUT_MS = 40000;
+/* 한 번의 폴백 요청 상한(ms) — 남은 마감이 더 짧으면 그 예산 안에서만 기다린다.
+   8장 전체 마감(요청 예산)을 지키도록 폴백은 15초 안에 끝낸다(예전 40초는 36초 폴백을 만들었다). */
+export const OPENAI_ATTEMPT_TIMEOUT_MS = 15000;
 /* 마감이 이보다 적게 남으면 OpenAI 폴백을 시도하지 않는다 */
 export const OPENAI_MIN_ATTEMPT_MS = 2000;
 
