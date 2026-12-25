@@ -139,14 +139,15 @@ async function generateChapters(env, ctx) {
     var user = attempt === 0
       ? baseUser
       : baseUser + '\n\n[재작성 지시]\n이전 출력에서 다음 문제가 발견되었다: ' + problems.join(' / ') +
-        '. 이번에 요청한 장(' + nums + ')을 모두 처음부터 다시 쓰고 같은 문제를 반복하지 마라.';
+        '. 이번에 요청한 장(' + nums + ')을 모두 처음부터 다시 쓰고 같은 문제를 반복하지 마라.' +
+        '\n특히 AI 티 접속 표현(결론적으로·요약하자면·종합하면)과 단정 표현(확정·절대·반드시·무조건)은 쓰지 마라.';
     var g = await callGemini(env, {
       system: ctx.system, user: user, schema: INTERPRET_SCHEMA,
       maxOutputTokens: ctx.maxTokens, temperature: 0.85, deadline: ctx.deadline, label: 'ch' + nums
     });
     calls++;
     if (!g.ok) return { ok: false, code: g.code, errStatus: g.status || null, calls: calls, fallbackProvider: g.fallbackProvider || null };
-    /* 재작성 1회 뒤에도 '확정·절대·반드시·무조건'만 남았으면 완곡 표현으로 바꿔 통과시킨다 */
+    /* 재작성 1회 뒤에도 사소한 단정 표현·문두 AI 티 표현만 남았으면 완화해 통과시킨다 */
     var checked = validateInterpretOutput(parseJsonLoose(g.raw), ctx.chapters, { allowSoften: attempt === 1 });
     if (checked.ok) {
       if (checked.softened && checked.softened.length) {

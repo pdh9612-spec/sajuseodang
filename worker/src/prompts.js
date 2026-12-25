@@ -109,7 +109,10 @@ export const SINGLE_CHAPTER_MAX = 11;
    · HARD_FORBIDDEN — 의료·법률·투자·보장 단정 등 위험 단어. 걸리면 502.
    · SOFTEN_FORBIDDEN — 어투가 단정적인 표현('확정', '절대', '반드시', '무조건').
      재작성 1회 뒤에도 이것만 남았으면 502 대신 가볍게 완곡 표현으로 바꿔 통과시킨다.
-     (같은 장에 HARD_FORBIDDEN 이 하나라도 섞였거나 다른 문제가 있으면 그대로 502) */
+   · AI_TIC_FORBIDDEN — 문두·접속형 AI 티 표현('결론적으로', '요약하자면', '종합하면', '분석 결과',
+     '데이터상', '당신의 사주는'). 재작성 1회 뒤에도 이것만 남았으면 502 대신 깔끔하게 지우거나
+     자연스러운 말로 바꿔 통과시킨다(cleanAiTic).
+     (같은 장에 HARD_FORBIDDEN 이나 초성·밈·이모지·마크다운·AI/모델 용어가 섞였거나 다른 문제가 있으면 그대로 502) */
 export const HARD_FORBIDDEN = [
   { label: '보장', re: /보장/ },
   { label: '100%', re: /100\s*%/ },
@@ -134,9 +137,24 @@ export const SOFTEN_FORBIDDEN = [
 
 export const SOFTEN_LABELS = SOFTEN_FORBIDDEN.map(function (f) { return f.label; });
 
-/* 금지어 목록이 모두 '완화 가능한 단정 표현' 뿐인지 */
+/* 문두·접속형 AI 티 표현 — 지워도(바꿔도) 문장 뜻과 말투가 유지되는 것만.
+   문장 끝 어미('경향이 있습니다' 등)·초성·밈·이모지·마크다운·AI/모델 용어는 여기 두지 않는다(그대로 502). */
+export const AI_TIC_FORBIDDEN = [
+  { label: '결론적으로', re: /결론적으로/ },
+  { label: '요약하자면', re: /요약하자면/ },
+  { label: '종합하면', re: /종합하면/ },
+  { label: '분석 결과', re: /분석\s*결과/ },
+  { label: '데이터상', re: /데이터\s*상/ },
+  { label: '당신의 사주는', re: /당신의\s*사주는/ }
+];
+
+export const AI_TIC_LABELS = AI_TIC_FORBIDDEN.map(function (f) { return f.label; });
+
+/* 금지어 목록이 모두 '완화 가능한 표현'(단정 표현 + 문두·접속형 AI 티) 뿐인지 */
 export function onlySoftenable(hits) {
-  return !!hits && hits.length > 0 && hits.every(function (h) { return SOFTEN_LABELS.indexOf(h) >= 0; });
+  return !!hits && hits.length > 0 && hits.every(function (h) {
+    return SOFTEN_LABELS.indexOf(h) >= 0 || AI_TIC_LABELS.indexOf(h) >= 0;
+  });
 }
 
 /* 단정 표현 → 문맥을 크게 해치지 않는 완곡 표현. 문서·표현의 흐름은 유지하되
@@ -171,15 +189,41 @@ export function softenAssertions(text) {
   return s;
 }
 
+/* 문두·접속형 AI 티 표현 정리 규칙.
+   '결론적으로, ' / '결론적으로 말하면 ' / '이를 종합하면, ' / '요약하자면 ' → 통째로 지운다.
+   '분석 결과,'·'데이터상 ' → 지우고, '당신의 사주는' → '이 사주는'으로 바꾼다. */
+var AI_TIC_RULES = [
+  [/결론적으로(?:은|는|도)?\s*(?:말하자면|말하면|말해|보면|보건대|정리하면|요약하면)?\s*[,，:：]?\s*/g, ''],
+  [/(?:이[를걸]|이상을|앞의\s*내용을|위\s*내용을|이\s*모든\s*것을)\s*종합(?:하면|해\s*보면|해보면)\s*[,，:：]?\s*/g, ''],
+  [/종합(?:하면|해\s*보면|해보면)\s*[,，:：]?\s*/g, ''],
+  [/(?:이를\s*)?요약(?:하자면|해\s*보면|해보면|하면)\s*[,，:：]?\s*/g, ''],
+  [/(?:(?:사주|차트|원국|명리|이|그|위|앞의)\s+)?분석\s*결과(?:를\s*(?:보면|살펴보면|토대로|바탕으로)|에\s*따르면|는|를|가|의)?\s*[,，:：]?\s*/g, ''],
+  [/(?:(?:이|그|위|앞의)\s+)?데이터\s*상(?:으로)?(?:는|도|은)?\s*[,，:：]?\s*/g, ''],
+  [/당신의\s*사주는/g, '이 사주는']
+];
+
+export function cleanAiTic(text) {
+  var s = String(text == null ? '' : text);
+  for (var i = 0; i < AI_TIC_RULES.length; i++) s = s.replace(AI_TIC_RULES[i][0], AI_TIC_RULES[i][1]);
+  /* 지운 자리 정리 — 쉼표 앞 공백·겹친 문장부호·태그 안쪽 공백·빈 문단·문장 사이 띄어쓰기 */
+  s = s.replace(/[ \t]+([,.!?])/g, '$1');
+  s = s.replace(/([,.!?])\s*[,]+/g, '$1');
+  s = s.replace(/,+\s*([.!?])/g, '$1');
+  s = s.replace(/([.!?。！？])(?=[가-힣A-Za-z])/g, '$1 ');
+  s = s.replace(/(<p[^>]*>)\s*[,，:：]+\s*/gi, '$1');
+  s = s.replace(/<p>\s*[,.!?]*\s*<\/p>/gi, '');
+  s = s.replace(/(<p[^>]*>)\s+/gi, '$1');
+  s = s.replace(/\s+(<\/p>)/gi, '$1');
+  s = s.replace(/(<b[^>]*>)\s+/gi, '$1');
+  s = s.replace(/\s+(<\/b>)/gi, '$1');
+  s = s.replace(/[ \t]{2,}/g, ' ');
+  return s;
+}
+
 export const SOFT_FORBIDDEN = [
-  { label: '분석 결과', re: /분석\s*결과/ },
-  { label: '데이터상', re: /데이터\s*상/ },
   { label: '경향이 있습니다', re: /경향이\s*있습니다/ },
   { label: '가능성이 높습니다', re: /가능성이\s*높습니다/ },
   { label: '라고 할 수 있습니다', re: /라고\s*할\s*수\s*있습니다/ },
-  { label: '결론적으로', re: /결론적으로/ },
-  { label: '종합하면', re: /종합하면/ },
-  { label: '당신의 사주는', re: /당신의\s*사주는/ },
   { label: 'AI·모델 용어', re: /(?:\bAI\b|프롬프트|언어\s*모델)/ },
   { label: '초성·은어', re: /(?:ㅋ|ㅎ){2,}|ㅇㅈ|ㄹㅇ|ㅈㄴ|ㅅㅂ|ㅂㅅ|ㄷㄷ/ },
   { label: '밈·신조어', re: /레전드|킹받|억까|어쩔티비|갓생|오운완|TMI|뇌절|개이득|좌절금지/ },
@@ -192,6 +236,7 @@ export function scanForbidden(text) {
   var hits = [];
   HARD_FORBIDDEN.forEach(function (f) { if (f.re.test(s) && hits.indexOf(f.label) < 0) hits.push(f.label); });
   SOFTEN_FORBIDDEN.forEach(function (f) { if (f.re.test(s) && hits.indexOf(f.label) < 0) hits.push(f.label); });
+  AI_TIC_FORBIDDEN.forEach(function (f) { if (f.re.test(s) && hits.indexOf(f.label) < 0) hits.push(f.label); });
   SOFT_FORBIDDEN.forEach(function (f) { if (f.re.test(s) && hits.indexOf(f.label) < 0) hits.push(f.label); });
   return hits;
 }
@@ -208,7 +253,7 @@ export function buildSystemPrompt(menu) {
     "- 문체: " + t.tone + "\n" +
     "- 다른 종목의 선생·호칭·주제·말투를 섞지 않는다(교차오염 금지). 인물과 말투는 모든 장에서 같아야 한다.\n" +
     "\n[금지 표현 — 하나라도 나오면 실패]\n" +
-    "- AI 티: '분석 결과', '데이터상', '경향이 있습니다', '가능성이 높습니다', '라고 할 수 있습니다', '결론적으로', '종합하면', '당신의 사주는', 'AI', '모델', '프롬프트'\n" +
+    "- AI 티: '분석 결과', '데이터상', '경향이 있습니다', '가능성이 높습니다', '라고 할 수 있습니다', '결론적으로', '요약하자면', '종합하면', '당신의 사주는', 'AI', '모델', '프롬프트'\n" +
     "- 단정·PG 위험어: '확정', '보장', '100%', '절대', '반드시', '운명입니다', '무조건', '치료', '완치', '승소', '대출 승인', '수익 보장', '원금 보장', '투자 추천', '주식 추천', '의학적 진단'\n" +
     "- 단정 표현('절대', '반드시', '무조건', '확정')은 한 번도 쓰지 않는다. 대신 '~하는 편', '~할 가능성이 큼', '~하기 쉬움' 같은 부드러운 말로 쓴다. (예: '반드시 피하시오' → '가급적 피하는 편이 좋네', '확정입니다' → '그렇게 흐를 가능성이 크네')\n" +
     "- 초성·은어·밈: 'ㅋㅋ', 'ㅎㅎ', 'ㅇㅈ', 'ㄹㅇ', 'ㅈㄴ', 'ㅅㅂ', 'ㅂㅅ', '레전드', '킹받', '억까', '어쩔', '갓생', '오운완', 'TMI', '뇌절', '개이득'\n" +
@@ -305,7 +350,7 @@ export const DAILY_SYSTEM =
   "- 한 항목은 두 문장, 45~95자. 첫 문장은 그 해 출생연도의 십성(제공된 sip)을 오늘 날에 비춘 태도, 둘째 문장은 오늘 일지와 내 띠의 관계(제공된 relKo)를 오늘 할 일로 풀어 쓴다.\n" +
   "- 예: '오늘은 내 페이스를 지키면 이기는 날입니다. 오늘 지지가 내 띠와 짝을 이뤄, 사람에게서 답이 옵니다.'\n" +
   "\n[금지 — 하나라도 나오면 실패]\n" +
-  "- AI 티: '분석 결과', '데이터상', '경향이 있습니다', '가능성이 높습니다', '결론적으로', '종합하면'\n" +
+  "- AI 티: '분석 결과', '데이터상', '경향이 있습니다', '가능성이 높습니다', '결론적으로', '요약하자면', '종합하면'\n" +
   "- 단정·PG 위험어: '확정', '보장', '100%', '절대', '반드시', '운명입니다', '무조건', '치료', '완치', '승소', '대출 승인', '수익 보장', '원금 보장', '투자 추천', '주식 추천'\n" +
   "- 단정 표현('절대', '반드시', '무조건', '확정')은 쓰지 않는다. 대신 '~하는 편입니다', '~할 가능성이 큽니다', '~하기 쉬운 날입니다'처럼 부드럽게 쓴다\n" +
   "- 초성·은어·밈('ㅋㅋ', '레전드', '갓생', 'TMI' 등), 이모지, 마크다운, 번호 목록, 따옴표로 감싸기\n" +

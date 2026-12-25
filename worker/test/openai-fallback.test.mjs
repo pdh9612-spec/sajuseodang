@@ -9,7 +9,7 @@ import {
 import {
   openaiKey, openaiModel, DEFAULT_OPENAI_MODEL, OPENAI_ENDPOINT, classifyOpenAIStatus
 } from '../src/openai.js';
-import { buildSystemPrompt, DAILY_SYSTEM, softenAssertions, scanForbidden, onlySoftenable } from '../src/prompts.js';
+import { buildSystemPrompt, DAILY_SYSTEM, softenAssertions, cleanAiTic, scanForbidden, onlySoftenable, AI_TIC_FORBIDDEN, AI_TIC_LABELS } from '../src/prompts.js';
 import { kstDateParts, shiftDateKey } from '../src/util.js';
 import {
   FakeKV, makeEnv, interpretBody, requestPost,
@@ -442,4 +442,142 @@ test('softenAssertions: 단정 표현을 완곡하게 바꾸고 금지어를 남
   assert.equal(onlySoftenable(['치료']), false);
   assert.equal(onlySoftenable([]), false);
   assert.equal(onlySoftenable(null), false);
+});
+
+/* ============================================================
+   6. 문두·접속형 AI 티 표현 완화 (결론적으로·요약하자면·종합하면 등)
+   ============================================================ */
+
+test('cleanAiTic: 문두·접속형 AI 티 표현을 지우거나 자연스럽게 바꾸고 공백·쉼표를 정리한다', () => {
+  assert.equal(cleanAiTic('결론적으로, 자네의 재물운은 산처럼 묵직하네.'), '자네의 재물운은 산처럼 묵직하네.');
+  assert.equal(cleanAiTic('결론적으로 자네는 지금 새는 구멍을 먼저 막아야 하네.'), '자네는 지금 새는 구멍을 먼저 막아야 하네.');
+  assert.equal(cleanAiTic('그래서 결론적으로, 자네는 신중해야 하네.'), '그래서 자네는 신중해야 하네.');
+  assert.equal(cleanAiTic('결론적으로 말해, 이 시기에는 버티는 것이 좋네.'), '이 시기에는 버티는 것이 좋네.');
+  assert.equal(cleanAiTic('결론적으로 말하면 자네는 큰 지출을 피해야 하네.'), '자네는 큰 지출을 피해야 하네.');
+  assert.equal(cleanAiTic('결론적으로는 자네가 직접 장부를 챙겨야 하네.'), '자네가 직접 장부를 챙겨야 하네.');
+  assert.equal(cleanAiTic('<p>이를 종합하면, 자네는 작은 지출부터 막아야 하네.</p>'), '<p>자네는 작은 지출부터 막아야 하네.</p>');
+  assert.equal(cleanAiTic('<p>종합하면 자네의 재물운은 겨울에 트이네.</p>'), '<p>자네의 재물운은 겨울에 트이네.</p>');
+  assert.equal(cleanAiTic('종합해 보면 자네는 사입보다 정산이 강하네.'), '자네는 사입보다 정산이 강하네.');
+  assert.equal(cleanAiTic('요약하자면, 지금은 지르지 말고 지키는 때라네.'), '지금은 지르지 말고 지키는 때라네.');
+  assert.equal(cleanAiTic('<p>분석 결과, 자네의 재물운은 곧 열리네.</p>'), '<p>자네의 재물운은 곧 열리네.</p>');
+  assert.equal(cleanAiTic('사주 분석 결과 자네는 정재격이라네.'), '자네는 정재격이라네.');
+  assert.equal(cleanAiTic('데이터상으로는 올해 3월이 가장 좋네.'), '올해 3월이 가장 좋네.');
+  assert.equal(cleanAiTic('당신의 사주는 겨울 산의 형국이라네.'), '이 사주는 겨울 산의 형국이라네.');
+  assert.equal(cleanAiTic('<p>결론적으로,</p><p>자네는 실천해야 하네.</p>'), '<p>자네는 실천해야 하네.</p>');
+  assert.equal(cleanAiTic('<p>그래서 결론적으로 , 자네가 움직여야 하네.</p>'), '<p>그래서 자네가 움직여야 하네.</p>');
+  /* 결과에는 어떤 AI 티 금지어도 남지 않는다 */
+  for (const s of ['결론적으로, 자네는 지켜야 하네.', '<p>요약하자면, 종합하면, 분석 결과, 데이터상 자네는 지켜야 하네.</p>']) {
+    assert.deepEqual(scanForbidden(cleanAiTic(s)), []);
+  }
+  /* AI 티 목록: 요약하자면을 포함해 6개 · onlySoftenable 이 AI 티도 완화 가능으로 판별 */
+  assert.deepEqual(AI_TIC_LABELS, ['결론적으로', '요약하자면', '종합하면', '분석 결과', '데이터상', '당신의 사주는']);
+  assert.equal(AI_TIC_FORBIDDEN.every((f) => f.re.test(f.label) || f.label === '당신의 사주는'), true);
+  assert.equal(onlySoftenable(['결론적으로']), true);
+  assert.equal(onlySoftenable(['요약하자면', '당신의 사주는']), true);
+  assert.equal(onlySoftenable(['결론적으로', '보장']), false);
+  assert.equal(onlySoftenable(['결론적으로', '이모지']), false);
+  assert.equal(onlySoftenable(['마크다운']), false);
+  assert.equal(onlySoftenable(['AI·모델 용어']), false);
+  assert.deepEqual(scanForbidden('이 프롬프트를 따르겠습니다'), ['AI·모델 용어']);
+});
+
+test('AI 티 접속 표현만 남으면 재작성 1회 뒤 깔끔히 지워 200 — 본문·highlight·action·evidence 모두 · 로그 기록', async () => {
+  const bad = '<p>결론적으로, 자네는 새는 구멍부터 막아야 하네. 요약하자면, 지금은 지르지 말고 지키는 때라네. 데이터상으로도 그렇네.</p>' +
+    '<p>이를 종합하면, 자네의 재물운은 겨울에 트이네.</p>';
+  let n = 0;
+  const logs = [];
+  const origLog = console.log;
+  console.log = (...a) => { try { logs.push(JSON.parse(a.map(String).join(' '))); } catch (e) {} };
+  const mock = installFetch({
+    gemini: (rec) => {
+      n++;
+      const out = makeInterpretOutput(rec.body.contents[0].parts[0].text, { badBody: (no, t, b) => b + bad });
+      out.chapters.forEach((c) => {
+        c.highlight = '결론적으로, ' + c.highlight;
+        c.action = '종합하면, ' + c.action;
+        c.evidence = '분석 결과, ' + c.evidence;
+      });
+      return geminiJson(out);
+    }
+  });
+  try {
+    const kv = new FakeKV();
+    const env = testEnv({ SAJU_KV: kv });
+    const res = await worker.fetch(requestPost(
+      interpretBody({ paymentId: 'test_ai_tic_6' }), { headers: TEST_HEAD }), env, {});
+    assert.equal(res.status, 200);
+    const j = await res.json();
+    assert.equal(j.ok, true);
+    assert.equal(n, 2, '재작성 1회는 그대로 한다');
+    const ch = j.chapters[0];
+    const text = [ch.body, ch.highlight, ch.action, ch.evidence].join('\n');
+    assert.deepEqual(scanForbidden(text), []);
+    assert.ok(!text.includes('결론적으로') && !text.includes('요약하자면') && !text.includes('종합하면'));
+    assert.ok(!text.includes('분석 결과') && !text.includes('데이터상'));
+    /* 지운 자리 정리 — 문장이 바로 시작하고, 태그 안쪽·쉼표 앞에 공백이 남지 않는다 */
+    assert.ok(ch.body.includes('<p>자네는 새는 구멍부터 막아야 하네. 지금은 지르지 말고 지키는 때라네. 그렇네.</p>'));
+    assert.ok(ch.body.includes('<p>자네의 재물운은 겨울에 트이네.</p>'));
+    assert.ok(!/<p>\s+,|<\s*p>\s|\s,[^\n]|\s{2,}/.test(ch.body.replace(/<\/p><p>/g, '\n')), ch.body);
+    assert.ok(ch.highlight.startsWith('버는 재주'));
+    assert.ok(ch.action.startsWith('오늘 버는 재주'));
+    assert.ok(ch.evidence.startsWith('일지와 월지'));
+    /* 완화 로그가 기존 단정어 완화와 같은 형식으로 남는다 */
+    const softenedEv = logs.find((e) => e.event === 'interpret_softened');
+    assert.ok(softenedEv, 'interpret_softened 이벤트');
+    assert.equal(softenedEv.label, 'ch6');
+    assert.ok(softenedEv.softened.some((s) => s.startsWith('6:') && s.includes('결론적으로')));
+    assert.ok(kv.has('result:test_ai_tic_6:wealth:single:6'));
+  } finally { mock.restore(); console.log = origLog; }
+});
+
+test('AI 티 표현이 섞여도 위험 단어·AI 용어·이모지·마크다운은 여전히 502 — 완화 대상 아님', async () => {
+  for (const [tag, bad] of [
+    ['보장', '<p>결론적으로, 이 결과는 보장입니다.</p>'],
+    ['치료', '<p>요약하자면, 지금 치료를 받으십시오.</p>'],
+    ['이모지', '<p>종합하면, 운이 좋네요 😀</p>'],
+    ['마크다운', '<p>결론적으로, **중요**하네.</p>'],
+    ['AI 용어', '<p>결론적으로, 이 프롬프트대로 쓰겠네.</p>']
+  ]) {
+    let n = 0;
+    const mock = installFetch({
+      gemini: (rec) => {
+        n++;
+        return geminiJson(makeInterpretOutput(rec.body.contents[0].parts[0].text, { badBody: (no, t, b) => b + bad }));
+      }
+    });
+    try {
+      const kv = new FakeKV();
+      const env = testEnv({ SAJU_KV: kv });
+      const res = await worker.fetch(requestPost(
+        interpretBody({ paymentId: 'test_ai_tic_hard_' + tag.length + '_6' }), { headers: TEST_HEAD }), env, {});
+      assert.equal(res.status, 502, tag);
+      assert.equal((await res.json()).code, 'CONTENT_REJECTED', tag);
+      assert.equal(n, 2, tag);
+      assert.ok(!kv.keys().some((k) => k.startsWith('result:')), tag);
+    } finally { mock.restore(); }
+  }
+});
+
+test('띠별 한 줄도 재작성 1회 뒤 결론적으로만 남으면 지워 통과한다', async () => {
+  const today = kstDateParts(Date.now()).date;
+  const tomorrow = shiftDateKey(today, 1);
+  let n = 0;
+  const mock = installFetch({
+    gemini: (rec) => {
+      n++;
+      return geminiJson(makeDailyOutput(rec.body.contents[0].parts[0].text, {
+        badLine: (r) => (r.year === 1970 ? '결론적으로, 오늘은 이 띠의 운이 트이는 날입니다.' : null)
+      }));
+    }
+  });
+  try {
+    const kv = new FakeKV();
+    const env = makeEnv({ SAJU_KV: kv });
+    const res = await worker.fetch(new Request('https://worker.test/api/daily-zodiac?date=' + tomorrow), env, {});
+    assert.equal(res.status, 200);
+    assert.equal(n, 2);
+    const txt = JSON.stringify(await res.json());
+    assert.ok(!txt.includes('결론적으로'));
+    assert.ok(txt.includes('오늘은 이 띠의 운이 트이는 날입니다.'));
+  } finally { mock.restore(); }
 });

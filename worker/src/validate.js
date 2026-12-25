@@ -6,11 +6,18 @@
    · 금지어가 걸리면 problems 를 돌려주고 호출부가 1회 재작성한다.
      재작성 뒤(allowSoften=true)에도 '확정·절대·반드시·무조건'만 남았으면
      502 대신 가볍게 완곡 표현으로 바꿔 통과시킨다(경고 로그용 softened 반환).
+     문두·접속형 AI 티 표현('결론적으로·요약하자면·종합하면·분석 결과·데이터상·당신의 사주는')만
+     남았을 때도 지우거나 자연스러운 말로 바꿔 통과시킨다(cleanAiTic).
      보장·치료·투자 추천 같은 위험 단어나 다른 문제가 섞였으면 그대로 실패.
    ============================================================ */
 
 import { cleanPlain, sanitizeHtml, stripTags } from './util.js';
-import { scanForbidden, onlySoftenable, softenAssertions } from './prompts.js';
+import { scanForbidden, onlySoftenable, softenAssertions, cleanAiTic } from './prompts.js';
+
+/* 완화 = 단정 표현을 완곡하게 + 문두·접속형 AI 티 표현 정리 */
+function softenText(text) {
+  return cleanAiTic(softenAssertions(text));
+}
 
 export const MAX_BOLD_PER_CHAPTER = 2;
 export const SHORT_NOTE_CHARS = 350;   /* 프롬프트 목표(500~900자)에 한참 못 미치는 장을 로그용으로 표시(실패 아님) */
@@ -63,13 +70,13 @@ export function validateInterpretOutput(parsed, wantedChapters, opts) {
     var plain = stripTags(body);
 
     var hits = scanForbidden([plain, highlight, action, evidence].join('\n'));
-    /* 재작성 1회 뒤에도 사소한 단정 표현만 남았으면 완곡 표현으로 바꿔 통과시킨다 */
+    /* 재작성 1회 뒤에도 사소한 단정 표현·문두 AI 티 표현만 남았으면 완화해 통과시킨다 */
     if (allowSoften && onlySoftenable(hits)) {
       var before = hits.slice();
-      body = softenAssertions(body);
-      highlight = cleanPlain(softenAssertions(highlight), 80);
-      action = cleanPlain(softenAssertions(action), 80);
-      evidence = cleanPlain(softenAssertions(evidence), 110);
+      body = softenText(body);
+      highlight = cleanPlain(softenText(highlight), 80);
+      action = cleanPlain(softenText(action), 80);
+      evidence = cleanPlain(softenText(evidence), 110);
       plain = stripTags(body);
       var after = scanForbidden([plain, highlight, action, evidence].join('\n'));
       if (after.length === 0) softened.push(want.no + ':' + before.join(','));
@@ -124,7 +131,7 @@ export function validateDailyLines(lines, meta, opts) {
     var hits = scanForbidden(line);
     if (allowSoften && onlySoftenable(hits)) {
       var before = hits.slice();
-      line = cleanPlain(softenAssertions(line), 160);
+      line = cleanPlain(softenText(line), 160);
       var after = scanForbidden(line);
       if (after.length === 0) softened.push(key + ':' + before.join(','));
       hits = after;
