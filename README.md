@@ -6,15 +6,17 @@
 
 ---
 
-## v52.2 (2026-12-25, 브랜치 `fix/remove-dup-footer` — 미배포) — 결과지 총평 아래 중복 고지 박스 제거
+## v52.2 (2026-12-25) — 결과지 총평 아래 중복 고지 박스 제거
 
-> 사용자 지시(2026-12-25): "저기 박스안에 들어가 있는 푸터" 제거 · `main`·`gh-pages`·라이브 무변경, 브랜치 작업만.
+> **바로 보기(캐시 회피)**: `https://sajuseodang.kr/?v=522` (`gh-pages` `04490be` · `main` `7d120b8`) · `app.js?v=74` · 조미연 님 측에는 공유하지 않았습니다.
+> 사용자 지시(2026-12-25): "저기 박스안에 들어가 있는 푸터" 제거 · `main`·`gh-pages`·라이브 무변경, 브랜치 작업만. (같은 날 승인 카드 **"main에 배포"**로 머지·배포.)
 
 - **제거 대상**: 결과지 `#result-body`에서 총평(`.res-end`) 바로 아래에 뜨던 `noticeBlock()` 박스 전체 — `AI 고지` 문단 · `사업자 정보` 표(`dl.foot-biz`) · `약관` 링크 · `절입(節入) 시각` 안내. 5종목 공통 렌더라 5종목 모두에서 사라짐.
 - **유지**: 그 아래 `p.fine.center` AI 고지 한 줄 + 공식 하단 푸터(`footHtml()` — 사주서당 · 유엑트 정보 · 약관/환불/상품안내/사업자정보확인/구매안전서비스 · `© 2026 사주서당 · sajuseodang.kr` · 환불 안내)는 그대로.
 - **절입 안내 판단**: `E.NOTE_JEOL`(절입 시각 계산 안내)은 법정 고지가 아니고 신년 LP의 `fine-note`에 별도 언급이 있어 함께 제거. 다만 절입 경계 출생(`BOUNDARY` = `E.BOUNDARY_NOTE`) 안내만 해당 사용자에게 `p.fine.center` 한 줄로 유지.
 - **코드**: `app.js` — `noticeBlock()` 호출·정의와 전용 헬퍼 `bizRows()`·`bizHtml()` 제거(다른 사용처 없음). LP의 `.notice`(결제·제공 안내)와 CSS는 그대로. `index.html` `app.js?v=73→74`.
 - **검증(로컬 390×844·iPhone UA·Playwright, 5종목)**: 수정 전 `noticeCount 1`·`dl.foot-biz 1`·절입 안내 노출 → 수정 후 5종목 모두 `noticeCount 0`·추가 `foot-biz 0`·절입 안내 0 · 공식 푸터 링크 7개 유지 · 콘솔/페이지/HTTP 에러 0 · 가로 넘침 0 · 총평↔AI 고지 간격 15px · 유료 전체 해금 상태도 동일 · 절입 경계 출생 입력은 안내 한 줄 유지. 스크린샷: `deliverables/사주서당-중복푸터-제거-2026-12-25/`(before/after × 5종목).
+- **배포(2026-12-25 19:20 KST)**: PR #2 `fix/remove-dup-footer` Ready 전환 → `main` rebase 머지 `7d120b8`(브랜치 커밋 `ac77c92`) · `gh-pages` `04490be`(같은 3파일 `app.js`·`index.html`·`README.md`만 반영, `CNAME` 등 배포 전용 파일 유지) · PR #1 `feat/cloudflare-gemini-api`는 미접촉. 라이브 `https://sajuseodang.kr/?v=522` — `index.html` `app.js?v=74` · 라이브 `app.js` sha256 = 로컬(`f02fd882…13210ee`) · `function noticeBlock` 0(코드 주석 1줄에 이름만 남음) · 390×844 Playwright 5종목 `noticeCount 0`·`dl.foot-biz 0`·절입 안내 0 · 공식 푸터 링크 7 · 콘솔/페이지/HTTP 에러 0 · 가로 넘침 0. 라이브 스크린샷 `deliverables/사주서당-중복푸터-제거-2026-12-25/live_after_wealth.png`(외 4종목 `live_after_{love,relation,match,newyear}.png`, 실측 `_work/live_check.json`).
 
 ---
 
