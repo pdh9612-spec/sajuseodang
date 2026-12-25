@@ -8,8 +8,10 @@ GEMINI_API_KEY=replace-with-gemini-api-key
 # 포트원 V2 API Secret — 나이스페이 실결제 연결 후 발급 (선택: 없으면 실결제 검증 불가)
 # PORTONE_API_SECRET=replace-with-portone-v2-api-secret
 
-# Gemini 모델 (선택 · 기본 gemini-2.5-flash)
-# GEMINI_MODEL=gemini-2.5-flash
+# Gemini 모델 (선택 · 기본 gemini-3.5-flash-lite)
+# GEMINI_MODEL=gemini-3.5-flash-lite
+# 1차 모델이 429·5xx로 실패하면 1회 폴백할 모델 (선택 · 기본 gemini-3.5-flash)
+# GEMINI_FALLBACK_MODEL=gemini-3.5-flash
 
 # ── 로컬/브랜치 테스트 전용 ─────────────────────────────────────
 # TEST_MODE=true + 요청 헤더 x-test-token: <TEST_TOKEN> + paymentId 가 test_ 로 시작할 때만

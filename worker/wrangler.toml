@@ -14,7 +14,8 @@ workers_dev = true
 [vars]
 ENVIRONMENT = "development"
 # 아래는 기본값이며 필요할 때만 주석을 풀어 바꾼다.
-# GEMINI_MODEL = "gemini-2.5-flash"
+# GEMINI_MODEL = "gemini-3.5-flash-lite"            # 기본 모델
+# GEMINI_FALLBACK_MODEL = "gemini-3.5-flash"    # 1차가 429·5xx로 실패하면 1회 폴백
 # PREVIEW_ORIGINS = "https://pdh9612-spec.github.io"
 
 # KV 바인딩 (placeholder)
@@ -46,6 +47,6 @@ crons = ["0 15 * * *"]
 #   npx wrangler secret put PORTONE_API_SECRET
 #   npx wrangler secret put TEST_TOKEN        # 로컬·브랜치 테스트 전용 — 운영에는 넣지 않는다
 #
-# TEST_MODE·TEST_TOKEN·GEMINI_MODEL·PREVIEW_ORIGINS 같은 테스트용 값은
+# TEST_MODE·TEST_TOKEN·GEMINI_MODEL·GEMINI_FALLBACK_MODEL·PREVIEW_ORIGINS 같은 테스트용 값은
 # 로컬에서는 `.dev.vars`(.dev.vars.example 복사, .gitignore 제외)로 넣는다.
 # 운영(ENVIRONMENT=production)에서는 TEST_MODE 가 어떤 값이어도 항상 무시된다.

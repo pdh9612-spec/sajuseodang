@@ -189,12 +189,13 @@ test('POST /api/interpret: 테스트 모드 단품 생성 → KV 캐시 히트(�
     assert.equal(j.meta.chapter, 6);
     assert.equal(geminiCount, 1);
 
-    // Gemini 요청 모양
+    // Gemini 요청 모양 — 기본 모델 gemini-3.5-flash-lite · 단품은 maxOutputTokens 4096
     const g = mock.geminiCalls()[0];
-    assert.match(g.url, /\/v1beta\/models\/gemini-2\.5-flash:generateContent$/);
+    assert.match(g.url, /\/v1beta\/models\/gemini-3\.5-flash-lite:generateContent$/);
     assert.equal(g.headers['x-goog-api-key'], 'test-gemini-key');
     assert.ok(!g.url.includes('key='));
     const gc = g.body.generationConfig;
+    assert.equal(gc.maxOutputTokens, 4096);
     assert.equal(gc.responseMimeType, 'application/json');
     const item = gc.responseSchema.properties.chapters.items;
     assert.deepEqual(item.required, ['num', 'title', 'body', 'highlight', 'action', 'evidence']);
@@ -240,7 +241,7 @@ test('POST /api/interpret: 테스트 모드 단품 생성 → KV 캐시 히트(�
   } finally { mock.restore(); }
 });
 
-test('POST /api/interpret: 테스트 모드 전체(full) → 05~12장 8장 생성', async () => {
+test('POST /api/interpret: 테스트 모드 전체(full) → 2장씩 4묶음 병렬 호출 후 05~12장 8장 합침', async () => {
   let geminiCount = 0;
   const mock = installFetch({
     gemini: (rec) => {
@@ -249,7 +250,8 @@ test('POST /api/interpret: 테스트 모드 전체(full) → 05~12장 8장 생�
     }
   });
   try {
-    const env = makeEnv({ TEST_MODE: 'true', TEST_TOKEN: 'local-secret' });
+    const kv = new FakeKV();
+    const env = makeEnv({ TEST_MODE: 'true', TEST_TOKEN: 'local-secret', SAJU_KV: kv });
     const res = await worker.fetch(requestPost(
       interpretBody({ paymentId: 'test_love_full', menu: 'love', scope: 'full', chapter: 12 }),
       { headers: TEST_HEAD }), env, {});
@@ -259,11 +261,40 @@ test('POST /api/interpret: 테스트 모드 전체(full) → 05~12장 8장 생�
     assert.deepEqual(j.chapters.map((c) => c.no), [5, 6, 7, 8, 9, 10, 11, 12]);
     assert.equal(j.chapters[0].title, '그 사람이 숨기는 것');
     assert.equal(j.chapters[7].title, '마지막 한마디');
-    assert.equal(geminiCount, 1);
-    const g = mock.geminiCalls()[0];
-    assert.ok(g.body.systemInstruction.parts[0].text.includes('도화 낭자'));
-    assert.ok(g.body.systemInstruction.parts[0].text.includes('해요체'));
-    assert.equal(g.body.generationConfig.maxOutputTokens, 8192);
+    assert.equal(j.meta.chunks, 4);
+    assert.deepEqual(j.meta.models, ['gemini-3.5-flash-lite']);
+    assert.equal(j.meta.fallback, false);
+
+    // 묶음 4개(2장씩)가 각각 따로 호출됐다 — 장 번호는 빠짐없이 한 번씩
+    assert.equal(geminiCount, 4);
+    const calls = mock.geminiCalls();
+    assert.equal(calls.length, 4);
+    const requested = [];
+    for (const g of calls) {
+      const usr = g.body.contents[0].parts[0].text;
+      const nums = [...usr.matchAll(/-\s(\d{2})장\s「/g)].map((m) => Number(m[1]));
+      assert.equal(nums.length, 2, 'chunk size 2');
+      requested.push(...nums);
+      assert.ok(usr.includes('전체 8장 중 이번 묶음 2장'));
+      assert.ok(usr.includes('[분할 안내]'));
+      assert.ok(g.body.systemInstruction.parts[0].text.includes('도화 낭자'));
+      assert.ok(g.body.systemInstruction.parts[0].text.includes('해요체'));
+      assert.equal(g.body.generationConfig.maxOutputTokens, 8192);
+    }
+    assert.deepEqual(requested.sort((a, b) => a - b), [5, 6, 7, 8, 9, 10, 11, 12]);
+
+    // KV 에는 합친 8장이 한 번에 저장된다
+    const stored = JSON.parse(kv.raw('result:test_love_full:love:full'));
+    assert.equal(stored.chapters.length, 8);
+    assert.equal(stored.meta.chunks, 4);
+
+    // 캐시 재호출 — Gemini 0회
+    const res2 = await worker.fetch(requestPost(
+      interpretBody({ paymentId: 'test_love_full', menu: 'love', scope: 'full', chapter: 12 }),
+      { headers: TEST_HEAD }), env, {});
+    const j2 = await res2.json();
+    assert.equal(j2.meta.cached, true);
+    assert.equal(geminiCount, 4);
   } finally { mock.restore(); }
 });
 
@@ -372,7 +403,7 @@ test('실결제 검증(포트원 V2): PAID·금액·통화·취소 확인, 캐�
     assert.equal(j.meta.cached, false);
     assert.equal(mock.portoneCalls().length, 1);
     assert.equal(mock.portoneCalls()[0].url, 'https://api.portone.io/payments/pay_full_9900');
-    assert.equal(geminiCount, 1);
+    assert.equal(geminiCount, 4);   /* full 8장 = 2장씩 4묶음 */
 
     // 같은 결제·같은 풀이 재요청 → 캐시(포트원·Gemini 재호출 없음)
     res = await worker.fetch(requestPost(
@@ -381,7 +412,7 @@ test('실결제 검증(포트원 V2): PAID·금액·통화·취소 확인, 캐�
     j = await res.json();
     assert.equal(j.meta.cached, true);
     assert.equal(mock.portoneCalls().length, 1);
-    assert.equal(geminiCount, 1);
+    assert.equal(geminiCount, 4);
 
     // 같은 결제 번호로 다른 풀이 → 409 (포트원 재조회 전에 막힘)
     res = await worker.fetch(requestPost(
@@ -442,8 +473,8 @@ test('실결제 검증(포트원 V2): PAID·금액·통화·취소 확인, 캐�
     assert.equal(res.status, 404);
     assert.equal((await res.json()).code, 'PAYMENT_NOT_FOUND');
 
-    // 실패한 요청들은 Gemini 를 부르지 않았다 → 성공 3건 그대로
-    assert.equal(geminiCount, 3);
+    // 실패한 요청들은 Gemini 를 부르지 않았다 → 성공 3건 그대로(4 + 1 + 4 = 9묶음 호출)
+    assert.equal(geminiCount, 9);
 
     // 운영에서 포트원 시크릿이 없으면 실결제 번호는 503 (테스트 우회 불가)
     const envNoSecret = makeEnv({ ENVIRONMENT: 'production' });

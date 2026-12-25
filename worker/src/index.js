@@ -41,7 +41,9 @@ var TTL = {
   daily: 60 * 60 * 24 * 7      /* 띠별 한 줄 7일 */
 };
 
-var MAX_OUTPUT_TOKENS = { single: 2048, full: 8192 };
+var MAX_OUTPUT_TOKENS = { single: 4096, fullChunk: 8192 };
+/* 전체(full) 8장은 2장씩 묶음으로 나눠 병렬 호출 — 60초 타임아웃 안에 들어오게 */
+var FULL_CHUNK_SIZE = 2;
 var MAX_SAJU_CHARS = 30000;
 
 function originOf(request) { return request.headers.get('origin') || ''; }
@@ -97,6 +99,66 @@ async function handleHealth(request, env, origin) {
   };
   var headers = (origin && isOriginAllowed(origin, env)) ? corsHeaders(origin, env) : {};
   return json(body, kvOk ? 200 : 503, headers);
+}
+
+function chunkChapters(list, size) {
+  var out = [];
+  for (var i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+  return out;
+}
+
+/* 묶음 결과를 장 번호 순으로 합친다 — 중복·누락 검사 */
+export function mergeChapters(parts, wanted) {
+  var seen = {}, merged = [], dup = [];
+  (parts || []).forEach(function (list) {
+    (list || []).forEach(function (c) {
+      if (seen[c.no]) { dup.push(c.no); return; }
+      seen[c.no] = true;
+      merged.push(c);
+    });
+  });
+  merged.sort(function (a, b) { return a.no - b.no; });
+  var missing = (wanted || []).filter(function (w) { return !seen[w.no]; }).map(function (w) { return w.no; });
+  return { ok: dup.length === 0 && missing.length === 0, chapters: merged, dup: dup, missing: missing };
+}
+
+/* 한 묶음(1~4장) 생성 → 검증 실패 시 그 묶음만 1회 재작성 */
+async function generateChapters(env, ctx) {
+  var baseUser = buildUserPrompt({
+    menu: ctx.menu, scope: ctx.scope, chapter: ctx.chapter, chapters: ctx.chapters,
+    total: ctx.total, saju: ctx.saju, question: ctx.question, name: ctx.name, situ: ctx.situ
+  });
+  var nums = ctx.chapters.map(function (c) { return c.no; }).join(', ');
+  var problems = [];
+  var modelUsed = geminiModel(env), fallbackUsed = false, calls = 0;
+  for (var attempt = 0; attempt < 2; attempt++) {
+    var user = attempt === 0
+      ? baseUser
+      : baseUser + '\n\n[재작성 지시]\n이전 출력에서 다음 문제가 발견되었다: ' + problems.join(' / ') +
+        '. 이번에 요청한 장(' + nums + ')을 모두 처음부터 다시 쓰고 같은 문제를 반복하지 마라.';
+    var g = await callGemini(env, {
+      system: ctx.system, user: user, schema: INTERPRET_SCHEMA,
+      maxOutputTokens: ctx.maxTokens, temperature: 0.85
+    });
+    calls++;
+    if (!g.ok) return { ok: false, code: g.code, errStatus: g.status || null, calls: calls };
+    modelUsed = g.model || modelUsed;
+    if (g.fallback) fallbackUsed = true;
+    var parsed = parseJsonLoose(g.raw);
+    var checked = validateInterpretOutput(parsed, ctx.chapters);
+    if (checked.ok) {
+      return { ok: true, chapters: checked.chapters, short: checked.short || [], model: modelUsed, fallback: fallbackUsed, calls: calls };
+    }
+    problems = checked.problems;
+  }
+  return { ok: false, code: 'CONTENT_REJECTED', problems: problems, calls: calls };
+}
+
+function interpretFailure(r, cors) {
+  if (r.code === 'CONTENT_REJECTED') return err(502, 'CONTENT_REJECTED', '생성된 풀이가 기준을 통과하지 못했습니다', cors);
+  var st = r.code === 'GEMINI_RATE_LIMITED' ? 429 : (r.code === 'NO_KEY' ? 503 : 502);
+  console.log(JSON.stringify({ event: 'gemini_error', code: r.code, status: r.errStatus || null }));
+  return err(st, r.code, 'AI 호출에 실패했습니다', cors);
 }
 
 /* ------------------------------------------------------------
@@ -214,51 +276,65 @@ async function handleInterpret(request, env, origin) {
     }
   }
 
-  /* 3) Gemini 호출 */
+  /* 3) Gemini 호출 — full 은 2장씩 묶어 병렬, single 은 한 장 */
   if (!geminiKey(env)) return err(503, 'NO_KEY', 'AI 키가 아직 설정되지 않았습니다', cors);
 
   var wanted = scope === 'full'
     ? CHAPTERS[menu].slice()
     : CHAPTERS[menu].filter(function (c) { return c.no === chapter; });
   var system = buildSystemPrompt(menu);
-  var baseUser = buildUserPrompt({
-    menu: menu, scope: scope, chapter: chapter, chapters: wanted,
-    saju: { chart: saju.chart, compat: compat },
-    question: question, name: name, situ: situ
-  });
-  var maxTokens = scope === 'full' ? MAX_OUTPUT_TOKENS.full : MAX_OUTPUT_TOKENS.single;
+  var sajuVal = { chart: saju.chart, compat: compat };
   var t0 = Date.now();
-  var finalChapters = null, lastProblems = [], modelUsed = geminiModel(env);
+  var finalChapters = null, modelsUsed = [], chunkCount = 1, fallbackAny = false, shortChapters = [];
 
-  for (var attempt = 0; attempt < 2; attempt++) {
-    var user = attempt === 0
-      ? baseUser
-      : baseUser + '\n\n[재작성 지시]\n이전 출력에서 다음 문제가 발견되었다: ' + lastProblems.join(' / ') +
-        '. 모든 장을 처음부터 다시 쓰고 같은 문제를 반복하지 마라.';
-    var g = await callGemini(env, {
-      system: system, user: user, schema: INTERPRET_SCHEMA,
-      maxOutputTokens: maxTokens, temperature: 0.85
-    });
-    if (!g.ok) {
-      var st = g.code === 'GEMINI_RATE_LIMITED' ? 429 : (g.code === 'NO_KEY' ? 503 : 502);
-      if (g.detail) console.log(JSON.stringify({ event: 'gemini_error', scope: scope, code: g.code, status: g.status || null }));
-      return err(st, g.code, 'AI 호출에 실패했습니다', cors);
+  if (scope === 'full' && wanted.length > FULL_CHUNK_SIZE) {
+    var groups = chunkChapters(wanted, FULL_CHUNK_SIZE);
+    chunkCount = groups.length;
+    var results = await Promise.all(groups.map(function (chapters) {
+      return generateChapters(env, {
+        menu: menu, scope: scope, chapter: null, chapters: chapters, total: wanted.length,
+        saju: sajuVal, question: question, name: name, situ: situ, system: system,
+        maxTokens: MAX_OUTPUT_TOKENS.fullChunk
+      });
+    }));
+    var failed = null;
+    results.forEach(function (r) { if (!r.ok && !failed) failed = r; });
+    if (failed) return interpretFailure(failed, cors);
+    var merged = mergeChapters(results.map(function (r) { return r.chapters; }), wanted);
+    if (!merged.ok) {
+      console.log(JSON.stringify({ event: 'interpret_merge_failed', dup: merged.dup, missing: merged.missing }));
+      return err(502, 'CONTENT_REJECTED', '생성된 풀이가 기준을 통과하지 못했습니다', cors);
     }
-    modelUsed = g.model || modelUsed;
-    var parsed = parseJsonLoose(g.raw);
-    var checked = validateInterpretOutput(parsed, wanted);
-    if (checked.ok) { finalChapters = checked.chapters; lastProblems = []; break; }
-    lastProblems = checked.problems;
+    results.forEach(function (r) {
+      if (r.model && modelsUsed.indexOf(r.model) < 0) modelsUsed.push(r.model);
+      if (r.fallback) fallbackAny = true;
+      (r.short || []).forEach(function (n) { shortChapters.push(n); });
+    });
+    finalChapters = merged.chapters;
+  } else {
+    var one = await generateChapters(env, {
+      menu: menu, scope: scope, chapter: chapter, chapters: wanted, total: wanted.length,
+      saju: sajuVal, question: question, name: name, situ: situ, system: system,
+      maxTokens: MAX_OUTPUT_TOKENS.single
+    });
+    if (!one.ok) return interpretFailure(one, cors);
+    finalChapters = one.chapters;
+    if (one.model) modelsUsed.push(one.model);
+    fallbackAny = !!one.fallback;
+    shortChapters = one.short || [];
   }
-  if (!finalChapters) return err(502, 'CONTENT_REJECTED', '생성된 풀이가 기준을 통과하지 못했습니다', cors);
+  if (!finalChapters || finalChapters.length !== wanted.length) {
+    return err(502, 'CONTENT_REJECTED', '생성된 풀이가 기준을 통과하지 못했습니다', cors);
+  }
 
   var ms = Date.now() - t0;
   var meta = {
-    provider: 'gemini', model: modelUsed, menu: menu, scope: scope,
+    provider: 'gemini', model: modelsUsed[0] || geminiModel(env), models: modelsUsed,
+    fallback: fallbackAny, chunks: chunkCount, menu: menu, scope: scope,
     chapter: chapter || null, cached: false, ms: ms, generatedAt: new Date().toISOString()
   };
 
-  /* 4) 캐시 저장 후 응답 */
+  /* 4) 캐시 저장 후 응답 — 8장은 합친 결과를 한 번에 저장 */
   if (kv) {
     try {
       await kv.put(cacheKey, JSON.stringify({ chapters: finalChapters, meta: meta }), { expirationTtl: TTL.result });
@@ -266,7 +342,8 @@ async function handleInterpret(request, env, origin) {
   }
   console.log(JSON.stringify({
     event: 'interpret', menu: menu, scope: scope, chapter: chapter || null,
-    cached: false, ms: ms, mode: isTestId ? 'test' : 'portone', chapters: finalChapters.length
+    cached: false, ms: ms, mode: isTestId ? 'test' : 'portone', chapters: finalChapters.length,
+    chunks: chunkCount, models: modelsUsed, fallback: fallbackAny, shortChapters: shortChapters
   }));
   return json({ ok: true, chapters: finalChapters, meta: meta }, 200, cors);
 }

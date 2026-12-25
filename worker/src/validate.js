@@ -1,6 +1,7 @@
 /* ============================================================
    사주서당 실시간 API Worker — 생성 결과 검증
    · 유료 05~12장: 요청한 장 전부 · 번호 일치 · 본문 길이 · 필수 필드 · 금지어
+   · <b> 강조는 한 장에 2번까지 — 초과분은 재작성 대신 태그만 벗겨 평문으로 되돌린다
    · 띠별 한 줄: 50개 전부 · 항목 일치 · 문장 길이 · 중복 · 금지어
    하나라도 걸리면 problems 를 돌려주고 호출부가 1회 재작성한다.
    ============================================================ */
@@ -8,10 +9,33 @@
 import { cleanPlain, sanitizeHtml, stripTags } from './util.js';
 import { scanForbidden } from './prompts.js';
 
+export const MAX_BOLD_PER_CHAPTER = 2;
+export const SHORT_NOTE_CHARS = 350;   /* 프롬프트 목표(500~900자)에 한참 못 미치는 장을 로그용으로 표시(실패 아님) */
+export const MIN_BODY_CHARS = 80;
+
+/* <b>…</b> 강조가 max 쌍을 넘으면 앞의 max 쌍만 남기고 나머지는 태그를 벗긴다(글자는 유지).
+   짝이 맞지 않는 <b>/</b> 도 같은 규칙으로 처리한다. */
+export function limitBoldTags(html, max) {
+  max = max == null ? MAX_BOLD_PER_CHAPTER : max;
+  var s = String(html == null ? '' : html);
+  var kept = 0;
+  var stack = [];
+  return s.replace(/<\s*(\/?)\s*(?:b|strong)\s*>/gi, function (m, close) {
+    if (!close) {
+      if (kept < max) { kept++; stack.push(true); return '<b>'; }
+      stack.push(false);
+      return '';
+    }
+    var keep = stack.length ? stack.pop() : false;
+    return keep ? '</b>' : '';
+  });
+}
+
 export function validateInterpretOutput(parsed, wantedChapters) {
   var problems = [];
+  var short = [];
   var list = parsed && Array.isArray(parsed.chapters) ? parsed.chapters : null;
-  if (!list) return { ok: false, problems: ['chapters 배열 없음'], chapters: [] };
+  if (!list) return { ok: false, problems: ['chapters 배열 없음'], chapters: [], short: [] };
 
   var byNo = new Map();
   list.forEach(function (item) {
@@ -26,13 +50,13 @@ export function validateInterpretOutput(parsed, wantedChapters) {
     var item = byNo.get(want.no);
     if (!item) { problems.push('누락:' + want.no + '장'); return; }
     var rawBody = String(item.body == null ? '' : item.body);
-    var body = sanitizeHtml(rawBody, 3200);
+    var body = limitBoldTags(sanitizeHtml(rawBody, 3200), MAX_BOLD_PER_CHAPTER);
     var plain = stripTags(body);
     var highlight = cleanPlain(item.highlight, 80);
     var action = cleanPlain(item.action, 80);
     var evidence = cleanPlain(item.evidence, 110);
 
-    if (plain.length < 80) problems.push('본문 짧음:' + want.no + '장');
+    if (plain.length < MIN_BODY_CHARS) problems.push('본문 짧음:' + want.no + '장');
     if (plain.length > 1400) problems.push('본문 김:' + want.no + '장');
     if (!/<p[\s>]/i.test(rawBody)) problems.push('문단 태그 없음:' + want.no + '장');
     if (!highlight) problems.push('highlight 없음:' + want.no + '장');
@@ -41,6 +65,8 @@ export function validateInterpretOutput(parsed, wantedChapters) {
 
     var hits = scanForbidden([plain, highlight, action, evidence].join('\n'));
     if (hits.length) problems.push('금지어(' + hits.join(',') + '):' + want.no + '장');
+
+    if (plain.length < SHORT_NOTE_CHARS) short.push(want.no);
 
     out.push({
       no: want.no,
@@ -54,8 +80,8 @@ export function validateInterpretOutput(parsed, wantedChapters) {
   });
 
   problems = Array.from(new Set(problems));
-  if (problems.length) return { ok: false, problems: problems, chapters: out };
-  return { ok: true, problems: [], chapters: out };
+  if (problems.length) return { ok: false, problems: problems, chapters: out, short: short };
+  return { ok: true, problems: [], chapters: out, short: short };
 }
 
 export function validateDailyLines(lines, meta) {

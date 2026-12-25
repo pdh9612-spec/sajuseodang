@@ -192,6 +192,8 @@ export function buildSystemPrompt(menu) {
 export function buildUserPrompt(input) {
   var menu = input.menu, scope = input.scope, chapter = input.chapter;
   var chapters = input.chapters || [];
+  var total = Number(input.total) || chapters.length;
+  var part = scope === 'full' && total > chapters.length;   /* 전체 8장을 여러 묶음으로 나눠 부를 때 */
   var t = TEACHERS[menu];
   var saju = input.saju || {};
   var lines = chapters.map(function (c) {
@@ -204,7 +206,12 @@ export function buildUserPrompt(input) {
     "지금 궁금한 것: 「" + (input.question || '(적지 않음 — 가장 급한 한 가지를 골라 답한다)') + "」\n" +
     "\n[계산값 — 이 값만 근거로 쓴다]\n" +
     JSON.stringify({ chart: saju.chart || {}, compat: saju.compat === undefined ? null : saju.compat }) + "\n" +
-    "\n[담당]\n" + t.teacher + ' · ' + t.menuKo + ' (' + (scope === 'full' ? '전체 ' + chapters.length + '장' : chapter + '장 단품') + ')\n' +
+    "\n[담당]\n" + t.teacher + ' · ' + t.menuKo + ' (' +
+    (scope === 'full'
+      ? (part ? '전체 ' + total + '장 중 이번 묶음 ' + chapters.length + '장' : '전체 ' + chapters.length + '장')
+      : chapter + '장 단품') + ')\n' +
+    (part ? "[분할 안내] 전체 " + total + '장을 여러 묶음으로 나눠 따로 요청한다. 이번 요청에 적힌 장 ' + chapters.length +
+      '장만 쓰고 다른 묶음의 장 번호는 쓰지 마라. 이번 장들만의 제목·소제목 주제에 집중하고 다른 장의 소재를 미리 쓰지 않는다.\n' : '') +
     "[말투] " + t.tone + "\n" +
     "\n[써야 할 장]\n" + lines + "\n" +
     "\n[출력]\n" +

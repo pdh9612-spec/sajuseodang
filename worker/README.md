@@ -17,9 +17,9 @@ worker/
   src/
     index.js             진입점 — fetch 라우터 · scheduled(Cron)
     prompts.js           5선생 말투/금지어 · 05~12장 맵 · 프롬프트 · JSON 스키마
-    gemini.js            Gemini generateContent 호출 · JSON 파싱
+    gemini.js            Gemini generateContent 호출 · 재시도(1s→2s)·폴백 모델 · JSON 파싱
     portone.js           포트원 V2 결제 단건 조회
-    validate.js          생성 결과 검증(누락·길이·필수 필드·금지어)
+    validate.js          생성 결과 검증(누락·길이·필수 필드·금지어·<b> 강조 2쌍 정리)
     zodiac.js            띠별 한 줄 명리 계산(일진·십성·지지 관계) · 결과 조립
     util.js              Origin 허용 목록 · CORS · HTML 새니타이즈 · KST 날짜
   test/
@@ -73,7 +73,14 @@ worker/
    - 5선생 말투(산군 하게체 · 도화/월하/청운 해요체 · 애기 동자 반말), 교차오염 금지
    - JSON 스키마 강제(`responseMimeType: application/json` + `responseSchema`):
      `chapters: [{ num, title, body, highlight, action, evidence }]`
-   - 생성 결과를 서버에서 검증: 누락 장·짧은 본문·필수 필드·금지어(AI 티·초성·밈·PG 위험어) → **1회 재작성** → 그래도 걸리면 502 `CONTENT_REJECTED` (캐시 저장 안 함)
+   - **재시도·폴백** (`src/gemini.js`): 1차 모델(`GEMINI_MODEL`, 기본 `gemini-3.5-flash-lite`)에서
+     네트워크 오류·`429`·`500`·`502`·`503`·`504` 는 짧은 지수 백오프(**1s → 2s**)로 최대 2회 재시도하고,
+     그래도 실패하면 `GEMINI_FALLBACK_MODEL`(기본 `gemini-3.5-flash`)로 **1회 폴백**한다.
+     `404`(모델 제공 중단)는 재시도 없이 곧바로 폴백. `400·401·403` 등은 즉시 실패.
+   - **전체(scope=full) 8장은 2장씩 4묶음으로 나눠 병렬(`Promise.all`) 호출**한다(1묶음 `maxOutputTokens` 8192, 단품 4096 — thinking 토큰 여유).
+     묶음마다 검증하고, 걸린 묶음만 1회 재작성한 뒤 장 번호(5~12) 순으로 정렬·중복/누락을 검사해 한 번에 KV 에 저장한다(`meta.chunks=4`).
+   - 생성 결과를 서버에서 검증: 누락 장·짧은 본문(80자 미만)·필수 필드·금지어(AI 티·초성·밈·PG 위험어) → **1회 재작성** → 그래도 걸리면 502 `CONTENT_REJECTED` (캐시 저장 안 함)
+   - `<b>` 강조는 한 장에 2쌍까지만 남기고 초과분은 태그만 벗긴다(재작성 없이 정리). 350자 미만의 짧은 장은 실패로 보지 않고 로그(`shortChapters`)에만 남긴다
    - HTML은 `p, b, strong, em, ul, li, br, h4, i` 만 남긴다
 5. **KV 저장 후 응답**
 
@@ -90,12 +97,13 @@ worker/
       "highlight": "…", "action": "…", "evidence": "…"
     }
   ],
-  "meta": { "provider": "gemini", "model": "gemini-2.5-flash", "menu": "wealth", "scope": "single", "chapter": 6, "cached": false, "ms": 1234 }
+  "meta": { "provider": "gemini", "model": "gemini-3.5-flash-lite", "models": ["gemini-3.5-flash-lite"], "fallback": false, "chunks": 1, "menu": "wealth", "scope": "single", "chapter": 6, "cached": false, "ms": 1234 }
 }
 ```
 
 > KV 에는 생성된 본문과 메타만 저장한다(질문·이름·사주 원문 JSON 저장 안 함).
 > `num` 은 모델 스키마 이름이고 프론트(`ai.js`) 호환을 위해 `no` 를 함께 돌려준다.
+> `models` 는 실제로 응답을 만든 모델 목록(폴백이 섞이면 2개), `fallback` 은 폴백 모델을 썼는지, `chunks` 는 묶음 수(전체 8장이면 4).
 
 ### `GET /api/daily-zodiac` — 오늘의 띠별 한 줄
 
@@ -128,7 +136,9 @@ worker/
 | `TEST_TOKEN` | 시크릿(테스트 전용) | 로컬·브랜치 테스트용 `x-test-token` 값. **운영에는 넣지 않는다** |
 | `TEST_MODE` | 변수(`.dev.vars`) | `true` 일 때만 테스트 우회 후보. 운영(`ENVIRONMENT=production`)에서는 항상 무시 |
 | `ENVIRONMENT` | 변수(wrangler) | `development`(기본) / `production` |
-| `GEMINI_MODEL` | 변수(선택) | 기본 `gemini-2.5-flash`. 무료 등급 모델 목록에 맞춰 바꿀 수 있다 |
+| `GEMINI_MODEL` | 변수(선택) | 기본 `gemini-3.5-flash-lite`. 무료 등급 모델 목록에 맞춰 바꿀 수 있다 |
+| `GEMINI_FALLBACK_MODEL` | 변수(선택) | 기본 `gemini-3.5-flash`. 1차가 429·5xx로 끝나면 1회 폴백할 모델(같게 두면 폴백 생략) |
+| `GEMINI_RETRY_BASE_MS` | 변수(선택) | 재시도 대기 기준(기본 1000ms → 1s, 2s). 테스트에서 대기 시간을 줄일 때만 |
 | `PREVIEW_ORIGINS` | 변수(선택) | development 에서 추가로 허용할 Origin(쉼표 구분) |
 
 ## 로컬 실행 · 테스트
@@ -137,7 +147,7 @@ worker/
 cd worker
 cp .dev.vars.example .dev.vars     # GEMINI_API_KEY, TEST_TOKEN 등 채우기 (.gitignore 됨)
 npm run check                      # node --check (구문 검사)
-npm test                           # 모의 테스트 20개 (Gemini·PortOne·KV 모두 모의)
+npm test                           # 모의 테스트 34개 (Gemini·PortOne·KV 모두 모의)
 
 npx wrangler dev                   # http://localhost:8787 (로컬 KV 사용 · id 없이 동작)
 # Cron 수동 실행
@@ -223,8 +233,8 @@ npx wrangler deploy --env production
 | 404 | `PAYMENT_NOT_FOUND` | 포트원 결제 건 없음 |
 | 409 | `PAYMENT_BINDING_MISMATCH` | 같은 결제 번호를 다른 풀이에 재사용 |
 | 413 | `TOO_LARGE` / `SAJU_TOO_LARGE` | 요청·사주 값이 너무 큼 |
-| 429 | `GEMINI_RATE_LIMITED` | Gemini 호출 한도 |
-| 502 | `CONTENT_REJECTED` / `DAILY_BAD_OUTPUT` / `GEMINI_UPSTREAM` | 생성 실패·기준 미달(캐시 저장 안 함) |
+| 429 | `GEMINI_RATE_LIMITED` | Gemini 호출 한도(재시도·폴백 뒤에도 429) |
+| 502 | `CONTENT_REJECTED` / `DAILY_BAD_OUTPUT` / `GEMINI_UPSTREAM` | 생성 실패·기준 미달(캐시 저장 안 함). `GEMINI_UPSTREAM` 은 재시도·폴백 뒤에도 실패한 업스트림 오류 |
 | 503 | `NO_KEY` / `NO_PAYMENT_KEY` | Gemini 키·포트원 시크릿 미설정 |
 
 ## 보안 메모
@@ -241,4 +251,5 @@ npx wrangler deploy --env production
 - **브라우저 결제 연동은 아직 없다** — 포트원 브라우저 SDK 로 결제를 받아 `c.paymentId` 를 넘기는 부분은 실결제 연동(나이스페이 심사 후) 때 붙인다. 그 전까지는 `test_` 테스트 모드로만 시험한다.
 - **띠별 한 줄 화면 연결** — 현재 사이트는 `data/daily-zodiac.json` 정적 파일을 읽는다. 이 Worker 응답은 같은 모양이라 나중에 주소만 바꿔 끼울 수 있다(아직 연결하지 않음).
 - KV 는 eventual consistency 라 같은 날짜·같은 결제의 첫 요청이 동시에 들어오면 Gemini 가 중복 호출될 수 있다(캐시 이후엔 0회). 레이트 리밋은 아직 없다.
-- 기본 모델은 `gemini-2.5-flash`. Google AI Studio 무료 등급 목록에 따라 `GEMINI_MODEL` 로 바꾼다(예: `gemini-3.5-flash-lite`, `gemini-3.6-flash`).
+- 기본 모델은 `gemini-3.5-flash-lite`(폴백 `gemini-3.5-flash`). Google AI Studio 무료 등급 목록에 따라 `GEMINI_MODEL`·`GEMINI_FALLBACK_MODEL` 로 바꾼다.
+- 전체 8장은 2장씩 4묶음 병렬 호출로 합쳐 60초 타임아웃 안에 들어오게 한다(`FULL_CHUNK_SIZE`, `src/index.js`). 묶음끼리는 서로를 못 보므로 장 사이 소재가 겹치지 않게 프롬프트에 분할 안내를 넣는다.

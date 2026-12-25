@@ -27,7 +27,9 @@ export function makeEnv(overrides = {}) {
   const env = {
     ENVIRONMENT: 'development',
     GEMINI_API_KEY: 'test-gemini-key',
-    SAJU_KV: new FakeKV()
+    SAJU_KV: new FakeKV(),
+    /* 재시도 대기 0ms — 테스트를 빠르게 (실제 기본값은 1000ms → 1s → 2s) */
+    GEMINI_RETRY_BASE_MS: '0'
   };
   for (const [k, v] of Object.entries(overrides)) {
     if (v === undefined) delete env[k];
