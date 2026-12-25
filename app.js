@@ -1012,31 +1012,10 @@
       '<p class="fine">* 오프라인 풀이 가격은 시중 통상 가격대 기준입니다.</p></div>';
   }
 
-  /* 사업자 정보 — 값이 있는 항목만 [항목, 값] 쌍으로 돌려준다 */
-  function bizRows() {
-    var b = CONFIG.BIZ, rows = [];
-    if (b.name) rows.push(['상호', b.name]);
-    if (b.ceo) rows.push(['대표자', b.ceo]);
-    if (b.reg) rows.push(['사업자등록번호', b.reg]);
-    if (b.mailorder) rows.push(['통신판매업 신고번호', b.mailorder]);
-    if (b.addr) rows.push(['사업장 주소', b.addr]);
-    if (b.tel) rows.push(['고객센터', b.tel]);
-    if (b.email) rows.push(['이메일', b.email]);
-    if (b.host) rows.push(['호스팅 제공자', b.host]);
-    return rows;
-  }
-  function bizHtml(cls) {
-    var rows = bizRows();
-    if (!rows.length) return '';
-    return '<dl class="foot-biz">' + rows.map(function (r) {
-      return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>';
-    }).join('') + '</dl>';
-  }
-
   /* 하단 푸터 — 2026-12-18 심플 개편.
      전자상거래법 제10조·시행령 제11조의4, PG 심사에 필요한 최소 정보만 남긴다:
      상호·대표·사업자등록번호·주소·고객센터 전화·문의 이메일·통신판매업 신고·호스팅 상호 + 약관 링크 1줄.
-     절입 보정·미성년자·AI 고지 전문은 약관·결제 고지블록(noticeBlock)으로 옮겼다. */
+     2026-12-25 — 결과지 총평 아래 중복 고지 박스(noticeBlock)를 제거해 이 푸터 한 곳만 남긴다. */
   function footHtml() {
     var b = CONFIG.BIZ;
     var idLine = [];
@@ -1965,8 +1944,9 @@
       '<h4>' + esc(c.tone.name) + '의 총평</h4>' +
       '<p>“' + esc(c.toneEnd) + '”</p></div>';
 
-    html += noticeBlock();
-
+    /* 2026-12-25 — 총평 바로 아래 중복 고지 박스(AI 고지·사업자 정보 표·약관·절입 안내)를 걷어내고
+       아래 AI 고지 한 줄 + 공식 하단 푸터(footHtml)만 남긴다. 절입 경계 출생 안내만 해당 사용자에게 한 줄로 유지. */
+    if (BOUNDARY) html += '<p class="fine center">' + esc(BOUNDARY) + '</p>';
     html += '<p class="fine center">동양 사주명리학의 원리로 계산하고 AI로 해석을 작성한 참고·오락용 콘텐츠입니다. 미래를 단정하지 않습니다.</p>';
     html += footHtml();
     html += '</div>';
@@ -2253,17 +2233,6 @@
       h += '<div class="lock-cell"><b>' + esc(cc.title) + '</b><em>' + esc(cc.sub) + '</em></div>';
     });
     return h + '</div></div>';
-  }
-
-  function noticeBlock() {
-    /* v25 — 큰 환불 안내 문단은 걷어내고 푸터 최하단의 작은 한 줄로 옮겼다 */
-    return '<div class="sec"><div class="notice">' +
-      '<p><b>AI 고지</b> 이 리포트는 동양 사주명리학의 원리(천간·지지·오행·대운)로 계산하고 AI로 해석을 작성한 <b>참고·오락용 콘텐츠</b>입니다. 의료·법률·투자 판단의 근거로 쓰지 마십시오. 미래를 단정하지 않습니다.</p>' +
-      '<p><b>사업자 정보</b></p>' + bizHtml('foot-line') +
-      '<p><b>약관</b> <a href="' + esc(CONFIG.LEGAL.terms) + '">이용약관</a> · <a href="' + esc(CONFIG.LEGAL.privacy) + '">개인정보 처리방침</a></p>' +
-      '<p class="dim">' + esc(E.NOTE_JEOL) + '</p>' +
-      (BOUNDARY ? '<p class="dim">' + esc(BOUNDARY) + '</p>' : '') +
-      '</div></div>';
   }
 
   /* v29 — 05장부터: 한 장씩 펼친 장(펼쳐진 장) + 아직 잠긴 장(봉인 두루마리) + 버튼 두 개
