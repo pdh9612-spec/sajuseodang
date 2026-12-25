@@ -3,11 +3,14 @@
    · 유료 05~12장: 요청한 장 전부 · 번호 일치 · 본문 길이 · 필수 필드 · 금지어
    · <b> 강조는 한 장에 2번까지 — 초과분은 재작성 대신 태그만 벗겨 평문으로 되돌린다
    · 띠별 한 줄: 50개 전부 · 항목 일치 · 문장 길이 · 중복 · 금지어
-   하나라도 걸리면 problems 를 돌려주고 호출부가 1회 재작성한다.
+   · 금지어가 걸리면 problems 를 돌려주고 호출부가 1회 재작성한다.
+     재작성 뒤(allowSoften=true)에도 '확정·절대·반드시·무조건'만 남았으면
+     502 대신 가볍게 완곡 표현으로 바꿔 통과시킨다(경고 로그용 softened 반환).
+     보장·치료·투자 추천 같은 위험 단어나 다른 문제가 섞였으면 그대로 실패.
    ============================================================ */
 
 import { cleanPlain, sanitizeHtml, stripTags } from './util.js';
-import { scanForbidden } from './prompts.js';
+import { scanForbidden, onlySoftenable, softenAssertions } from './prompts.js';
 
 export const MAX_BOLD_PER_CHAPTER = 2;
 export const SHORT_NOTE_CHARS = 350;   /* 프롬프트 목표(500~900자)에 한참 못 미치는 장을 로그용으로 표시(실패 아님) */
@@ -31,11 +34,14 @@ export function limitBoldTags(html, max) {
   });
 }
 
-export function validateInterpretOutput(parsed, wantedChapters) {
+export function validateInterpretOutput(parsed, wantedChapters, opts) {
+  opts = opts || {};
+  var allowSoften = !!opts.allowSoften;
   var problems = [];
   var short = [];
+  var softened = [];
   var list = parsed && Array.isArray(parsed.chapters) ? parsed.chapters : null;
-  if (!list) return { ok: false, problems: ['chapters 배열 없음'], chapters: [], short: [] };
+  if (!list) return { ok: false, problems: ['chapters 배열 없음'], chapters: [], short: [], softened: [] };
 
   var byNo = new Map();
   list.forEach(function (item) {
@@ -51,10 +57,24 @@ export function validateInterpretOutput(parsed, wantedChapters) {
     if (!item) { problems.push('누락:' + want.no + '장'); return; }
     var rawBody = String(item.body == null ? '' : item.body);
     var body = limitBoldTags(sanitizeHtml(rawBody, 3200), MAX_BOLD_PER_CHAPTER);
-    var plain = stripTags(body);
     var highlight = cleanPlain(item.highlight, 80);
     var action = cleanPlain(item.action, 80);
     var evidence = cleanPlain(item.evidence, 110);
+    var plain = stripTags(body);
+
+    var hits = scanForbidden([plain, highlight, action, evidence].join('\n'));
+    /* 재작성 1회 뒤에도 사소한 단정 표현만 남았으면 완곡 표현으로 바꿔 통과시킨다 */
+    if (allowSoften && onlySoftenable(hits)) {
+      var before = hits.slice();
+      body = softenAssertions(body);
+      highlight = cleanPlain(softenAssertions(highlight), 80);
+      action = cleanPlain(softenAssertions(action), 80);
+      evidence = cleanPlain(softenAssertions(evidence), 110);
+      plain = stripTags(body);
+      var after = scanForbidden([plain, highlight, action, evidence].join('\n'));
+      if (after.length === 0) softened.push(want.no + ':' + before.join(','));
+      hits = after;
+    }
 
     if (plain.length < MIN_BODY_CHARS) problems.push('본문 짧음:' + want.no + '장');
     if (plain.length > 1400) problems.push('본문 김:' + want.no + '장');
@@ -62,8 +82,6 @@ export function validateInterpretOutput(parsed, wantedChapters) {
     if (!highlight) problems.push('highlight 없음:' + want.no + '장');
     if (!action) problems.push('action 없음:' + want.no + '장');
     if (!evidence) problems.push('evidence 없음:' + want.no + '장');
-
-    var hits = scanForbidden([plain, highlight, action, evidence].join('\n'));
     if (hits.length) problems.push('금지어(' + hits.join(',') + '):' + want.no + '장');
 
     if (plain.length < SHORT_NOTE_CHARS) short.push(want.no);
@@ -80,18 +98,22 @@ export function validateInterpretOutput(parsed, wantedChapters) {
   });
 
   problems = Array.from(new Set(problems));
-  if (problems.length) return { ok: false, problems: problems, chapters: out, short: short };
-  return { ok: true, problems: [], chapters: out, short: short };
+  if (problems.length) return { ok: false, problems: problems, chapters: out, short: short, softened: softened };
+  return { ok: true, problems: [], chapters: out, short: short, softened: softened };
 }
 
-export function validateDailyLines(lines, meta) {
+
+export function validateDailyLines(lines, meta, opts) {
+  opts = opts || {};
+  var allowSoften = !!opts.allowSoften;
   var problems = [];
+  var softened = [];
   var wanted = new Map();
   meta.entries.forEach(function (e) { wanted.set(e.zodiac + ':' + e.year, e); });
   var map = {};
   var seenLines = new Set();
 
-  if (!Array.isArray(lines)) return { ok: false, problems: ['lines 배열 없음'], map: map };
+  if (!Array.isArray(lines)) return { ok: false, problems: ['lines 배열 없음'], map: map, softened: softened };
 
   lines.forEach(function (it) {
     if (!it || typeof it !== 'object') { problems.push('항목 형식 오류'); return; }
@@ -99,9 +121,16 @@ export function validateDailyLines(lines, meta) {
     if (!wanted.has(key)) { problems.push('알 수 없는 항목:' + key); return; }
     if (Object.prototype.hasOwnProperty.call(map, key)) { problems.push('중복:' + key); return; }
     var line = cleanPlain(it.line, 160);
+    var hits = scanForbidden(line);
+    if (allowSoften && onlySoftenable(hits)) {
+      var before = hits.slice();
+      line = cleanPlain(softenAssertions(line), 160);
+      var after = scanForbidden(line);
+      if (after.length === 0) softened.push(key + ':' + before.join(','));
+      hits = after;
+    }
     if (line.length < 15) problems.push('짧음:' + key);
     if (line.length > 140) problems.push('김:' + key);
-    var hits = scanForbidden(line);
     if (hits.length) problems.push('금지어(' + hits.join(',') + '):' + key);
     if (seenLines.has(line)) problems.push('같은 문장 반복:' + key);
     seenLines.add(line);
@@ -113,6 +142,6 @@ export function validateDailyLines(lines, meta) {
   });
 
   problems = Array.from(new Set(problems));
-  if (problems.length) return { ok: false, problems: problems.slice(0, 30), map: map };
-  return { ok: true, problems: [], map: map };
+  if (problems.length) return { ok: false, problems: problems.slice(0, 30), map: map, softened: softened };
+  return { ok: true, problems: [], map: map, softened: softened };
 }

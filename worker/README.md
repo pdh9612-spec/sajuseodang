@@ -17,13 +17,16 @@ worker/
   src/
     index.js             진입점 — fetch 라우터 · scheduled(Cron)
     prompts.js           5선생 말투/금지어 · 05~12장 맵 · 프롬프트 · JSON 스키마
-    gemini.js            Gemini generateContent 호출 · 재시도(1s→2s)·폴백 모델 · JSON 파싱
+    gemini.js            Gemini generateContent 호출 · 재시도(1s→2s)·폴백 체인(Gemini↔OpenAI) · JSON 파싱
+    openai.js            OpenAI Chat Completions 폴백(gpt-4o-mini · json_object · AbortController)
     portone.js           포트원 V2 결제 단건 조회
     validate.js          생성 결과 검증(누락·길이·필수 필드·금지어·<b> 강조 2쌍 정리)
     zodiac.js            띠별 한 줄 명리 계산(일진·십성·지지 관계) · 결과 조립
     util.js              Origin 허용 목록 · CORS · HTML 새니타이즈 · KST 날짜
   test/
     worker.test.mjs      Worker 모의 테스트 (node:test)
+    resilience.test.mjs  재시도·폴백·분할 병렬 호출 테스트
+    openai-fallback.test.mjs  OpenAI 크로스 벤더 폴백 · 금지어 완화 테스트
     client-ai.test.mjs   루트 ai.js 클라이언트 테스트 (node:vm + 모의 fetch)
     helpers.mjs          Fake KV · 모의 응답 도구
 ```
@@ -38,7 +41,7 @@ worker/
   "ok": true,
   "service": "sajuseodang-api",
   "env": "development",
-  "checks": { "kv": "ok", "geminiKey": true, "portoneSecret": false, "testMode": false }
+  "checks": { "kv": "ok", "geminiKey": true, "openaiKey": false, "portoneSecret": false, "testMode": false }
 }
 ```
 
@@ -73,15 +76,20 @@ worker/
    - 5선생 말투(산군 하게체 · 도화/월하/청운 해요체 · 애기 동자 반말), 교차오염 금지
    - JSON 스키마 강제(`responseMimeType: application/json` + `responseSchema`):
      `chapters: [{ num, title, body, highlight, action, evidence }]`
-   - **재시도·폴백** (`src/gemini.js`): 1차 모델(`GEMINI_MODEL`, 기본 `gemini-3.5-flash-lite`)에서
-     네트워크 오류·`429`·`500`·`502`·`503`·`504` 는 지수 백오프(**1s → 2s → 2s → 3s → 3s → 4s → 4s → 5s**, 합 24s)로 재시도하고,
-     그래도 실패하면 `GEMINI_FALLBACK_MODEL`(기본 `gemini-3.5-flash`)로 **1회 폴백**한다.
-     모든 시도는 요청 마감(`REQUEST_BUDGET_MS` 50s — `ai.js` 60s 타임아웃보다 짧게) 안에서만 한다. 마감이 8초 미만으로 남으면 폴백도 생략한다.
+   - **재시도·폴백 체인** (`src/gemini.js` · `src/openai.js`): 1차 모델(`GEMINI_MODEL`, 기본 `gemini-3.5-flash-lite`)에서
+     네트워크 오류·`429`·`500`·`502`·`503`·`504` 는 지수 백오프로 재시도한다.
+     - **`OPENAI_API_KEY` 가 있으면**: 1차 재시도는 과도하지 않게 **4회(초기 1 + 재시도 3: 1s→2s→2s)**로 줄이고, 요청 마감에 **최소 15초**를 남긴 채 `OPENAI_FALLBACK_MODEL`(기본 **`gpt-4o-mini`**)로 **크로스 벤더 폴백 1회**한다.
+       OpenAI 호출은 `https://api.openai.com/v1/chat/completions`, `Authorization: Bearer`, `response_format: { type: "json_object" }`, 같은 system/user 프롬프트·JSON 스키마(`chapters`/`lines`), `AbortController` 타임아웃(남은 마감 예산 내).
+       성공 시 `meta.fallback=true` · `meta.fallbackProvider="openai"` · `meta.models` 에 `gpt-4o-mini` 포함. OpenAI 도 5xx·타임아웃이면 502 `GEMINI_UPSTREAM`(429 면 429 `GEMINI_RATE_LIMITED`).
+     - **`OPENAI_API_KEY` 가 없으면**: 기존처럼 지수 백오프(**1s → 2s → 2s → 3s → 3s → 4s → 4s → 5s**, 합 24s)로 재시도한 뒤 `GEMINI_FALLBACK_MODEL`(기본 `gemini-3.5-flash`)로 **1회 폴백**한다(`meta.fallbackProvider="gemini"`). 마감이 8초 미만으로 남으면 폴백도 생략한다.
+     모든 시도는 요청 마감(`REQUEST_BUDGET_MS` 50s — `ai.js` 60s 타임아웃보다 짧게) 안에서만 한다.
      `404`(모델 제공 중단)는 재시도 없이 곧바로 폴백. `400·401·403` 등은 즉시 실패. 마감에 밀려 시도조차 못 하면 502 `GEMINI_TIMEOUT`.
-     (2026-12-25 실호출에서 503 'high demand'가 2장 묶음 요청의 절반 이상에서 나와, 1~2회 재시도로는 8장 전체 성공 확률이 낮아 재시도 횟수를 늘렸다.)
+     (2026-12-25 실호출에서 503 'high demand'가 2장 묶음 요청의 절반 이상에서 나와, 1~2회 재시도로는 8장 전체 성공 확률이 낮아 재시도 횟수를 늘렸고, 같은 날 OpenAI 크로스 벤더 폴백을 추가했다.)
    - **전체(scope=full) 8장은 2장씩 4묶음으로 나눠 병렬(`Promise.all`) 호출**한다(1묶음 `maxOutputTokens` 8192, 단품 4096 — thinking 토큰 여유).
      묶음마다 검증하고, 걸린 묶음만 1회 재작성한 뒤 장 번호(5~12) 순으로 정렬·중복/누락을 검사해 한 번에 KV 에 저장한다(`meta.chunks=4`).
    - 생성 결과를 서버에서 검증: 누락 장·짧은 본문(80자 미만)·필수 필드·금지어(AI 티·초성·밈·PG 위험어) → **1회 재작성** → 그래도 걸리면 502 `CONTENT_REJECTED` (캐시 저장 안 함)
+     - 예외: 재작성 1회 뒤에도 사소한 단정 표현(`확정`·`절대`·`반드시`·`무조건`)만 남았으면 502 대신 가볍게 완곡 표현으로 바꿔 통과시킨다(`확정입니다`→`가능성이 큽니다`, `절대/무조건`→`가급적`, `반드시`→`되도록`, `확정된`→`정해진`; 로그 `interpret_softened`).
+       `보장`·`치료`·`완치`·`승소`·`대출 승인`·`수익 보장`·`원금 보장`·`투자 추천`·`주식 추천`·`의학적 진단`·`100%`·`운명입니다` 같은 위험 단어나 다른 문제(누락·짧음 등)가 하나라도 섞이면 그대로 502.
    - `<b>` 강조는 한 장에 2쌍까지만 남기고 초과분은 태그만 벗긴다(재작성 없이 정리). 350자 미만의 짧은 장은 실패로 보지 않고 로그(`shortChapters`)에만 남긴다
    - HTML은 `p, b, strong, em, ul, li, br, h4, i` 만 남긴다
 5. **KV 저장 후 응답**
@@ -99,13 +107,14 @@ worker/
       "highlight": "…", "action": "…", "evidence": "…"
     }
   ],
-  "meta": { "provider": "gemini", "model": "gemini-3.5-flash-lite", "models": ["gemini-3.5-flash-lite"], "fallback": false, "chunks": 1, "menu": "wealth", "scope": "single", "chapter": 6, "cached": false, "ms": 1234 }
+  "meta": { "provider": "gemini", "model": "gemini-3.5-flash-lite", "models": ["gemini-3.5-flash-lite"], "fallback": false, "fallbackProvider": null, "chunks": 1, "menu": "wealth", "scope": "single", "chapter": 6, "cached": false, "ms": 1234 }
 }
 ```
 
 > KV 에는 생성된 본문과 메타만 저장한다(질문·이름·사주 원문 JSON 저장 안 함).
 > `num` 은 모델 스키마 이름이고 프론트(`ai.js`) 호환을 위해 `no` 를 함께 돌려준다.
-> `models` 는 실제로 응답을 만든 모델 목록(폴백이 섞이면 2개), `fallback` 은 폴백 모델을 썼는지, `chunks` 는 묶음 수(전체 8장이면 4).
+> `models` 는 실제로 응답을 만든 모델 목록(폴백이 섞이면 2개), `fallback` 은 폴백 모델을 썼는지, `fallbackProvider` 는 폴백 제공자(`"openai"`·`"gemini"`·없으면 `null`), `chunks` 는 묶음 수(전체 8장이면 4).
+> 크로스 벤더 폴백 성공 시 예: `"models": ["gpt-4o-mini"], "fallback": true, "fallbackProvider": "openai"`(일부 묶음만 폴백되면 `models` 에 두 모델).
 
 ### `GET /api/daily-zodiac` — 오늘의 띠별 한 줄
 
@@ -134,12 +143,15 @@ worker/
 | 이름 | 종류 | 설명 |
 |---|---|---|
 | `GEMINI_API_KEY` | 시크릿 | Google AI Studio Gemini API 키 (필수) |
+| `OPENAI_API_KEY` | 시크릿(선택) | OpenAI API 키 — 있으면 Gemini 429·5xx·404 실패 시 `gpt-4o-mini` 크로스 벤더 폴백. 없으면 기존 `GEMINI_FALLBACK_MODEL` 폴백 |
 | `PORTONE_API_SECRET` | 시크릿 | 포트원 V2 API Secret — 실결제 연결 후 (없으면 실결제 번호 503) |
 | `TEST_TOKEN` | 시크릿(테스트 전용) | 로컬·브랜치 테스트용 `x-test-token` 값. **운영에는 넣지 않는다** |
 | `TEST_MODE` | 변수(`.dev.vars`) | `true` 일 때만 테스트 우회 후보. 운영(`ENVIRONMENT=production`)에서는 항상 무시 |
 | `ENVIRONMENT` | 변수(wrangler) | `development`(기본) / `production` |
 | `GEMINI_MODEL` | 변수(선택) | 기본 `gemini-3.5-flash-lite`. 무료 등급 모델 목록에 맞춰 바꿀 수 있다 |
-| `GEMINI_FALLBACK_MODEL` | 변수(선택) | 기본 `gemini-3.5-flash`. 1차가 429·5xx로 끝나면 1회 폴백할 모델(같게 두면 폴백 생략) |
+| `GEMINI_FALLBACK_MODEL` | 변수(선택) | 기본 `gemini-3.5-flash`. `OPENAI_API_KEY` 가 없을 때 1차가 429·5xx로 끝나면 1회 폴백할 모델(같게 두면 폴백 생략) |
+| `OPENAI_FALLBACK_MODEL` | 변수(선택) | 기본 `gpt-4o-mini`. `OPENAI_API_KEY` 가 있을 때 크로스 벤더 폴백할 모델 |
+| `OPENAI_TIMEOUT_MS` | 변수(선택) | OpenAI 폴백 1회 타임아웃 상한(기본 40000ms, 남은 마감 예산 안에서만). 테스트에서 짧게 줄일 때만 |
 | `GEMINI_RETRY_BASE_MS` | 변수(선택) | 재시도 대기 배수의 기준(기본 1000ms → 1s, 2s, 2s, 3s, 3s, 4s, 4s, 5s). 테스트에서 대기 시간을 줄일 때만 |
 | `PREVIEW_ORIGINS` | 변수(선택) | development 에서 추가로 허용할 Origin(쉼표 구분) |
 
@@ -149,7 +161,7 @@ worker/
 cd worker
 cp .dev.vars.example .dev.vars     # GEMINI_API_KEY, TEST_TOKEN 등 채우기 (.gitignore 됨)
 npm run check                      # node --check (구문 검사)
-npm test                           # 모의 테스트 35개 (Gemini·PortOne·KV 모두 모의)
+npm test                           # 모의 테스트 52개 (Gemini·OpenAI·PortOne·KV 모두 모의)
 
 npx wrangler dev                   # http://localhost:8787 (로컬 KV 사용 · id 없이 동작)
 # Cron 수동 실행
@@ -216,6 +228,10 @@ npx wrangler secret put PORTONE_API_SECRET        # 포트원 V2 API Secret (실
 # 3) 스테이징 배포 (ENVIRONMENT=development)
 npx wrangler deploy
 
+# (선택) OpenAI 크로스 벤더 폴백 켜기 — 시크릿만 넣으면 바로 동작한다 (모델 기본 gpt-4o-mini)
+npx wrangler secret put OPENAI_API_KEY
+#   → 이후 GET /api/health 의 checks.openaiKey 가 true 인지 확인
+
 # 4) 운영 배포 (ENVIRONMENT=production · 테스트 모드 항상 무시)
 npx wrangler deploy --env production
 ```
@@ -235,8 +251,8 @@ npx wrangler deploy --env production
 | 404 | `PAYMENT_NOT_FOUND` | 포트원 결제 건 없음 |
 | 409 | `PAYMENT_BINDING_MISMATCH` | 같은 결제 번호를 다른 풀이에 재사용 |
 | 413 | `TOO_LARGE` / `SAJU_TOO_LARGE` | 요청·사주 값이 너무 큼 |
-| 429 | `GEMINI_RATE_LIMITED` | Gemini 호출 한도(재시도·폴백 뒤에도 429) |
-| 502 | `CONTENT_REJECTED` / `DAILY_BAD_OUTPUT` / `GEMINI_UPSTREAM` / `GEMINI_TIMEOUT` | 생성 실패·기준 미달(캐시 저장 안 함). `GEMINI_UPSTREAM` 은 재시도·폴백 뒤에도 실패한 업스트림 오류, `GEMINI_TIMEOUT` 은 마감 안에 시도조차 못 한 경우 |
+| 429 | `GEMINI_RATE_LIMITED` | 호출 한도 — Gemini 429 반복 또는 OpenAI 폴백도 429 |
+| 502 | `CONTENT_REJECTED` / `DAILY_BAD_OUTPUT` / `GEMINI_UPSTREAM` / `GEMINI_TIMEOUT` | 생성 실패·기준 미달(캐시 저장 안 함). `GEMINI_UPSTREAM` 은 재시도·폴백 뒤에도 실패한 업스트림 오류(OpenAI 폴백의 5xx·타임아웃·인증 오류 포함), `GEMINI_TIMEOUT` 은 마감 안에 시도조차 못 한 경우 |
 | 503 | `NO_KEY` / `NO_PAYMENT_KEY` | Gemini 키·포트원 시크릿 미설정 |
 
 ## 보안 메모
@@ -244,7 +260,7 @@ npx wrangler deploy --env production
 - 공개 레포 — 실제 키·시크릿·계정 ID·개인정보 커밋 금지. `.dev.vars` 는 `.gitignore` 로 제외된다.
 - 테스트 우회는 ① 비운영 ② `TEST_MODE=true` ③ `TEST_TOKEN` 설정 ④ `x-test-token` 일치 ⑤ `paymentId` 가 `test_` 시작 — **다섯 조건 모두** 일치할 때만. 운영에서는 무조건 꺼진다.
 - 테스트 토큰 비교는 길이 동일 시 상수 시간 비교. 헤더가 없으면 401, 틀리면 403.
-- Gemini 키는 `x-goog-api-key` 헤더로만 보내고 URL·로그·에러 메시지에 남기지 않는다.
+- Gemini 키는 `x-goog-api-key` 헤더로만, OpenAI 키는 `Authorization: Bearer` 헤더로만 보내고 URL·로그·에러 메시지·응답에 남기지 않는다. `/api/health` 는 `geminiKey`·`openaiKey` 설정 여부(boolean)만 알려 준다.
 - 질문에 전화번호·주민번호·이메일·긴 숫자열이 보이면 AI로 넘기지 않고 비운다. HTML 은 허용 태그만 남긴다.
 - KV에는 생성 결과와 최소 메타만 저장한다(질문·이름·사주 원문 저장 안 함).
 
@@ -253,5 +269,5 @@ npx wrangler deploy --env production
 - **브라우저 결제 연동은 아직 없다** — 포트원 브라우저 SDK 로 결제를 받아 `c.paymentId` 를 넘기는 부분은 실결제 연동(나이스페이 심사 후) 때 붙인다. 그 전까지는 `test_` 테스트 모드로만 시험한다.
 - **띠별 한 줄 화면 연결** — 현재 사이트는 `data/daily-zodiac.json` 정적 파일을 읽는다. 이 Worker 응답은 같은 모양이라 나중에 주소만 바꿔 끼울 수 있다(아직 연결하지 않음).
 - KV 는 eventual consistency 라 같은 날짜·같은 결제의 첫 요청이 동시에 들어오면 Gemini 가 중복 호출될 수 있다(캐시 이후엔 0회). 레이트 리밋은 아직 없다.
-- 기본 모델은 `gemini-3.5-flash-lite`(폴백 `gemini-3.5-flash`). Google AI Studio 무료 등급 목록에 따라 `GEMINI_MODEL`·`GEMINI_FALLBACK_MODEL` 로 바꾼다.
+- 기본 모델은 `gemini-3.5-flash-lite`(폴백은 `OPENAI_API_KEY` 가 있으면 `gpt-4o-mini`, 없으면 `gemini-3.5-flash`). Google AI Studio 무료 등급 목록에 따라 `GEMINI_MODEL`·`GEMINI_FALLBACK_MODEL`·`OPENAI_FALLBACK_MODEL` 로 바꾼다.
 - 전체 8장은 2장씩 4묶음 병렬 호출로 합쳐 60초 타임아웃 안에 들어오게 한다(`FULL_CHUNK_SIZE`, `src/index.js`). 묶음끼리는 서로를 못 보므로 장 사이 소재가 겹치지 않게 프롬프트에 분할 안내를 넣는다.

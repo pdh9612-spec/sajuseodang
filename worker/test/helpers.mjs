@@ -161,7 +161,7 @@ export function jsonResponse(obj, status = 200) {
   return new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json' } });
 }
 
-/* globalThis.fetch 를 모의 라우터로 바꾼다. handlers:{ gemini(rec,calls), portone(rec,calls) } */
+/* globalThis.fetch 를 모의 라우터로 바꾼다. handlers:{ gemini(rec,calls), openai(rec,calls), portone(rec,calls) } */
 export function installFetch(handlers = {}) {
   const original = globalThis.fetch;
   const calls = [];
@@ -171,11 +171,15 @@ export function installFetch(handlers = {}) {
     if (init && init.body) {
       try { body = JSON.parse(init.body); } catch (e) { body = init.body; }
     }
-    const rec = { url, method: (init && init.method) || 'GET', headers: init.headers || {}, body };
+    const rec = { url, method: (init && init.method) || 'GET', headers: init.headers || {}, body, signal: init && init.signal };
     calls.push(rec);
     if (url.startsWith('https://generativelanguage.googleapis.com/')) {
       if (!handlers.gemini) throw new Error('unexpected gemini call: ' + url);
       return handlers.gemini(rec, calls);
+    }
+    if (url.startsWith('https://api.openai.com/')) {
+      if (!handlers.openai) throw new Error('unexpected openai call: ' + url);
+      return handlers.openai(rec, calls);
     }
     if (url.startsWith('https://api.portone.io/')) {
       if (!handlers.portone) throw new Error('unexpected portone call: ' + url);
@@ -186,7 +190,22 @@ export function installFetch(handlers = {}) {
   return {
     calls,
     geminiCalls() { return calls.filter((c) => c.url.includes('generativelanguage.googleapis.com')); },
+    openaiCalls() { return calls.filter((c) => c.url.includes('api.openai.com')); },
     portoneCalls() { return calls.filter((c) => c.url.includes('api.portone.io')); },
     restore() { globalThis.fetch = original; }
   };
+}
+
+/* OpenAI Chat Completions 모의 200 응답 */
+export function openaiJson(contentObj, finishReason = 'stop') {
+  return new Response(JSON.stringify({
+    id: 'chatcmpl-test',
+    object: 'chat.completion',
+    choices: [{
+      index: 0,
+      message: { role: 'assistant', content: typeof contentObj === 'string' ? contentObj : JSON.stringify(contentObj) },
+      finish_reason: finishReason
+    }],
+    usage: { prompt_tokens: 100, completion_tokens: 200, total_tokens: 300 }
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } });
 }

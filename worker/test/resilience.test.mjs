@@ -296,7 +296,8 @@ test('full 8장: 한 묶음이 두 번 다 실패하면 502 CONTENT_REJECTED, �
       const usr = rec.body.contents[0].parts[0].text;
       n++;
       if (usr.includes('09장')) {
-        return geminiJson(makeInterpretOutput(usr, { badBody: (no, t, b) => b + '<p>이 결과는 확정입니다.</p>' }));
+        /* 위험 단어(보장)는 완화 없이 2회 다 실패 → 502. 확정 같은 단정 표현은 재작성 뒤 완화된다 */
+        return geminiJson(makeInterpretOutput(usr, { badBody: (no, t, b) => b + '<p>이 결과는 보장입니다.</p>' }));
       }
       return geminiJson(makeInterpretOutput(usr));
     }

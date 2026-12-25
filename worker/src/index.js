@@ -14,7 +14,7 @@
      Cron 0 15 * * * (UTC) = 매일 00:00 KST — 12띠×50줄 배치 생성 → KV 저장
 
    시크릿(코드·wrangler.toml 에 값 금지)
-     GEMINI_API_KEY · PORTONE_API_SECRET · TEST_TOKEN(테스트 전용)
+     GEMINI_API_KEY · OPENAI_API_KEY(선택 · 크로스 벤더 폴백) · PORTONE_API_SECRET · TEST_TOKEN(테스트 전용)
    ============================================================ */
 
 import {
@@ -28,6 +28,7 @@ import {
   DAILY_SYSTEM, buildDailyUserPrompt, DAILY_SCHEMA
 } from './prompts.js';
 import { callGemini, parseJsonLoose, geminiKey, geminiModel } from './gemini.js';
+import { openaiKey } from './openai.js';
 import { portoneSecret, verifyPortOnePayment } from './portone.js';
 import { buildMeta, assembleDaily } from './zodiac.js';
 import { validateInterpretOutput, validateDailyLines } from './validate.js';
@@ -95,6 +96,7 @@ async function handleHealth(request, env, origin) {
     checks: {
       kv: kvOk ? 'ok' : (env.SAJU_KV ? 'error' : 'missing'),
       geminiKey: !!geminiKey(env),
+      openaiKey: !!openaiKey(env),
       portoneSecret: !!portoneSecret(env),
       testMode: isTestModeConfigured(env)
     }
@@ -132,7 +134,7 @@ async function generateChapters(env, ctx) {
   });
   var nums = ctx.chapters.map(function (c) { return c.no; }).join(', ');
   var problems = [];
-  var modelUsed = geminiModel(env), fallbackUsed = false, calls = 0;
+  var calls = 0;
   for (var attempt = 0; attempt < 2; attempt++) {
     var user = attempt === 0
       ? baseUser
@@ -143,13 +145,19 @@ async function generateChapters(env, ctx) {
       maxOutputTokens: ctx.maxTokens, temperature: 0.85, deadline: ctx.deadline, label: 'ch' + nums
     });
     calls++;
-    if (!g.ok) return { ok: false, code: g.code, errStatus: g.status || null, calls: calls };
-    modelUsed = g.model || modelUsed;
-    if (g.fallback) fallbackUsed = true;
-    var parsed = parseJsonLoose(g.raw);
-    var checked = validateInterpretOutput(parsed, ctx.chapters);
+    if (!g.ok) return { ok: false, code: g.code, errStatus: g.status || null, calls: calls, fallbackProvider: g.fallbackProvider || null };
+    /* 재작성 1회 뒤에도 '확정·절대·반드시·무조건'만 남았으면 완곡 표현으로 바꿔 통과시킨다 */
+    var checked = validateInterpretOutput(parseJsonLoose(g.raw), ctx.chapters, { allowSoften: attempt === 1 });
     if (checked.ok) {
-      return { ok: true, chapters: checked.chapters, short: checked.short || [], model: modelUsed, fallback: fallbackUsed, calls: calls };
+      if (checked.softened && checked.softened.length) {
+        console.log(JSON.stringify({ event: 'interpret_softened', label: 'ch' + nums, attempt: attempt + 1, softened: checked.softened.slice(0, 8) }));
+      }
+      return {
+        ok: true, chapters: checked.chapters, short: checked.short || [],
+        model: g.model || geminiModel(env), models: g.model ? [g.model] : [],
+        fallback: !!g.fallback, fallbackProvider: g.fallback ? (g.fallbackProvider || null) : null,
+        softened: checked.softened || [], calls: calls
+      };
     }
     problems = checked.problems;
     console.log(JSON.stringify({ event: 'interpret_rewrite', label: 'ch' + nums, attempt: attempt + 1, problems: problems.slice(0, 8) }));
@@ -292,7 +300,17 @@ async function handleInterpret(request, env, origin) {
   var sajuVal = { chart: saju.chart, compat: compat };
   var t0 = Date.now();
   var deadline = t0 + REQUEST_BUDGET_MS;
-  var finalChapters = null, modelsUsed = [], chunkCount = 1, fallbackAny = false, shortChapters = [];
+  var finalChapters = null, modelsUsed = [], chunkCount = 1, fallbackAny = false, fallbackProviderAny = null, shortChapters = [], softenedAny = [];
+  function collectResult(r) {
+    (r.models || (r.model ? [r.model] : [])).forEach(function (m) { if (m && modelsUsed.indexOf(m) < 0) modelsUsed.push(m); });
+    if (r.fallback) {
+      fallbackAny = true;
+      if (r.fallbackProvider === 'openai') fallbackProviderAny = 'openai';
+      else if (r.fallbackProvider && !fallbackProviderAny) fallbackProviderAny = r.fallbackProvider;
+    }
+    (r.short || []).forEach(function (n) { shortChapters.push(n); });
+    (r.softened || []).forEach(function (s) { softenedAny.push(s); });
+  }
 
   if (scope === 'full' && wanted.length > FULL_CHUNK_SIZE) {
     var groups = chunkChapters(wanted, FULL_CHUNK_SIZE);
@@ -312,11 +330,7 @@ async function handleInterpret(request, env, origin) {
       console.log(JSON.stringify({ event: 'interpret_merge_failed', dup: merged.dup, missing: merged.missing }));
       return err(502, 'CONTENT_REJECTED', '생성된 풀이가 기준을 통과하지 못했습니다', cors);
     }
-    results.forEach(function (r) {
-      if (r.model && modelsUsed.indexOf(r.model) < 0) modelsUsed.push(r.model);
-      if (r.fallback) fallbackAny = true;
-      (r.short || []).forEach(function (n) { shortChapters.push(n); });
-    });
+    results.forEach(collectResult);
     finalChapters = merged.chapters;
   } else {
     var one = await generateChapters(env, {
@@ -326,8 +340,7 @@ async function handleInterpret(request, env, origin) {
     });
     if (!one.ok) return interpretFailure(one, cors);
     finalChapters = one.chapters;
-    if (one.model) modelsUsed.push(one.model);
-    fallbackAny = !!one.fallback;
+    collectResult(one);
     shortChapters = one.short || [];
   }
   if (!finalChapters || finalChapters.length !== wanted.length) {
@@ -337,7 +350,8 @@ async function handleInterpret(request, env, origin) {
   var ms = Date.now() - t0;
   var meta = {
     provider: 'gemini', model: modelsUsed[0] || geminiModel(env), models: modelsUsed,
-    fallback: fallbackAny, chunks: chunkCount, menu: menu, scope: scope,
+    fallback: fallbackAny, fallbackProvider: fallbackAny ? fallbackProviderAny : null,
+    chunks: chunkCount, menu: menu, scope: scope,
     chapter: chapter || null, cached: false, ms: ms, generatedAt: new Date().toISOString()
   };
 
@@ -350,7 +364,8 @@ async function handleInterpret(request, env, origin) {
   console.log(JSON.stringify({
     event: 'interpret', menu: menu, scope: scope, chapter: chapter || null,
     cached: false, ms: ms, mode: isTestId ? 'test' : 'portone', chapters: finalChapters.length,
-    chunks: chunkCount, models: modelsUsed, fallback: fallbackAny, shortChapters: shortChapters
+    chunks: chunkCount, models: modelsUsed, fallback: fallbackAny, fallbackProvider: meta.fallbackProvider,
+    softened: softenedAny, shortChapters: shortChapters
   }));
   return json({ ok: true, chapters: finalChapters, meta: meta }, 200, cors);
 }
@@ -389,13 +404,16 @@ async function ensureDailyZodiac(env, dateStr, opts) {
       });
       if (!g.ok) return { ok: false, code: g.code, status: g.code === 'GEMINI_RATE_LIMITED' ? 429 : 502 };
       var parsed = parseJsonLoose(g.raw);
-      var checked = validateDailyLines(parsed && parsed.lines, meta);
+      var checked = validateDailyLines(parsed && parsed.lines, meta, { allowSoften: attempt === 1 });
       if (checked.ok) {
+        if (checked.softened && checked.softened.length) {
+          console.log(JSON.stringify({ event: 'daily_softened', date: dateStr, attempt: attempt + 1, softened: checked.softened.slice(0, 8) }));
+        }
         var payload = assembleDaily(meta, checked.map, { generatedAt: new Date().toISOString(), model: g.model });
         if (kv) {
           try { await kv.put(key, JSON.stringify(payload), { expirationTtl: TTL.daily }); } catch (e) { /* 저장 실패해도 응답 */ }
         }
-        console.log(JSON.stringify({ event: 'daily_zodiac', date: dateStr, cached: false, ms: Date.now() - t0, model: g.model }));
+        console.log(JSON.stringify({ event: 'daily_zodiac', date: dateStr, cached: false, ms: Date.now() - t0, model: g.model, fallback: !!g.fallback, fallbackProvider: g.fallbackProvider || null }));
         return { ok: true, payload: payload, cached: false };
       }
       problems = checked.problems;

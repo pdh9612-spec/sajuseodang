@@ -502,7 +502,8 @@ test('금지어·형식 검사: 걸리면 1회 재작성, 그래도 걸리면 50
         return geminiJson(makeInterpretOutput(user));
       }
       if (mode === 'always-bad') {
-        return geminiJson(makeInterpretOutput(user, { badBody: (n, t, b) => b + '<p>이 결과는 확정입니다.</p>' }));
+        /* 보장·치료 같은 위험 단어는 완화 없이 재작성 2회 뒤 502 (확정·절대·반드시·무조건은 2회째에 완곡 표현으로 완화된다) */
+        return geminiJson(makeInterpretOutput(user, { badBody: (n, t, b) => b + '<p>이 결과는 보장입니다.</p>' }));
       }
       if (mode === 'missing-then-good') {
         if (!user.includes('[재작성 지시]')) return geminiJson(makeInterpretOutput(user, { dropChapter: 6 }));
@@ -681,7 +682,7 @@ test('daily-zodiac 실패 처리: 금지어 재작성 · 누락 재작성 · 최
         return geminiJson(makeDailyOutput(user));
       }
       if (mode === 'always-bad') {
-        return geminiJson(makeDailyOutput(user, { badLine: (r) => (r.year === 1970 ? '오늘은 이 띠의 운이 확정입니다.' : null) }));
+        return geminiJson(makeDailyOutput(user, { badLine: (r) => (r.year === 1970 ? '오늘은 이 띠의 운이 보장됩니다.' : null) }));
       }
       if (mode === 'drop-then-good') {
         if (!user.includes('[재작성 지시]')) return geminiJson(makeDailyOutput(user, { dropIndex: 3 }));
