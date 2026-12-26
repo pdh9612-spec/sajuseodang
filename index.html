@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet" />
 <link rel="preload" as="image" href="assets/sangun-char.webp?v=29" />
-<link rel="stylesheet" href="styles.css?v=55" />
+<link rel="stylesheet" href="styles.css?v=58" />
 </head>
 <body>
 <div class="app" id="app">
@@ -32,15 +32,10 @@
   <section class="view" id="view-lp" data-view="lp"></section>
   <section class="view" id="view-chat" data-view="chat"></section>
   <section class="view view-loading" id="view-loading" data-view="loading">
-    <div class="load-inner">
-      <div class="load-moon"><span></span></div>
+    <!-- v56.2 필순(筆順) — 한지 두루마리 위에 붓이 여덟 글자를 획순대로 쓰고(#load-fx 캔버스), 그 아래 4단계 문구·선생 한마디가 차례로 켜진다. 배경은 은은한 수묵산수(.pl-bg) -->
+    <div class="load-inner pl-inner">
       <p class="load-cap">만세력 세우는 중</p>
-      <div class="pillars" id="load-pillars">
-        <div class="lp"><span class="lp-lab">연주</span><b class="lp-ch">—</b><b class="lp-ch">—</b></div>
-        <div class="lp"><span class="lp-lab">월주</span><b class="lp-ch">—</b><b class="lp-ch">—</b></div>
-        <div class="lp"><span class="lp-lab">일주</span><b class="lp-ch">—</b><b class="lp-ch">—</b></div>
-        <div class="lp"><span class="lp-lab">시주</span><b class="lp-ch">—</b><b class="lp-ch">—</b></div>
-      </div>
+      <div class="pl-stage" id="load-stage"></div>
       <ul class="load-steps" id="load-steps">
         <li>생년월일 확인</li>
         <li>천간·지지 배치</li>
@@ -59,25 +54,35 @@
 
   <div id="result-dock" aria-live="off"></div>
 
+  <!-- v56.2 필순 연출 캔버스 — .view 밖 고정 오버레이. 뒤에 은은한 수묵산수 배경(.pl-bg)을 깔고, 캔버스는 투명 바탕에 두루마리·먹만 그린다.
+       결과 화면이 뒤에서 그려진 뒤 수묵 번짐·페이드를 이어 그리고 스스로 내려간다 -->
+  <div class="load-fx" id="load-fx" aria-hidden="true">
+    <div class="pl-bg"><img class="pl-bg-img" src="assets/loading-inkwash-bg.webp" alt="" decoding="async" /><div class="pl-bg-fog"></div><div class="pl-bg-veil"></div></div>
+    <canvas id="load-bg" width="780" height="1688"></canvas>
+    <canvas id="load-ink" width="780" height="1688"></canvas>
+    <canvas id="load-brush" width="780" height="1688"></canvas>
+  </div>
+
   <div class="toast" id="toast" role="status"></div>
   <!-- v29 — 봉인 두루마리 하단 바. .view 밖에 둔다: .view의 진입 애니메이션(transform)이 fixed 기준을 가로채기 때문 -->
   <div class="seal-bar" id="seal-bar" aria-live="off"></div>
 </div>
 <script src="engine.js?v=13"></script>
 <script src="pro.js?v=14"></script>
-<script src="content.js?v=40"></script>
+<script src="content.js?v=41"></script>
 <script src="ai.js?v=16"></script>
 <script src="analytics.js?v=1"></script>
 <script src="v31.js?v=39"></script>
 <script src="v38.js?v=47"></script>
 <script src="v44-data.js?v=53"></script>
-<script src="v44.js?v=48"></script>
+<script src="v44.js?v=50"></script>
 <script src="v43.js?v=45"></script>
 <script src="v45.js?v=48"></script>
 <script src="v46.js?v=48"></script>
 <script src="v49.js?v=49.4"></script>
 <script src="zodiac-daily.js?v=52"></script>
-<script src="app.js?v=75"></script>
+<script src="loading-pilsun.js?v=57"></script>
+<script src="app.js?v=76"></script>
 <!-- Meta Pixel 자리 표시 (v54) — 아래 META_PIXEL_ID 에 ID를 넣으면 그때만 로드된다.
      빈 문자열이면 fbevents.js 로드·connect.facebook.net 요청·noscript 픽셀 모두 0건. advanced matching 없음. -->
 <script>
