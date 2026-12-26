@@ -532,7 +532,7 @@ a{color:#DCC9A4;text-decoration:none}
 .load-steps li.is-done::before{background:var(--gold);box-shadow:0 0 8px rgba(216,178,106,.6);animation:plDot .5s ease-out}
 @keyframes plDot{0%{box-shadow:0 0 0 0 rgba(216,178,106,.55)}100%{box-shadow:0 0 0 7px rgba(216,178,106,0)}}
 .load-line{margin:12px 8px 0;font-family:var(--serif);font-size:13.5px;line-height:1.6;color:#EBD9B6;
-  min-height:calc(1.6em * 3);opacity:0;transition:opacity .5s}
+  min-height:calc(1.6em * 3);white-space:pre-line;opacity:0;transition:opacity .5s}
 .load-line.is-on{opacity:1}
 /* 필순 캔버스 오버레이 — .view 밖(#load-fx). 앱 기둥(최대 480px)에 맞춘 고정 레이어 */
 .load-fx{position:fixed;left:50%;top:0;transform:translateX(-50%);width:100%;max-width:480px;height:100%;height:100dvh;

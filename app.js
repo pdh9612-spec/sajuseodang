@@ -1828,7 +1828,12 @@
       saveCurrent(ctx);
       navigate('result');
     };
-    var say = function () { if (line) { line.textContent = ctx.tone.first(ctx); line.classList.add('is-on'); } };
+    /* v56.3 — 로딩 한마디는 선생 말투 두 줄(tone.loadingSay: 인사\n종목 핵심). 결과지 .res-say(first)는 그대로 */
+    var say = function () {
+      if (!line) return;
+      line.textContent = (ctx.tone && ctx.tone.loadingSay) ? ctx.tone.loadingSay(ctx) : ctx.tone.first(ctx);
+      line.classList.add('is-on');
+    };
     var PL = window.LoadingPilsun;
     if (PL && PL.play({
       pillars: sj.pillars,
