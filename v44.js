@@ -1332,12 +1332,33 @@
     match: '사주 세웠어. 오늘은 둘이 어디서 부딪히는지부터 볼게.',
     newyear: '사주 세웠어요. 오늘은 2027년에 뭐부터 해야 하는지 같이 볼게요.'
   };
+  /* v56.3 필순 로딩 한마디 — 선생 말투 그대로 두 줄(인사 + 줄바꿈 + 종목 핵심 한마디).
+     결과지 .res-say(first)는 그대로 두고 로딩 #load-line에서만 쓴다(줄바꿈은 CSS white-space:pre-line). */
+  var LOAD_SAY = {
+    wealth: ['자네 사주 세웠네.', '오늘은 통장 이야기부터 하겠네.'],
+    love: ['어머, 사주 세웠어요.', '{call}, 그 사람 마음부터 가까이서 볼게요.'],
+    relation: ['사주 세웠어요.', '오늘은 사람 사이의 자리부터 비춰 드릴게요.'],
+    match: ['사주 세웠어.', '오늘은 둘이 어디서 부딪히는지부터 볼게.'],
+    newyear: ['사주 세웠어요.', '오늘은 2027년에 뭐가 오는지 같이 볼게요.']
+  };
+  var LOAD_SAY_SOLO = ['어머, 사주 세웠어요.', '{call}, 인연이 들어올 자리부터 볼게요.'];
+  var LOAD_SAY_CRUSH = ['어머, 사주 세웠어요.', '{call}, 마음 둔 그 사람의 자리부터 볼게요.'];
+  function loadingSay(c) {
+    if (!c) return '';
+    var m = c.menu, call = callOf(c);
+    var pair = (m === 'love' && isSolo(c)) ? LOAD_SAY_SOLO : (m === 'love' && isCrush(c)) ? LOAD_SAY_CRUSH : LOAD_SAY[m];
+    if (!pair) return '';
+    var pre = c.name ? c.name + ' 님, ' : '';
+    return pre + vc(pair[0], call) + '\n' + vc(pair[1], call);
+  }
+  C.loadingSay = loadingSay;
   C.expertFor = function (menu) {
     var t = oldExpert(menu);
     if (!t || !MN[menu]) return t;
     if (!t.__v44) {
       t = Object.assign({}, t);
       t.sealNoTitle = NOQ_SEAL[menu];
+      t.loadingSay = loadingSay;
       (function (m) {
         t.first = function (c) {
           if (!c) return OPEN[m];
