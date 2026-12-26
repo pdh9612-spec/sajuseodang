@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<!--
+  사주서당 OG 공유 썸네일 (1200x630) — 카카오톡·SNS 링크 미리보기용
+  · 실제 사이트의 5선생 카드 원화(assets/*-char.webp)와 같은 카드 스타일(fan-in·fan-shade·fan-cap)을
+    그대로 써서 1200x630 한 장으로 다시 조립한 템플릿입니다. AI 이미지 생성 없음.
+  · 도화 낭자(love)가 맨 앞 중앙(활성) — 나머지 네 장은 사이트 홈과 같은 3D 자세(FAN_POSE: d=0/±1/±2)로 뒤에 깔립니다.
+  · 문구 2줄은 정사각(중앙 630x630) 크롭에서도 잘리지 않도록 줄을 나눈 것입니다.
+  · 렌더: python3 tools/og/render_og.py  →  assets/og-sajuseodang.jpg (1200x630, JPEG)
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --serif:'Nanum Myeongjo','Gowun Batang',serif;
+  --sans:'Noto Sans KR',-apple-system,sans-serif;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{background:#0B0907;}
+.og{
+  position:relative;width:1200px;height:630px;overflow:hidden;
+  background-color:#14100C;
+  background-image:
+    radial-gradient(120% 46% at 50% -8%, rgba(126,88,44,.16) 0%, rgba(20,16,12,0) 60%),
+    radial-gradient(80% 40% at 100% 4%, rgba(196,158,98,.05) 0%, rgba(20,16,12,0) 60%),
+    linear-gradient(180deg,#19130D 0%,#14100C 42%,#100C08 100%);
+  font-family:var(--sans);
+}
+.og::after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:5;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='160' height='160' filter='url(%23n)' opacity='.55'/></svg>");
+  opacity:.035;mix-blend-mode:overlay;
+}
+
+/* hook */
+.og-hook{margin:0;padding-top:22px;text-align:center;word-break:keep-all;position:relative;z-index:2;}
+.og-hook b{
+  display:block;font-family:var(--serif);font-weight:700;font-size:52px;line-height:1.14;letter-spacing:-.045em;
+  filter:drop-shadow(0 1px 0 rgba(38,26,12,.6)) drop-shadow(0 5px 12px rgba(0,0,0,.32));
+}
+.og-hook b .ln{
+  display:inline-block;
+  background-image:
+    repeating-linear-gradient(112deg, rgba(255,255,255,.075) 0 1px, rgba(255,255,255,0) 1px 3px, rgba(0,0,0,.07) 3px 4px, rgba(0,0,0,0) 4px 6px),
+    linear-gradient(180deg,#FBF0D4 0%,#EDD69E 36%,#D0A65A 68%,#A67E43 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
+}
+.og-hook>span{
+  display:block;margin-top:4px;font-family:var(--serif);font-weight:400;font-size:22px;line-height:1.4;
+  letter-spacing:-.022em;color:#B9A98E;
+}
+
+/* fan */
+.fan-wrap{position:absolute;left:0;right:0;top:222px;height:434px;z-index:1;}
+.fan-wrap::before{
+  content:"";position:absolute;left:50%;top:-6%;width:800px;height:112%;transform:translateX(-50%);
+  background:radial-gradient(52% 50% at 50% 46%,rgba(216,178,106,.17),rgba(216,178,106,0) 72%);
+  filter:blur(10px);pointer-events:none;
+}
+.fan{position:relative;width:100%;height:100%;perspective:890px;perspective-origin:50% 42%;}
+.fan-card{
+  position:absolute;left:50%;top:0;width:252px;aspect-ratio:5/7;
+  transform-origin:50% 50%;-webkit-backface-visibility:hidden;backface-visibility:hidden;
+  border:0;padding:0;background:none;
+}
+.fan-in{
+  position:absolute;inset:0;border-radius:17.5px;overflow:hidden;display:block;
+  background:#151019;border:1px solid rgba(216,178,106,.34);
+  box-shadow:0 15px 33px rgba(0,0,0,.58),0 1px 0 rgba(255,255,255,.04) inset;
+}
+.fan-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.96) contrast(1.03);display:block;}
+.fan-in::before{
+  content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:linear-gradient(180deg,rgba(9,7,11,.34) 0%,rgba(9,7,11,.02) 24%,rgba(9,7,11,.10) 50%,rgba(9,7,11,.82) 82%,rgba(9,7,11,.97) 100%);
+}
+.fan-in::after{
+  content:"";position:absolute;inset:8.2px;z-index:3;pointer-events:none;
+  border:1px solid rgba(216,178,106,.22);border-radius:11.0px;
+}
+.fan-shade{position:absolute;inset:0;z-index:2;pointer-events:none;background:#07050A;}
+.fan-card.is-active .fan-in{
+  border-color:rgba(232,196,120,.62);
+  box-shadow:0 25px 48px rgba(0,0,0,.66),0 0 0 1px rgba(232,196,120,.28) inset;
+}
+.fan-cap{
+  position:absolute;left:0;right:0;bottom:0;z-index:4;display:flex;flex-direction:column;gap:1px;
+  padding:0 9.9px 17.5px;align-items:center;text-align:center;opacity:0;
+}
+.fan-card.is-active .fan-cap{opacity:1;}
+.fan-cap i{font-style:normal;font-weight:400;font-family:var(--sans);font-size:15.1px;line-height:1.25;color:#EFD08F;letter-spacing:.01em;text-shadow:0 1px 5px rgba(0,0,0,.85);white-space:nowrap;}
+.fan-cap b{
+  font-family:var(--serif);font-size:26.8px;line-height:1.18;font-weight:700;letter-spacing:-.05em;white-space:nowrap;
+  background-image:
+    repeating-linear-gradient(112deg, rgba(255,255,255,.075) 0 1px, rgba(255,255,255,0) 1px 3px, rgba(0,0,0,.07) 3px 4px, rgba(0,0,0,0) 4px 6px),
+    linear-gradient(180deg,#FBF0D4 0%,#EDD69E 36%,#D0A65A 68%,#A67E43 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
+  filter:drop-shadow(0 1px 4px rgba(0,0,0,.88));
+}
+
+/* corner brand */
+.og-brand{position:absolute;left:58px;bottom:46px;display:flex;align-items:center;gap:13px;z-index:3;}
+.og-brand .seal{display:grid;place-items:center;width:44px;height:44px;border-radius:6px;
+  background:linear-gradient(160deg,#B63A2C,#8C2A21);color:#FBEEDC;font-family:var(--serif);font-size:15px;line-height:1.05;text-align:center;font-weight:700;
+  box-shadow:inset 0 0 0 1.5px rgba(251,238,220,.28);}
+.og-brand .brand-txt{font-family:var(--serif);font-weight:700;font-size:24px;letter-spacing:.14em;color:#F3ECDF;}
+.og-url{position:absolute;right:58px;bottom:52px;z-index:3;font-family:var(--sans);font-size:16px;letter-spacing:.08em;color:#8E8270;}
+</style>
+</head>
+<body>
+<div class="og" id="og">
+  <div class="og-brand"><span class="seal">四柱<br>書堂</span><span class="brand-txt">사주서당</span></div>
+  <div class="og-url">sajuseodang.kr</div>
+  <p class="og-hook">
+    <b><span class="ln">복채 0원으로 먼저</span><br><span class="ln">뜯어보는 내 사주</span></b>
+    <span>지금 제일 궁금한 판부터 열어보세요</span>
+  </p>
+  <div class="fan-wrap">
+    <div class="fan">
+      <div class="fan-card" data-k="newyear" style="transform:translateX(-50%) translate3d(-143.64px, 59.17px, -109.57px) rotateY(-26deg) rotateZ(-13deg) scale(0.97);z-index:4800">
+        <span class="fan-in"><img class="fan-art" src="../../assets/cheongun-char.webp" style="object-position:50% 6%"><span class="fan-shade" style="opacity:.34"></span><span class="fan-cap"><i>신년운세</i><b>청운 도령</b></span></span>
+      </div>
+      <div class="fan-card" data-k="wealth" style="transform:translateX(-50%) translate3d(70.56px, 27.39px, -49.30px) rotateY(-16deg) rotateZ(-6.5deg) scale(0.995);z-index:4900">
+        <span class="fan-in"><img class="fan-art" src="../../assets/sangun-char.webp" style="object-position:50% 6%"><span class="fan-shade" style="opacity:.17"></span><span class="fan-cap"><i>재물운</i><b>산군 선생</b></span></span>
+      </div>
+      <div class="fan-card is-active" data-k="love" style="transform:translateX(-50%) translate3d(0px, -28.49px, 0px) rotateY(0deg) rotateZ(0deg) scale(1.05);z-index:5000">
+        <span class="fan-in"><img class="fan-art" src="../../assets/dohwa-char.webp" style="object-position:50% 45%"><span class="fan-shade" style="opacity:0"></span><span class="fan-cap"><i>연애운</i><b>도화 낭자</b></span></span>
+      </div>
+      <div class="fan-card" data-k="relation" style="transform:translateX(-50%) translate3d(-70.56px, 27.39px, -49.30px) rotateY(16deg) rotateZ(6.5deg) scale(0.995);z-index:4900">
+        <span class="fan-in"><img class="fan-art" src="../../assets/wolgaksi-char.webp" style="object-position:50% 38%"><span class="fan-shade" style="opacity:.17"></span><span class="fan-cap"><i>인간관계</i><b>월하 각시</b></span></span>
+      </div>
+      <div class="fan-card" data-k="match" style="transform:translateX(-50%) translate3d(143.64px, 59.17px, -109.57px) rotateY(26deg) rotateZ(13deg) scale(0.97);z-index:4800">
+        <span class="fan-in"><img class="fan-art" src="../../assets/dongja-char.webp" style="object-position:50% 5%"><span class="fan-shade" style="opacity:.34"></span><span class="fan-cap"><i>궁합</i><b>애기 동자</b></span></span>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
