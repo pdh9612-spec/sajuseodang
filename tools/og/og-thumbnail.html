@@ -3,7 +3,8 @@
   사주서당 OG 공유 썸네일 (1200x630) — 카카오톡·SNS 링크 미리보기용
   · 실제 사이트의 5선생 카드 원화(assets/*-char.webp)와 같은 카드 스타일(fan-in·fan-shade·fan-cap)을
     그대로 써서 1200x630 한 장으로 다시 조립한 템플릿입니다. AI 이미지 생성 없음.
-  · 도화 낭자(love)가 맨 앞 중앙(활성) — 나머지 네 장은 사이트 홈과 같은 3D 자세(FAN_POSE: d=0/±1/±2)로 뒤에 깔립니다.
+  · 도화 낭자(love)가 맨 앞 중앙(활성) — 나머지 네 장은 사이트 홈과 같은 3D 자세 방향을 쓰되,
+    OG 1.91:1 카드에서 5장이 부채꼴로 한눈에 보이도록 간격·기울기·아치를 사이트(FAN_POSE)보다 넓게 펼친 자세(아래 .fan-card 인라인 스타일)로 뒤에 깔립니다.
   · 문구 2줄은 정사각(중앙 630x630) 크롭에서도 잘리지 않도록 줄을 나눈 것입니다.
   · 렌더: python3 tools/og/render_og.py  →  assets/og-sajuseodang.jpg (1200x630, JPEG)
 -->
@@ -57,7 +58,7 @@ body{background:#0B0907;}
 /* fan */
 .fan-wrap{position:absolute;left:0;right:0;top:222px;height:434px;z-index:1;}
 .fan-wrap::before{
-  content:"";position:absolute;left:50%;top:-6%;width:800px;height:112%;transform:translateX(-50%);
+  content:"";position:absolute;left:50%;top:-6%;width:1040px;height:112%;transform:translateX(-50%);
   background:radial-gradient(52% 50% at 50% 46%,rgba(216,178,106,.17),rgba(216,178,106,0) 72%);
   filter:blur(10px);pointer-events:none;
 }
@@ -120,20 +121,20 @@ body{background:#0B0907;}
   </p>
   <div class="fan-wrap">
     <div class="fan">
-      <div class="fan-card" data-k="newyear" style="transform:translateX(-50%) translate3d(-143.64px, 59.17px, -109.57px) rotateY(-26deg) rotateZ(-13deg) scale(0.97);z-index:4800">
-        <span class="fan-in"><img class="fan-art" src="../../assets/cheongun-char.webp" style="object-position:50% 6%"><span class="fan-shade" style="opacity:.34"></span><span class="fan-cap"><i>신년운세</i><b>청운 도령</b></span></span>
+      <div class="fan-card" data-k="newyear" style="transform:translateX(-50%) translate3d(-304px, 42px, -58px) rotateY(-24deg) rotateZ(-25deg) scale(0.94);z-index:4800">
+        <span class="fan-in"><img class="fan-art" src="../../assets/cheongun-char.webp" style="object-position:50% 6%"><span class="fan-shade" style="opacity:0.17"></span><span class="fan-cap"><i>신년운세</i><b>청운 도령</b></span></span>
       </div>
-      <div class="fan-card" data-k="wealth" style="transform:translateX(-50%) translate3d(70.56px, 27.39px, -49.30px) rotateY(-16deg) rotateZ(-6.5deg) scale(0.995);z-index:4900">
-        <span class="fan-in"><img class="fan-art" src="../../assets/sangun-char.webp" style="object-position:50% 6%"><span class="fan-shade" style="opacity:.17"></span><span class="fan-cap"><i>재물운</i><b>산군 선생</b></span></span>
+      <div class="fan-card" data-k="wealth" style="transform:translateX(-50%) translate3d(-156px, 12px, -24px) rotateY(-14deg) rotateZ(-12deg) scale(1);z-index:4900">
+        <span class="fan-in"><img class="fan-art" src="../../assets/sangun-char.webp" style="object-position:50% 6%"><span class="fan-shade" style="opacity:0.09"></span><span class="fan-cap"><i>재물운</i><b>산군 선생</b></span></span>
       </div>
-      <div class="fan-card is-active" data-k="love" style="transform:translateX(-50%) translate3d(0px, -28.49px, 0px) rotateY(0deg) rotateZ(0deg) scale(1.05);z-index:5000">
+      <div class="fan-card is-active" data-k="love" style="transform:translateX(-50%) translate3d(0px, -28px, 0px) rotateY(0deg) rotateZ(0deg) scale(1.05);z-index:5000">
         <span class="fan-in"><img class="fan-art" src="../../assets/dohwa-char.webp" style="object-position:50% 45%"><span class="fan-shade" style="opacity:0"></span><span class="fan-cap"><i>연애운</i><b>도화 낭자</b></span></span>
       </div>
-      <div class="fan-card" data-k="relation" style="transform:translateX(-50%) translate3d(-70.56px, 27.39px, -49.30px) rotateY(16deg) rotateZ(6.5deg) scale(0.995);z-index:4900">
-        <span class="fan-in"><img class="fan-art" src="../../assets/wolgaksi-char.webp" style="object-position:50% 38%"><span class="fan-shade" style="opacity:.17"></span><span class="fan-cap"><i>인간관계</i><b>월하 각시</b></span></span>
+      <div class="fan-card" data-k="relation" style="transform:translateX(-50%) translate3d(156px, 12px, -24px) rotateY(14deg) rotateZ(12deg) scale(1);z-index:4900">
+        <span class="fan-in"><img class="fan-art" src="../../assets/wolgaksi-char.webp" style="object-position:50% 38%"><span class="fan-shade" style="opacity:0.09"></span><span class="fan-cap"><i>인간관계</i><b>월하 각시</b></span></span>
       </div>
-      <div class="fan-card" data-k="match" style="transform:translateX(-50%) translate3d(143.64px, 59.17px, -109.57px) rotateY(26deg) rotateZ(13deg) scale(0.97);z-index:4800">
-        <span class="fan-in"><img class="fan-art" src="../../assets/dongja-char.webp" style="object-position:50% 5%"><span class="fan-shade" style="opacity:.34"></span><span class="fan-cap"><i>궁합</i><b>애기 동자</b></span></span>
+      <div class="fan-card" data-k="match" style="transform:translateX(-50%) translate3d(304px, 42px, -58px) rotateY(24deg) rotateZ(25deg) scale(0.94);z-index:4800">
+        <span class="fan-in"><img class="fan-art" src="../../assets/dongja-char.webp" style="object-position:50% 5%"><span class="fan-shade" style="opacity:0.17"></span><span class="fan-cap"><i>궁합</i><b>애기 동자</b></span></span>
       </div>
     </div>
   </div>
