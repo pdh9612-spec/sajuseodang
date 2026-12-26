@@ -6,9 +6,23 @@
 
 ---
 
+## v56.4 (2026-12-26) — 「필순」 v2.1.1 라이브 배포: 도화 낭자 로딩 한마디 호칭(도련님/아가씨) 제거
+
+> **바로 보기(캐시 회피)**: `https://sajuseodang.kr/?v=564` (`gh-pages` `5c36b68` · `main` `6c5b0a4` · PR #6 `feat/loading-pilsun` rebase 머지 · 브랜치 커밋 `c0561cb`)
+> 사용자 지시(2026-12-26 13:40): "저기 도련님만 빼고 메인에 배포해" — PR #6 Draft 해제(Ready) → `main` 머지 → `gh-pages` 배포 (`main`·`gh-pages` 외 PR #1·#4·#5 미접촉).
+
+- **변경**: `v44.js` `LOAD_SAY.love` · `LOAD_SAY_SOLO` · `LOAD_SAY_CRUSH` 둘째 줄에서 `'{call}, '`(도련님/아가씨)만 제거.
+  기본 `그 사람 마음부터 가까이서 볼게요.` · 솔로 `인연이 들어올 자리부터 볼게요.` · 짝사랑 `마음 둔 그 사람의 자리부터 볼게요.`
+  결과지 `.res-say`(tone.first)의 도련님/아가씨 호칭은 그대로.
+- **캐시**: `index.html` `v44.js?v=49→50`.
+- **검증(로컬 · 라이브 390×844 · iPhone UA · Playwright)**: 로딩 두 줄·고아 글자 0·넘침 0·에러 0 · 폭 360/375/390/430/480 두 줄 · 남/여×이름 유무 12케이스 정확 문구·`{call}` 잔재 0 · 결과 해시 love 308fceb/solo 712c4173/crush d17c2677(main·v2.1 동일) · 결과 스크린샷 픽셀 차 0 · 라이브 `https://sajuseodang.kr/?v=564` 5종목 두 줄·해시 동일·결과 렌더·`assets/loading-inkwash-bg.webp` 200·`v44.js`(sha256 `3ce9c478…`·`loading-pilsun.js` sha256 `f4f20947…`·배경 sha256 `667a49f9…`) 로컬 일치·콘솔/페이지/HTTP 에러 0.
+- **산출물**: `deliverables/사주서당-로딩-필순-이식-2026-12-26/` — `live_로딩_도화낭자_390x844.jpg` · `live_로딩_산군선생_390x844.jpg` · `live_결과_연애운_390x844.png` · `tools/_checks/v211/`(`report.json`·`pixel_diff.json`·`loading_love_*.png`·`result_love_*.png`) · `tools/_checks/v211/live/report.json`.
+
+---
+
 ## v56.3 (2026-12-26) — 「필순」 v2.1: 5선생 로딩 한마디 두 줄·말투 맞춤 (브랜치 `feat/loading-pilsun` · Draft PR #6 갱신)
 
-> **바로 보기**: 미배포 브랜치입니다 — `main`·`gh-pages`·라이브(`sajuseodang.kr`) 무변경. 머지·배포는 별도 승인 후.
+> **바로 보기**: PR #6 머지·배포됨(2026-12-26 13:47 KST · `main` `6c5b0a4` · `gh-pages` `5c36b68` · 라이브 `https://sajuseodang.kr/?v=564`). 아래는 머지 전 브랜치 시점 기록.
 > 사용자 지시(2026-12-26 12:05): "지금 좋아 이대로 가고 박동화님 자네 사주세웠네 에서 줄바꿈해줘ㅜ 그리고 밑에 텍스트는 각 선생카드 다섯개에 맞게 말투가 변경되어야해"
 
 - **로딩 한마디(`#load-line`) — 선생 5명 각각 두 줄**: `v44.js`에 `LOAD_SAY`(5선생) + `loadingSay(c)` 추가, `tone.loadingSay`로 노출. `app.js` `castSaju`의 `say`가 `tone.loadingSay(ctx)`를 쓰고 없으면 `tone.first(ctx)`로 폴백(구 `reunion`·`destiny`). 줄바꿈은 `\n` + `styles.css` `.load-line{white-space:pre-line}` — `textContent`만 써서 HTML escape 안전. **결과지 `.res-say`(tone.first)는 그대로**다.
