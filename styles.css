@@ -509,10 +509,11 @@ a{color:#DCC9A4;text-decoration:none}
 .fine a{color:#9E8F73}
 
 /* ============================================================
-   만세력 연출 — v56 「필순(筆順)」
+   만세력 연출 — v56.2 「필순(筆順)」
    한지 두루마리(#load-fx 캔버스, .view 밖 고정 오버레이) 위에 붓이 여덟 글자를 획순대로 쓰고,
    그 아래 4단계 문구(#load-steps)와 선생 한마디(#load-line)가 차례로 켜진다.
-   #load-stage 는 흐름에서 두루마리 자리만 잡는 빈 상자 — 엔진(loading-pilsun.js)이 그 사각형에 맞춰 그린다.
+   #load-stage 는 흐름에서 두루마리 자리(390×310 design 상자)만 잡는 빈 상자 — 엔진(loading-pilsun.js)이 그 사각형에 맞춰 그린다.
+   뒤쪽 .pl-bg 는 은은한 수묵산수(assets/loading-inkwash-bg.webp) — 천천히 숨 쉬듯 움직인다.
    ============================================================ */
 .view-loading{min-height:100vh;min-height:100dvh;padding-bottom:0}
 .view-loading.is-active{display:flex;align-items:stretch;justify-content:center;z-index:59;animation:none}
@@ -520,19 +521,17 @@ a{color:#DCC9A4;text-decoration:none}
 .pl-inner{display:flex;flex-direction:column;align-items:center;justify-content:center;
   min-height:100vh;min-height:100dvh;
   padding:max(10px,env(safe-area-inset-top,0px)) 20px max(10px,env(safe-area-inset-bottom,0px))}
-.load-cap{margin:0 0 4px;font-family:var(--serif);font-size:14px;line-height:1.5;letter-spacing:.08em;color:#DCC9A4}
-/* 필순 영역 — 프로토타입(390×844)의 72% 높이로 축소 */
-.pl-stage{position:relative;flex:0 0 auto;width:auto;aspect-ratio:390/844;max-width:84vw;
-  height:min(72vh,calc(100vh - 222px),616px);
-  height:min(72dvh,calc(100dvh - 222px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)),616px)}
-.load-steps{list-style:none;margin:8px auto 0;padding:0;display:grid;gap:7px;max-width:240px}
+.load-cap{margin:0 0 12px;font-family:var(--serif);font-size:14px;line-height:1.5;letter-spacing:.08em;color:#DCC9A4}
+/* v2 필순 영역 — 빈 종이를 걷어낸 가로형 족자 (390:300 design → 390×844 기준 335×258 CSS) */
+.pl-stage{position:relative;flex:0 0 auto;width:min(86vw,344px);aspect-ratio:390/300}
+.load-steps{list-style:none;margin:18px auto 0;padding:0;display:grid;gap:7px;max-width:240px}
 .load-steps li{font-size:11.5px;line-height:1.55;color:#4E484C;position:relative;padding-left:16px;text-align:left;transition:color .35s}
 .load-steps li::before{content:"";position:absolute;left:0;top:7px;width:5px;height:5px;border-radius:50%;
   background:#3A343C;transition:.35s}
 .load-steps li.is-done{color:#B4A88F}
 .load-steps li.is-done::before{background:var(--gold);box-shadow:0 0 8px rgba(216,178,106,.6);animation:plDot .5s ease-out}
 @keyframes plDot{0%{box-shadow:0 0 0 0 rgba(216,178,106,.55)}100%{box-shadow:0 0 0 7px rgba(216,178,106,0)}}
-.load-line{margin:10px 8px 0;font-family:var(--serif);font-size:13.5px;line-height:1.6;color:#EBD9B6;
+.load-line{margin:12px 8px 0;font-family:var(--serif);font-size:13.5px;line-height:1.6;color:#EBD9B6;
   min-height:calc(1.6em * 3);opacity:0;transition:opacity .5s}
 .load-line.is-on{opacity:1}
 /* 필순 캔버스 오버레이 — .view 밖(#load-fx). 앱 기둥(최대 480px)에 맞춘 고정 레이어 */
@@ -540,6 +539,22 @@ a{color:#DCC9A4;text-decoration:none}
   z-index:58;display:none;pointer-events:none;background:#0C0A0E;overflow:hidden}
 .load-fx.is-on{display:block}
 .load-fx canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* #load-bg 는 WebGL 텍스처 소스로만 쓴다(화면에는 #load-ink 가 합성해 그린다 — 도입 펼침 마스크가 먹히도록) */
+.load-fx #load-bg{visibility:hidden}
+/* 뒤쪽 수묵산수 배경 — 어두운 먹빛, 아주 은은하게 숨 쉬듯(느린 확대·안개 흐름) */
+.pl-bg{position:absolute;inset:0;overflow:hidden;background:#0C0A0E}
+.pl-bg-img{position:absolute;inset:-4%;width:108%;height:108%;object-fit:cover;object-position:50% 44%;
+  opacity:0;animation:plBgIn 1.3s ease-out .05s both,plBgBreath 15s ease-in-out infinite alternate;will-change:transform,opacity}
+@keyframes plBgIn{from{opacity:0}to{opacity:.96}}
+@keyframes plBgBreath{0%{transform:scale(1.02) translate3d(0,0,0)}100%{transform:scale(1.07) translate3d(0,-1.1%,0)}}
+.pl-bg-fog{position:absolute;inset:-10%;
+  background:radial-gradient(42% 20% at 32% 50%,rgba(196,204,214,.10),rgba(196,204,214,0) 70%),
+             radial-gradient(48% 16% at 70% 62%,rgba(182,190,202,.08),rgba(182,190,202,0) 70%);
+  animation:plFog 17s ease-in-out infinite alternate;will-change:transform}
+@keyframes plFog{0%{transform:translate3d(-2.4%,.5%,0) scale(1.02)}100%{transform:translate3d(2.4%,-.7%,0) scale(1.06)}}
+.pl-bg-veil{position:absolute;inset:0;background:
+  radial-gradient(118% 58% at 50% 42%,rgba(12,10,14,.04) 0%,rgba(12,10,14,.16) 58%,rgba(12,10,14,.58) 100%),
+  linear-gradient(180deg,rgba(12,10,14,.46) 0%,rgba(12,10,14,.14) 24%,rgba(12,10,14,.10) 52%,rgba(12,10,14,.36) 82%,rgba(12,10,14,.68) 100%)}
 /* WebGL을 못 쓰는 기기 — 글자판을 텍스트 카드로 대신 세운다 */
 .pl-stage.is-fallback{display:flex;align-items:center;justify-content:center}
 .pl-fb{display:flex;gap:8px}
@@ -550,6 +565,8 @@ a{color:#DCC9A4;text-decoration:none}
 @media (prefers-reduced-motion: reduce){
   .load-steps li,.load-steps li::before,.load-line{transition:none}
   .load-steps li.is-done::before{animation:none}
+  .pl-bg-img,.pl-bg-fog{animation:none}
+  .pl-bg-img{opacity:.96}
 }
 
 /* ============================================================
