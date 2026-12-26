@@ -1,0 +1,54 @@
+# ============================================================
+# 사주서당 실시간 API — Cloudflare Worker 설정 (브랜치 스캐폴딩)
+# · 공개 레포이므로 계정 ID·API 키·시크릿 값은 절대 여기 적지 않는다.
+#   값이 필요한 항목은 `wrangler secret put` 또는 대시보드 Secrets 로만 넣는다.
+# · KV id 는 placeholder 다. 대시보드(Workers & Pages > KV)에서 만든 뒤 교체한다.
+#   (`wrangler dev` 로컬 실행은 id 없이도 로컬 KV로 동작한다)
+# ============================================================
+
+name = "sajuseodang-api"
+main = "src/index.js"
+compatibility_date = "2026-12-24"
+workers_dev = true
+
+[vars]
+ENVIRONMENT = "development"
+# 아래는 기본값이며 필요할 때만 주석을 풀어 바꾼다.
+# GEMINI_MODEL = "gemini-3.5-flash-lite"            # 기본 모델
+# GEMINI_FALLBACK_MODEL = "gemini-3.5-flash"    # OPENAI_API_KEY 없을 때만: 1차가 429·5xx로 실패하면 1회 폴백
+# OPENAI_FALLBACK_MODEL = "gpt-4o-mini"         # OPENAI_API_KEY 있을 때 크로스 벤더 폴백 모델
+# PREVIEW_ORIGINS = "https://pdh9612-spec.github.io"
+
+# KV 바인딩 (placeholder)
+[[kv_namespaces]]
+binding = "SAJU_KV"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+preview_id = "REPLACE_WITH_KV_PREVIEW_NAMESPACE_ID"
+
+# 매일 15:00 UTC = 00:00 KST — 「오늘의 띠별 한 줄」 배치 생성
+[triggers]
+crons = ["0 15 * * *"]
+
+# 운영 배포: npx wrangler deploy --env production
+[env.production]
+name = "sajuseodang-api"
+
+[env.production.vars]
+ENVIRONMENT = "production"
+
+[[env.production.kv_namespaces]]
+binding = "SAJU_KV"
+id = "REPLACE_WITH_PROD_KV_NAMESPACE_ID"
+
+[env.production.triggers]
+crons = ["0 15 * * *"]
+
+# ── Secrets (절대 파일에 값 쓰지 말 것) ─────────────────────────────
+#   npx wrangler secret put GEMINI_API_KEY
+#   npx wrangler secret put OPENAI_API_KEY    # 선택 — 있으면 Gemini 실패 시 gpt-4o-mini 크로스 벤더 폴백
+#   npx wrangler secret put PORTONE_API_SECRET
+#   npx wrangler secret put TEST_TOKEN        # 로컬·브랜치 테스트 전용 — 운영에는 넣지 않는다
+#
+# TEST_MODE·TEST_TOKEN·GEMINI_MODEL·GEMINI_FALLBACK_MODEL·OPENAI_FALLBACK_MODEL·PREVIEW_ORIGINS 같은 테스트용 값은
+# 로컬에서는 `.dev.vars`(.dev.vars.example 복사, .gitignore 제외)로 넣는다.
+# 운영(ENVIRONMENT=production)에서는 TEST_MODE 가 어떤 값이어도 항상 무시된다.

@@ -19,6 +19,8 @@
    · 외부 JS 의존 0 · 사운드는 Web Audio Karplus-Strong 가야금 합성(음원 파일 0)
    · 쓰는 법(app.js castSaju):
        LoadingPilsun.play({ pillars, onStep(i), onSay(), onLeave(), onDone() })
+   · v56.5 — canLeave(): 결과 화면을 열어도 되는지 묻는 함수. false 면 마지막 완성 화면(T_LEAVE)에서 머문다
+     (결제 직후 05장이 아직 오지 않았을 때의 「필순 로딩 대기」). 없으면 예전처럼 자동으로 나간다.
    ===================================================================== */
 (function () {
   'use strict';
@@ -1215,11 +1217,20 @@
     } else if (fxEl.style.transform) fxEl.style.transform = '';
   }
 
+  function gateOpen(r) {
+    if (!r || !r.opts || typeof r.opts.canLeave !== 'function') return true;
+    try { return !!r.opts.canLeave(); } catch (e) { return true; }
+  }
   function frame(now) {
     rafId = requestAnimationFrame(frame);
     if (!run) return;
     var r = run, dt = Math.min(0.06, Math.max(0.001, (now - r.lastNow) / 1000)); r.lastNow = now; r.now = now;
     var t = (now - r.tStart) / 1000;
+    /* v56.5 — 결제 직후 유료 05장을 기다리는 동안의 「필순 로딩 대기」: canLeave 가 false 면
+       낙관·한마디까지 끝낸 마지막 완성 화면(T_LEAVE)에서 수묵 번짐 없이 머문다.
+       canLeave 가 true 가 되는 순간부터 자연스러운 수묵 번짐·페이드로 결과가 열린다. */
+    var holdGate = false;
+    if (r.mode === 'play' && t >= T_LEAVE && !gateOpen(r)) { t = T_LEAVE; r.holding = 1; holdGate = true; }
     if (r.mode === 'play') {
       advanceTo(t, dt);
       updateWash(t, now);
@@ -1239,7 +1250,7 @@
       ST.rev = revealAt(t);
       clearOv();
       drawPlayOverlay(r, t, dt, b, 1);
-      if (t >= T_LEAVE) { r.mode = 'leave'; r.tLeave = now; setBrushNoise(0); applyShake(-1); leaveSound(); }
+      if (t >= T_LEAVE && !holdGate) { r.mode = 'leave'; r.tLeave = now; setBrushNoise(0); applyShake(-1); leaveSound(); }
     } else if (r.mode === 'leave') {
       var el = (now - r.tLeave) / 1000;
       ST.rev = -1;
@@ -1263,7 +1274,7 @@
       }
     } else if (r.mode === 'calm') {
       var ct = (now - r.tStart) / 1000;
-      if (!r.left && ct >= 1.1) {
+      if (!r.left && ct >= 1.1 && gateOpen(r)) {
         r.left = 1;
         fire(r.opts.onLeave);
         if (!run) return;
@@ -1369,6 +1380,7 @@
       chars: CHAREND.map(function (c) { return { t: +c.t.toFixed(3), ch: c.ch, col: c.col, slot: c.slot }; }),
       span: CHAR_SPAN.map(function (s) { return { t0: +s.t0.toFixed(3), t1: +s.t1.toFixed(3) }; }),
       steps: run ? run.steps.slice() : null, said: run ? run.said : null, left: run ? run.left : null,
+      holding: run ? !!run.holding : false,
       flood: ST.flood, rev: ST.rev, bgUploads: bgUploads, inkUploads: inkUploads, bgDirty: bgDirty, glErr: gl ? gl.getError() : -1, uRevOK: !!U.rev, uMapOK: !!U.map, uFloodOK: !!U.flood, audio: ac ? ac.state : 'none', calm: calm, bgKey: bgKey
     };
   };

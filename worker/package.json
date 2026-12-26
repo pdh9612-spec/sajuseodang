@@ -1,0 +1,14 @@
+{
+  "name": "sajuseodang-worker",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "사주서당 실시간 API — Cloudflare Workers + Gemini (staging scaffold)",
+  "scripts": {
+    "check": "node --check src/index.js && node --check src/prompts.js && node --check src/gemini.js && node --check src/openai.js && node --check src/portone.js && node --check src/zodiac.js && node --check src/validate.js && node --check src/util.js",
+    "test": "node --test test/*.test.mjs",
+    "dev": "npx wrangler dev",
+    "deploy": "npx wrangler deploy",
+    "deploy:prod": "npx wrangler deploy --env production"
+  }
+}

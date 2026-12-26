@@ -1,0 +1,30 @@
+# 사주서당 Worker 로컬 개발용 환경변수 예시
+# 사용법:  cp .dev.vars.example .dev.vars   → 값을 채운다. (.dev.vars 는 커밋 금지 — .gitignore 등록됨)
+# 여기 적은 값은 절대 실제 키를 커밋하지 않는다. 공개 레포다.
+
+# Google AI Studio 에서 발급한 Gemini API 키 (필수)
+GEMINI_API_KEY=replace-with-gemini-api-key
+
+# OpenAI API 키 (선택) — 있으면 Gemini 가 429·5xx·404 로 실패할 때 gpt-4o-mini 로 크로스 벤더 폴백한다
+# 없으면 기존 GEMINI_FALLBACK_MODEL 폴백으로 동작한다. 공개 레포에 실제 키를 커밋하지 말 것.
+# OPENAI_API_KEY=replace-with-openai-api-key
+
+# 포트원 V2 API Secret — 나이스페이 실결제 연결 후 발급 (선택: 없으면 실결제 검증 불가)
+# PORTONE_API_SECRET=replace-with-portone-v2-api-secret
+
+# Gemini 모델 (선택 · 기본 gemini-3.5-flash-lite)
+# GEMINI_MODEL=gemini-3.5-flash-lite
+# 1차 모델이 429·5xx로 실패하면 1회 폴백할 모델 (선택 · 기본 gemini-3.5-flash · OPENAI_API_KEY 없을 때)
+# GEMINI_FALLBACK_MODEL=gemini-3.5-flash
+# OpenAI 크로스 벤더 폴백 모델 (선택 · 기본 gpt-4o-mini · OPENAI_API_KEY 있을 때)
+# OPENAI_FALLBACK_MODEL=gpt-4o-mini
+
+# ── 로컬/브랜치 테스트 전용 ─────────────────────────────────────
+# TEST_MODE=true + 요청 헤더 x-test-token: <TEST_TOKEN> + paymentId 가 test_ 로 시작할 때만
+# 결제 검증을 건너뛴다. 운영(ENVIRONMENT=production)에서는 TEST_MODE 가 항상 무시된다.
+ENVIRONMENT=development
+TEST_MODE=true
+TEST_TOKEN=replace-with-random-local-token
+
+# 추가 허용 Origin (쉼표 구분 · development 에서만 반영)
+# PREVIEW_ORIGINS=https://your-branch-preview.example.com
