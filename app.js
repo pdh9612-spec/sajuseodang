@@ -1808,41 +1808,45 @@
     var sj = ctx.sj;
 
     navigate('loading', { push: false });
-    $$('#load-pillars .lp').forEach(function (lp) { lp.classList.remove('is-live'); });
-    $$('#load-steps li').forEach(function (li) { li.classList.remove('is-done'); });
-    var cells = $$('#load-pillars .lp .lp-ch');
-    cells.forEach(function (el) { el.textContent = '—'; el.classList.add('is-empty'); });
-    var line = $('#load-line'); if (line) line.textContent = '';
+    /* v56 — 만세력 연출 「필순」: 한지 두루마리 위에 실제 사주 여덟 글자를 획순대로 쓰고,
+       연·월·일·시 기둥이 끝날 때마다 아래 4단계 문구를 하나씩 켠다.
+       연출 캔버스는 .view 밖 고정 오버레이(#load-fx)가 그리고, 결과 전환은 onLeave에서 한다. */
+    var line = $('#load-line');
+    if (line) { line.textContent = ''; line.classList.remove('is-on'); }
     /* 로딩 문구도 캐릭터 말투로 */
     var nd = C.narr(ctx);   /* v44 — 상황(솔로·짝사랑)별 로딩 문구 분기 */
     var cap = $('.load-cap'); if (cap) cap.textContent = nd.loadingCap;
-    $$('#load-steps li').forEach(function (li, i) { if (nd.loadingSteps[i]) li.textContent = nd.loadingSteps[i]; });
+    var stepEls = $$('#load-steps li');
+    stepEls.forEach(function (li, i) { if (nd.loadingSteps[i]) li.textContent = nd.loadingSteps[i]; li.classList.remove('is-done'); });
 
-    [0, 1, 2, 3].forEach(function (pi, i) {
-      setTimeout(function () {
-        var lp = $$('#load-pillars .lp')[pi];
-        if (!lp) return;
-        lp.classList.add('is-live');
-        var p = sj.pillars[pi], chs = $$('.lp-ch', lp);
-        if (p.s === null) { chs[0].textContent = '·'; chs[1].textContent = '·'; }
-        else {
-          chs[0].textContent = E.STEM[p.s]; chs[1].textContent = E.BRANCH[p.b];
-          chs[0].classList.remove('is-empty'); chs[1].classList.remove('is-empty');
-        }
-      }, 340 + i * 380);
-    });
-    $$('#load-steps li').forEach(function (li, i) {
-      setTimeout(function () { li.classList.add('is-done'); }, 380 + i * 380);
-    });
-    setTimeout(function () {
-      if (line) { line.textContent = ctx.tone.first(ctx); line.classList.add('is-on'); }
-    }, 2000);    setTimeout(function () {
+    var finish = function () {
+      /* 연출 도중에 다른 화면으로 빠졌으면 결과로 끌고 가지 않는다 */
+      if (STATE.view !== 'loading') { if (PL && PL.stop) PL.stop(); return; }
       CTX = ctx;
       CARD_UNROLLED = false; SEL_NO = 0; JUST_OPENED = 0;
       SHARE_IDX = 0; SHARE_NAME_ON = false;
       saveCurrent(ctx);
       navigate('result');
-    }, 3200);
+    };
+    /* v56.3 — 로딩 한마디는 선생 말투 두 줄(tone.loadingSay: 인사\n종목 핵심). 결과지 .res-say(first)는 그대로 */
+    var say = function () {
+      if (!line) return;
+      line.textContent = (ctx.tone && ctx.tone.loadingSay) ? ctx.tone.loadingSay(ctx) : ctx.tone.first(ctx);
+      line.classList.add('is-on');
+    };
+    var PL = window.LoadingPilsun;
+    if (PL && PL.play({
+      pillars: sj.pillars,
+      onStep: function (i) { if (stepEls[i]) stepEls[i].classList.add('is-done'); },
+      onSay: say,
+      onLeave: finish
+    })) return;
+
+    /* 폴백(WebGL 없음 · 연출 스크립트 없음): 글자판을 텍스트로 세우고 단계·한마디만 차례로 점등 */
+    if (PL && PL.fallback) PL.fallback(sj.pillars);
+    stepEls.forEach(function (li, i) { setTimeout(function () { li.classList.add('is-done'); }, 380 + i * 380); });
+    setTimeout(say, 2000);
+    setTimeout(finish, 3200);
   }
 
   /* ---------------------------------------------------------
