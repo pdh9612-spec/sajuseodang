@@ -509,37 +509,48 @@ a{color:#DCC9A4;text-decoration:none}
 .fine a{color:#9E8F73}
 
 /* ============================================================
-   만세력 연출
+   만세력 연출 — v56 「필순(筆順)」
+   한지 두루마리(#load-fx 캔버스, .view 밖 고정 오버레이) 위에 붓이 여덟 글자를 획순대로 쓰고,
+   그 아래 4단계 문구(#load-steps)와 선생 한마디(#load-line)가 차례로 켜진다.
+   #load-stage 는 흐름에서 두루마리 자리만 잡는 빈 상자 — 엔진(loading-pilsun.js)이 그 사각형에 맞춰 그린다.
    ============================================================ */
-.view-loading{min-height:100vh}
-.view-loading.is-active{display:flex;align-items:center;justify-content:center}
+.view-loading{min-height:100vh;min-height:100dvh;padding-bottom:0}
+.view-loading.is-active{display:flex;align-items:stretch;justify-content:center;z-index:59;animation:none}
 .load-inner{width:100%;padding:30px 24px;text-align:center}
-.load-moon{position:relative;width:64px;height:64px;margin:0 auto 22px;border-radius:50%;
-  border:1px solid rgba(216,178,106,.4);display:grid;place-items:center;animation:spinSlow 9s linear infinite}
-.load-moon::after{content:"";position:absolute;top:-2px;left:50%;width:5px;height:5px;border-radius:50%;
-  transform:translateX(-50%);background:var(--gold-hi);box-shadow:0 0 8px rgba(243,220,164,.9)}
-.load-moon span{width:30px;height:30px;border-radius:50%;
-  background:radial-gradient(circle at 35% 32%,#F8E7BD,#C8A25C 70%,#8E6C31);
-  box-shadow:0 0 26px rgba(216,178,106,.45)}
-@keyframes spinSlow{to{transform:rotate(360deg)}}
-.load-cap{margin:0 0 22px;font-family:var(--serif);font-size:15px;letter-spacing:.1em;color:#DCC9A4}
-.pillars{display:flex;justify-content:center;gap:8px;margin-bottom:26px}
-.lp{width:62px;height:92px;justify-content:center;padding:11px 0 9px;border-radius:10px;
-  border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.02);
-  display:flex;flex-direction:column;align-items:center;gap:3px;opacity:.35;transition:.4s}
-.lp.is-live{opacity:1;border-color:rgba(216,178,106,.4);background:rgba(216,178,106,.06)}
-.lp-lab{font-size:10.5px;letter-spacing:.16em;color:#7A7276}
-.lp-ch{font-family:var(--serif);font-size:20px;line-height:1.1;color:#F3EAD9;font-weight:700}
-.lp-ch.is-empty{color:#3C363F}
-.load-steps{list-style:none;margin:0;padding:0;display:grid;gap:9px;max-width:240px;margin-inline:auto}
-.load-steps li{font-size:11.5px;color:#4E484C;position:relative;padding-left:16px;text-align:left;transition:color .35s}
+.pl-inner{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:100vh;min-height:100dvh;
+  padding:max(10px,env(safe-area-inset-top,0px)) 20px max(10px,env(safe-area-inset-bottom,0px))}
+.load-cap{margin:0 0 4px;font-family:var(--serif);font-size:14px;line-height:1.5;letter-spacing:.08em;color:#DCC9A4}
+/* 필순 영역 — 프로토타입(390×844)의 72% 높이로 축소 */
+.pl-stage{position:relative;flex:0 0 auto;width:auto;aspect-ratio:390/844;max-width:84vw;
+  height:min(72vh,calc(100vh - 222px),616px);
+  height:min(72dvh,calc(100dvh - 222px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)),616px)}
+.load-steps{list-style:none;margin:8px auto 0;padding:0;display:grid;gap:7px;max-width:240px}
+.load-steps li{font-size:11.5px;line-height:1.55;color:#4E484C;position:relative;padding-left:16px;text-align:left;transition:color .35s}
 .load-steps li::before{content:"";position:absolute;left:0;top:7px;width:5px;height:5px;border-radius:50%;
   background:#3A343C;transition:.35s}
 .load-steps li.is-done{color:#B4A88F}
-.load-steps li.is-done::before{background:var(--gold);box-shadow:0 0 8px rgba(216,178,106,.6)}
-.load-line{margin:24px 12px 0;font-family:var(--serif);font-size:14px;line-height:1.7;color:#EBD9B6;
-  opacity:0;transition:opacity .5s}
+.load-steps li.is-done::before{background:var(--gold);box-shadow:0 0 8px rgba(216,178,106,.6);animation:plDot .5s ease-out}
+@keyframes plDot{0%{box-shadow:0 0 0 0 rgba(216,178,106,.55)}100%{box-shadow:0 0 0 7px rgba(216,178,106,0)}}
+.load-line{margin:10px 8px 0;font-family:var(--serif);font-size:13.5px;line-height:1.6;color:#EBD9B6;
+  min-height:calc(1.6em * 3);opacity:0;transition:opacity .5s}
 .load-line.is-on{opacity:1}
+/* 필순 캔버스 오버레이 — .view 밖(#load-fx). 앱 기둥(최대 480px)에 맞춘 고정 레이어 */
+.load-fx{position:fixed;left:50%;top:0;transform:translateX(-50%);width:100%;max-width:480px;height:100%;height:100dvh;
+  z-index:58;display:none;pointer-events:none;background:#0C0A0E;overflow:hidden}
+.load-fx.is-on{display:block}
+.load-fx canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* WebGL을 못 쓰는 기기 — 글자판을 텍스트 카드로 대신 세운다 */
+.pl-stage.is-fallback{display:flex;align-items:center;justify-content:center}
+.pl-fb{display:flex;gap:8px}
+.pl-fb-col{width:62px;padding:12px 0 10px;border-radius:10px;border:1px solid rgba(216,178,106,.28);background:rgba(216,178,106,.05);
+  display:flex;flex-direction:column;align-items:center;gap:3px}
+.pl-fb-col i{font-style:normal;font-size:10.5px;letter-spacing:.16em;color:#7A7276}
+.pl-fb-col b{font-family:var(--serif);font-size:22px;line-height:1.1;color:#F3EAD9;font-weight:700}
+@media (prefers-reduced-motion: reduce){
+  .load-steps li,.load-steps li::before,.load-line{transition:none}
+  .load-steps li.is-done::before{animation:none}
+}
 
 /* ============================================================
    결과지
