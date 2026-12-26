@@ -10,6 +10,8 @@
        · 로컬/브랜치 테스트는 TEST_MODE=true + x-test-token + paymentId `test_…` 일 때만
          (운영 ENVIRONMENT=production 에서는 테스트 모드가 항상 꺼진다)
        · Gemini 호출 + JSON 스키마 강제 + 5선생 말투/금지어 검사(재작성 1회)
+     POST /api/interpret/stream   같은 요청을 NDJSON 점진 응답(05장 선행 → 06~12 2장 묶음 · 최대 4병렬)
+     POST /api/interpret/prefetch  v56.5 — 결제 시트가 열리는 순간 05장 1장 선행 생성(결제 전 · 본문 미반환 · KV 워밍)
      GET  /api/daily-zodiac   「오늘의 띠별 한 줄」 KV 캐시 반환(없으면 1회 생성)
      Cron 0 15 * * * (UTC) = 매일 00:00 KST — 12띠×50줄 배치 생성 → KV 저장
 
@@ -99,7 +101,8 @@ async function handleHealth(request, env, origin) {
       openaiKey: !!openaiKey(env),
       portoneSecret: !!portoneSecret(env),
       testMode: isTestModeConfigured(env),
-      stream: true
+      stream: true,
+      prefetch: true
     }
   };
   var headers = (origin && isOriginAllowed(origin, env)) ? corsHeaders(origin, env) : {};
@@ -189,7 +192,8 @@ function interpretFailure(r, cors) {
    공통 요청 파싱 — /api/interpret 와 /api/interpret/stream 이 함께 쓴다
    → 실패 시 { error: Response } (HTTP 상태·JSON 에러), 성공 시 검증된 입력값
    ------------------------------------------------------------ */
-async function parseInterpretRequest(request, env, origin) {
+async function parseInterpretRequest(request, env, origin, opts) {
+  var prefetch = !!(opts && opts.prefetch);
   if (request.method !== 'POST') return { error: err(405, 'METHOD_NOT_ALLOWED', 'POST만 허용합니다', corsHeaders(origin, env)) };
   if (!isOriginAllowed(origin, env)) return { error: err(403, 'ORIGIN_NOT_ALLOWED', '허용되지 않은 출처입니다') };
 
@@ -205,20 +209,30 @@ async function parseInterpretRequest(request, env, origin) {
   try { body = JSON.parse(raw); } catch (e) { return { error: err(400, 'BAD_REQUEST', 'JSON 요청이 아닙니다', cors) }; }
   if (!body || typeof body !== 'object' || Array.isArray(body)) return { error: err(400, 'BAD_REQUEST', 'JSON 요청이 아닙니다', cors) };
 
-  var paymentId = String(body.paymentId || '').trim();
-  if (!paymentIdOk(paymentId)) return { error: err(400, 'BAD_PAYMENT_ID', '결제 번호(paymentId)가 없거나 형식이 맞지 않습니다', cors) };
-
+  /* v56.5 — 선행 생성(prefetch)은 결제 전이라 paymentId 가 없다. scope 는 항상 single(한 장)로 고정 */
+  var paymentId = '';
   var menu = String(body.menu || '').trim();
   if (MENUS.indexOf(menu) < 0) return { error: err(400, 'BAD_MENU', '지원하지 않는 종목입니다', cors) };
 
-  var scope = String(body.scope || '').trim();
-  if (scope !== 'single' && scope !== 'full') return { error: err(400, 'BAD_SCOPE', 'scope는 single 또는 full 이어야 합니다', cors) };
-
-  var chapter = null;
-  if (scope === 'single') {
-    chapter = Number(body.chapter);
+  var scope = '', chapter = null;
+  if (prefetch) {
+    scope = 'single';
+    chapter = body.chapter == null || body.chapter === '' ? SINGLE_CHAPTER_MIN : Number(body.chapter);
     if (!Number.isInteger(chapter) || chapter < SINGLE_CHAPTER_MIN || chapter > SINGLE_CHAPTER_MAX) {
-      return { error: err(400, 'BAD_CHAPTER', '단품은 5~11장만 열 수 있습니다(12장은 전체 해금 전용)', cors) };
+      return { error: err(400, 'BAD_CHAPTER', '선행 생성은 5~11장 중 한 장만 가능합니다', cors) };
+    }
+  } else {
+    paymentId = String(body.paymentId || '').trim();
+    if (!paymentIdOk(paymentId)) return { error: err(400, 'BAD_PAYMENT_ID', '결제 번호(paymentId)가 없거나 형식이 맞지 않습니다', cors) };
+
+    scope = String(body.scope || '').trim();
+    if (scope !== 'single' && scope !== 'full') return { error: err(400, 'BAD_SCOPE', 'scope는 single 또는 full 이어야 합니다', cors) };
+
+    if (scope === 'single') {
+      chapter = Number(body.chapter);
+      if (!Number.isInteger(chapter) || chapter < SINGLE_CHAPTER_MIN || chapter > SINGLE_CHAPTER_MAX) {
+        return { error: err(400, 'BAD_CHAPTER', '단품은 5~11장만 열 수 있습니다(12장은 전체 해금 전용)', cors) };
+      }
     }
   }
 
@@ -236,7 +250,7 @@ async function parseInterpretRequest(request, env, origin) {
   var situ = (body.situ && typeof body.situ === 'object' && !Array.isArray(body.situ)) ? body.situ : {};
   try { if (JSON.stringify(situ).length > 4000) situ = {}; } catch (e) { situ = {}; }
 
-  var isTestId = paymentId.indexOf('test_') === 0;
+  var isTestId = !prefetch && paymentId.indexOf('test_') === 0;
   if (isTestId) {
     /* test_ 결제 번호는 운영·실결제 검증으로 넘어가지 않고, 테스트 모드가 아니면 항상 거부한다 */
     var tm0 = checkTestMode(request, env);
@@ -248,9 +262,151 @@ async function parseInterpretRequest(request, env, origin) {
   if (!Number.isInteger(priority) || priority < SINGLE_CHAPTER_MIN || priority > 12) priority = 5;
 
   return {
-    cors: cors, paymentId: paymentId, isTestId: isTestId, menu: menu, scope: scope, chapter: chapter,
+    cors: cors, paymentId: paymentId, isTestId: isTestId, menu: menu, scope: scope, chapter: chapter, prefetch: prefetch,
     saju: { chart: saju.chart, compat: compat }, question: question, name: name, situ: situ, priority: priority
   };
+}
+
+/* ------------------------------------------------------------
+   v56.5 — 05장 선행 생성(prefetch) 공통
+   · 결제 시트가 열리는 순간(결제 확정 전) 05장 1장만 미리 만들어 KV 에 데워 둔다.
+   · 응답에는 본문을 싣지 않는다 — 결제 전 사용자에게 유료 본문을 내려 주지 않기 위해서다.
+     결제 뒤 /api/interpret(/stream) 이 같은 KV(prefetch:…)를 캐시처럼 읽어 바로 내보낸다.
+   · 키는 내용 해시(menu·사주·질문·이름·상황) — 같은 내용이면 몇 번을 불러도 생성은 1회.
+   ------------------------------------------------------------ */
+var PREFETCH_TTL = 60 * 60 * 2;        /* 2시간 — 결제 시트를 열고 결제까지 이어지는 창 */
+var PREFETCH_RATE_MAX = 40;            /* IP당 1시간 선행 생성 상한(운영 원가 보호) */
+var PREFETCH_INFLIGHT_WAIT_MS = 6000;  /* 스트림이 생성 중 선행 작업을 기다리는 최대 시간 — 넘으면 그냥 직접 만든다 */
+var prefetchInflight = new Map();      /* 같은 해시를 동시에 부르면 한 작업을 함께 기다린다 */
+
+function withTimeout(promise, ms) {
+  return new Promise(function (resolve) {
+    var done = false;
+    var t = setTimeout(function () { if (!done) { done = true; resolve(null); } }, ms);
+    Promise.resolve(promise).then(function (v) { if (!done) { done = true; clearTimeout(t); resolve(v); } },
+      function () { if (!done) { done = true; clearTimeout(t); resolve(null); } });
+  });
+}
+
+function hexBytes(buf, n) {
+  var b = new Uint8Array(buf), out = '';
+  for (var i = 0; i < n; i++) out += ('0' + b[i].toString(16)).slice(-2);
+  return out;
+}
+
+/* 내용 해시 — crypto.subtle 이 없으면 FNV 계열 대체(같은 입력이면 같은 키) */
+async function prefetchHashOf(p) {
+  var str = [p.menu, JSON.stringify(p.saju), p.question || '', p.name || '', JSON.stringify(p.situ || {})].join('|');
+  try {
+    if (typeof crypto !== 'undefined' && crypto.subtle && crypto.subtle.digest) {
+      var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return hexBytes(buf, 12);
+    }
+  } catch (e) { /* 대체 해시로 */ }
+  var h1 = 0x811c9dc5, h2 = 0x1b873593;
+  for (var i = 0; i < str.length; i++) {
+    h1 = Math.imul(h1 ^ str.charCodeAt(i), 16777619) >>> 0;
+    h2 = Math.imul(h2 + str.charCodeAt(i) * 31, 2654435761) >>> 0;
+  }
+  return (h1.toString(16) + '0' + h2.toString(16)).slice(-12);
+}
+
+function prefetchKeyOf(menu, chapter, hash) { return 'prefetch:' + hash + ':' + menu + ':' + chapter; }
+
+/* 해당 메뉴·사주·질문에 대한 05장(또는 chapter) 선행 결과 — KV → 생성 중 작업 순으로 찾는다 */
+async function findPrefetchedChapter(kv, p, chapter) {
+  if (!kv || !chapter) return null;
+  var hash = await prefetchHashOf(p);
+  var key = prefetchKeyOf(p.menu, chapter, hash);
+  var hit = null;
+  try { hit = await kv.get(key, 'json'); } catch (e) { hit = null; }
+  if (hit && hit.chapter && Number(hit.chapter.no) === chapter) return { key: key, chapter: hit.chapter, from: 'kv' };
+  var job = prefetchInflight.get(key);
+  if (job) {
+    try {
+      var r = await withTimeout(job, PREFETCH_INFLIGHT_WAIT_MS);
+      if (r && r.ok && r.chapter && Number(r.chapter.no) === chapter) return { key: key, chapter: r.chapter, from: 'inflight' };
+    } catch (e) { /* 실패하면 없는 것으로 */ }
+  }
+  return null;
+}
+
+async function runPrefetchJob(env, kv, p, key) {
+  if (!geminiKey(env)) return { ok: false, status: 503, code: 'NO_KEY' };
+  var allWanted = chaptersFor(p.menu, { question: p.question, situ: p.situ, saju: p.saju });
+  var wanted = allWanted.filter(function (c) { return c.no === p.chapter; });
+  if (!wanted.length) return { ok: false, status: 400, code: 'BAD_CHAPTER' };
+  var t0 = Date.now();
+  var r = await generateChapters(env, {
+    menu: p.menu, scope: 'single', chapter: p.chapter, chapters: wanted, total: wanted.length,
+    saju: p.saju, question: p.question, name: p.name, situ: p.situ,
+    system: buildSystemPrompt(p.menu), maxTokens: MAX_OUTPUT_TOKENS.single, deadline: t0 + REQUEST_BUDGET_MS
+  });
+  if (!r.ok) {
+    return { ok: false, status: r.code === 'GEMINI_RATE_LIMITED' ? 429 : 502, code: r.code || 'FAILED', problems: r.problems || null };
+  }
+  var ch = (r.chapters || []).filter(function (c) { return Number(c.no) === p.chapter; })[0];
+  if (!ch) return { ok: false, status: 502, code: 'CONTENT_REJECTED' };
+  if (kv) {
+    try {
+      await kv.put(key, JSON.stringify({
+        chapter: ch,
+        meta: { menu: p.menu, chapter: p.chapter, source: r.fallback ? (r.fallbackProvider || 'fallback') : 'gemini', softened: !!r.softenedFlag, at: Date.now() }
+      }), { expirationTtl: PREFETCH_TTL });
+    } catch (e) { /* 저장 실패해도 응답에는 성공이라고 하지 않는다 */ return { ok: false, status: 502, code: 'CACHE_WRITE_FAILED' }; }
+  }
+  console.log(JSON.stringify({ event: 'interpret_prefetch', menu: p.menu, chapter: p.chapter, ok: true, ms: Date.now() - t0, models: r.models || [] }));
+  return { ok: true, chapter: ch, ms: Date.now() - t0 };
+}
+
+/* POST /api/interpret/prefetch — 결제 전 05장 선행 생성(본문은 응답에 싣지 않는다) */
+async function handlePrefetch(request, env, origin) {
+  var p = await parseInterpretRequest(request, env, origin, { prefetch: true });
+  if (p.error) return p.error;
+  var cors = p.cors;
+  var kv = env.SAJU_KV || null;
+  var hash = await prefetchHashOf(p);
+  var key = prefetchKeyOf(p.menu, p.chapter, hash);
+  var t0 = Date.now();
+
+  /* 1) 이미 데워 둔 결과 → 생성 0 */
+  if (kv) {
+    try {
+      var hit = await kv.get(key, 'json');
+      if (hit && hit.chapter && Number(hit.chapter.no) === p.chapter) {
+        return json({ ok: true, warmed: true, cached: true, chapterNo: p.chapter, ms: 0 }, 200, cors);
+      }
+    } catch (e) { /* 캐시 미스로 본다 */ }
+  }
+
+  /* 2) 이미 만들고 있는 요청이 있으면 이어 기다린다 */
+  var running = prefetchInflight.get(key);
+  if (running) {
+    var r0 = null;
+    try { r0 = await running; } catch (e) { r0 = null; }
+    if (r0 && r0.ok) return json({ ok: true, warmed: true, cached: true, chapterNo: p.chapter, ms: Date.now() - t0 }, 200, cors);
+    return err(r0 && r0.status ? r0.status : 502, (r0 && r0.code) || 'PREFETCH_FAILED', 'AI 호출에 실패했습니다', cors);
+  }
+
+  /* 3) 운영 원가 보호 — IP당 시간당 상한 (실제로 새로 만들 때만 센다) */
+  if (kv) {
+    var ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+    var bucket = 'pf-rl:' + ip + ':' + Math.floor(Date.now() / 3600000);
+    var used = 0;
+    try { used = Number(await kv.get(bucket) || 0) || 0; } catch (e) { used = 0; }
+    if (used >= PREFETCH_RATE_MAX) return err(429, 'PREFETCH_RATE_LIMITED', '선행 생성 요청이 잠시 많습니다', cors);
+    try { await kv.put(bucket, String(used + 1), { expirationTtl: 3700 }); } catch (e) { /* 한도 기록 실패는 무시 */ }
+  }
+
+  var job = runPrefetchJob(env, kv, p, key);
+  prefetchInflight.set(key, job);
+  var r;
+  try { r = await job; } finally { prefetchInflight.delete(key); }
+  if (!r.ok) {
+    console.log(JSON.stringify({ event: 'interpret_prefetch', menu: p.menu, chapter: p.chapter, ok: false, code: r.code || null }));
+    return err(r.status || 502, r.code || 'PREFETCH_FAILED', r.code === 'NO_KEY' ? 'AI 키가 아직 설정되지 않았습니다' : 'AI 호출에 실패했습니다', cors);
+  }
+  return json({ ok: true, warmed: true, cached: false, chapterNo: p.chapter, ms: r.ms || (Date.now() - t0) }, 200, cors);
 }
 
 /* KV 캐시 조회 → 없으면 결제 검증·바인딩 (기존 /api/interpret 과 같은 순서)
@@ -329,6 +485,10 @@ async function handleInterpret(request, env, origin) {
   var auth = await bindOrVerifyPayment(env, kv, p);
   if (!auth.ok) return err(auth.status, auth.code, auth.message, cors);
 
+  /* 2.5) v56.5 — 결제 시트에서 미리 만들어 둔 05장(prefetch KV)이 있으면 캐시처럼 쓴다 */
+  var pfHit = (scope === 'full' || chapter === 5) ? await findPrefetchedChapter(kv, p, 5) : null;
+  var pfChapter = (pfHit && pfHit.chapter) ? pfHit.chapter : null;
+
   /* 3) Gemini 호출 — full 은 2장씩 묶어 병렬, single 은 한 장 */
   if (!geminiKey(env)) return err(503, 'NO_KEY', 'AI 키가 아직 설정되지 않았습니다', cors);
 
@@ -337,6 +497,8 @@ async function handleInterpret(request, env, origin) {
   var wanted = scope === 'full'
     ? allWanted
     : allWanted.filter(function (c) { return c.no === chapter; });
+  if (pfChapter) wanted = wanted.filter(function (c) { return c.no !== 5; });
+  var promptTotal = scope === 'full' ? allWanted.length : (wanted.length + (pfChapter ? 1 : 0));
   var system = buildSystemPrompt(menu);
   var t0 = Date.now();
   var deadline = t0 + REQUEST_BUDGET_MS;
@@ -352,12 +514,15 @@ async function handleInterpret(request, env, origin) {
     (r.softened || []).forEach(function (s) { softenedAny.push(s); });
   }
 
-  if (scope === 'full' && wanted.length > FULL_CHUNK_SIZE) {
+  if (wanted.length === 0 && pfChapter) {
+    /* 단품 05장을 선행 생성에서 그대로 쓴다 — AI 호출 0 (finalChapters 에는 아래에서 pfChapter 를 붙인다) */
+    finalChapters = [];
+  } else if (scope === 'full' && wanted.length > FULL_CHUNK_SIZE) {
     var groups = chunkChapters(wanted, FULL_CHUNK_SIZE);
     chunkCount = groups.length;
     var results = await Promise.all(groups.map(function (chapters) {
       return generateChapters(env, {
-        menu: menu, scope: scope, chapter: null, chapters: chapters, total: wanted.length,
+        menu: menu, scope: scope, chapter: null, chapters: chapters, total: promptTotal,
         saju: sajuVal, question: question, name: name, situ: situ, system: system,
         maxTokens: MAX_OUTPUT_TOKENS.fullChunk, deadline: deadline
       });
@@ -374,7 +539,7 @@ async function handleInterpret(request, env, origin) {
     finalChapters = merged.chapters;
   } else {
     var one = await generateChapters(env, {
-      menu: menu, scope: scope, chapter: chapter, chapters: wanted, total: wanted.length,
+      menu: menu, scope: scope, chapter: chapter, chapters: wanted, total: promptTotal,
       saju: sajuVal, question: question, name: name, situ: situ, system: system,
       maxTokens: MAX_OUTPUT_TOKENS.single, deadline: deadline
     });
@@ -383,7 +548,9 @@ async function handleInterpret(request, env, origin) {
     collectResult(one);
     shortChapters = one.short || [];
   }
-  if (!finalChapters || finalChapters.length !== wanted.length) {
+  if (pfChapter) finalChapters = [pfChapter].concat(finalChapters || []).sort(function (a, b) { return a.no - b.no; });
+  var expectedChapters = wanted.length + (pfChapter ? 1 : 0);
+  if (!finalChapters || finalChapters.length !== expectedChapters) {
     return err(502, 'CONTENT_REJECTED', '생성된 풀이가 기준을 통과하지 못했습니다', cors);
   }
 
@@ -392,7 +559,7 @@ async function handleInterpret(request, env, origin) {
     provider: 'gemini', model: modelsUsed[0] || geminiModel(env), models: modelsUsed,
     fallback: fallbackAny, fallbackProvider: fallbackAny ? fallbackProviderAny : null,
     chunks: chunkCount, menu: menu, scope: scope,
-    chapter: chapter || null, cached: false, ms: ms, generatedAt: new Date().toISOString()
+    chapter: chapter || null, cached: false, prefetched: !!pfChapter, ms: ms, generatedAt: new Date().toISOString()
   };
 
   /* 4) 캐시 저장 후 응답 — 8장은 합친 결과를 한 번에 저장 */
@@ -467,8 +634,11 @@ async function handleInterpretStream(request, env, origin) {
     return cm;
   })();
   var authP = bindOrVerifyPayment(env, kv, p);
-  var both = await Promise.all([cacheP, authP]);
-  var cachedMap = both[0], auth = both[1];
+  /* 1.5) v56.5 — 결제 시트에서 미리 만들어 둔 05장(prefetch KV · 생성 중 작업)이 있으면 캐시로 합친다 */
+  var pfP = (scope === 'full' || chapter === 5) ? findPrefetchedChapter(kv, p, 5) : Promise.resolve(null);
+  var both = await Promise.all([cacheP, authP, pfP]);
+  var cachedMap = both[0], auth = both[1], pfHit = both[2];
+  if (pfHit && pfHit.chapter && !cachedMap[5]) cachedMap[5] = pfHit.chapter;
   var cachedNos = wanted.filter(function (w) { return !!cachedMap[w.no]; }).map(function (w) { return w.no; });
 
   /* 2) 결제 검증·바인딩 — 전부 캐시로 응답할 때도 게이트는 그대로 거친다 */
@@ -757,6 +927,7 @@ export default {
       if (path === '/api/health') return handleHealth(request, env, origin);
       if (path === '/api/interpret') return handleInterpret(request, env, origin);
       if (path === '/api/interpret/stream') return handleInterpretStream(request, env, origin);
+      if (path === '/api/interpret/prefetch') return handlePrefetch(request, env, origin);
       if (path === '/api/daily-zodiac') return handleDailyZodiac(request, env, url, origin);
       return err(404, 'NOT_FOUND', '없는 경로입니다', corsHeaders(origin, env));
     } catch (e) {

@@ -2467,13 +2467,18 @@
       }
     }
   }
-  /* v29 — 고른 한 장만 1,990원에 펼친다. 낸 1,990원은 전체 금액에서 그대로 차감. v48 — 한 장 결제는 한 번뿐 */
+  /* v29 — 고른 한 장만 1,990원에 펼친다. 낸 1,990원은 전체 금액에서 그대로 차감. v48 — 한 장 결제는 한 번뿐.
+     v56.5 — 누르면 바로 펼치지 않고 결제 시트를 먼저 연다(시트가 열리는 순간 05장 선행 생성 시작). */
   function unlockSingle(no) {
     var c = CTX; if (!c || !no) return;
     if (isOpen(c, 'full')) { scrollPaid(); return; }
     if (isFullOnlyNo(no)) { showFullOnlyGuide(); return; }   /* v49.1 — 12장은 단품 해금 금지(전체 해금 전용) */
     if (singleNosOf(c).indexOf(no) >= 0) { scrollToCh(no); return; }
     if (singleUsed(c)) { toast((C.v29 && C.v29.sealNote) ? C.v29.sealNote(c, true) : '이 장은 남은 장과 함께 열려요.'); return; }
+    openPaySheet('single', no);
+  }
+  /* v56.5 — 결제가 확인된 뒤(시트의 결제 버튼) 실제로 열린 상태로 만든다. 화면 렌더는 renderUnlockSingle / revealShow 가 한다 */
+  function applyUnlockSingle(c, no) {
     c.open.single = singleNosOf(c).concat([no]).sort(function (a, b) { return a - b; });
     SEL_NO = 0; JUST_OPENED = no; c.__v38Last = no;
     if (lockedNos(c).length === 0) c.open.full = true;
@@ -2482,12 +2487,14 @@
     /* TODO(PG 연동): 나이스페이/포트원 **서버 검증 성공 콜백**에서만
        sajuTrackPurchase({ value: 1990, currency: 'KRW', content_name: '한 장 해금', content_type: 'product', paymentId: c.paymentId, order_id: c.paymentId }) 를 호출한다.
        지금은 모의 결제 경로라 호출하지 않는다. PII 금지. */
+  }
+  /* 단품 해금 결과 렌더 — 마지막 한 장으로 전체가 된 경우 포함 */
+  function renderUnlockSingle(c, no) {
     if (c.open.full) {
       /* 마지막 한 장으로 전체가 될 때는 full 화면에 opened-zone이 없다 — 방금 연 장 카드로 스크롤(Muse 검토) */
       renderResult();
       scrollToCh(no);
       /* v39 — 확인 띠(#v38-receipt)가 이미 말하므로 토스트는 띄우지 않는다(Muse) */
-      askAI(c);
       return;
     }
     /* 부분 갱신 — 펼쳐진 장과 봉인 목록·버튼만 다시 그리고, 이미 연 장은 DOM을 유지한다 */
@@ -2505,9 +2512,6 @@
       var rc = $('#v38-receipt') || card;
       setTimeout(function () { rc.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
     }
-    /* v39 — 확인 띠가 잔액을 말하므로 토스트로 같은 말을 겹쳐 띄우지 않는다(Muse) */
-    /* v53 — 스테이징 Worker URL 이 설정된 경우에만 단품 1장 실시간 풀이를 요청한다(기본은 무동작) */
-    askAI(c);
   }
 
   /* ---------------------------------------------------------
@@ -2914,23 +2918,291 @@
     toast(won(CONFIG.PRICING.talisman.price) + ' · 부적을 열었습니다. 잠금화면에 걸어 두세요');
   }
   /* v48 — '한 장 더 보기' 다회 결제(data-snack-more)는 없앴다. 한 장을 펼치면 곧바로 남은 장 전부로 이어진다 */
-  /* v29 — 남은 장 전부를 펼친다. 낸 1,990원은 전액 차감된 잔액이 버튼에 적혀 있다 */
+  /* v29 — 남은 장 전부를 펼친다. 낸 1,990원은 전액 차감된 잔액이 버튼에 적혀 있다.
+     v56.5 — 누르면 결제 시트를 먼저 연다. */
   function unlockAll() {
     var c = CTX; if (!c) return;
     if (isOpen(c, 'full')) { scrollPaid(); return; }
+    openPaySheet('full', 0);
+  }
+  function applyUnlockAll(c) {
     c.open.full = true;
     c.ai.retried = false; if (c.ai.state === 'single-done') c.ai.state = 'idle';
     SEL_NO = 0; JUST_OPENED = 0;
     orderSave(c);
-    renderResult();
     /* TODO(PG 연동): 나이스페이/포트원 **서버 검증 성공 콜백**에서만 아래를 호출한다.
        지금은 모의 결제 경로라 호출하지 않는다(TEST_MODE·test_ 결제번호·모의 플래그면 래퍼도 거부).
        sajuTrackPurchase({ value: 9900, currency: 'KRW', content_name: '전체 해금', content_type: 'product', paymentId: c.paymentId, order_id: c.paymentId });
        ※ 한 장 1,990원 뒤 남은 장 전부면 value: 7910, 부적은 9900 — PII(이름·생년월일·성별·생시)는 절대 넣지 않는다. */
+  }
+  function renderUnlockAll(c) {
+    renderResult();
     var oz = $('#v38-receipt') || $('#opened-zone') || $('#paid-zone');
     if (oz) oz.scrollIntoView({ behavior: 'smooth', block: 'start' });
     /* v39 — 전체 해금 확인 띠가 말하므로 토스트는 띄우지 않는다(Muse) */
-    askAI(c);
+  }
+
+  /* ============================================================
+     v56.5 — 1번: 결제 시트가 열리는 순간 05장 선행 생성 + 필순 로딩 대기 + 짠! 결과
+     · 시트가 열리면(실제 결제 확정 전) POST /api/interpret/prefetch 로 05장 1장만 조용히 만든다.
+       같은 내용·같은 장은 세션당 한 번만(진행 중·완료·실패 모두 재발사 안 함).
+       실패·취소·오프라인이어도 결제 흐름은 절대 막지 않고 기존 본 흐름으로 돌아간다.
+     · 결제가 끝나면:
+       ㉠ 05장이 이미 완료(prefetch done) → 로딩 없이 즉시 결과지 05장을 연다(캐시 응답 왕복만). 06~12장은 백그라운드로 .ch-body만 채움.
+       ㉡ 아직 생성 중 → 오늘 만든 #view-loading(필순 + 수묵산수 + 5선생 두 줄 문구)에서 대기.
+         05장이 도착하면 수묵 번짐·페이드로 결과지가 열린다. 06~12장은 이어서 백그라운드로 채움.
+     · 타임아웃·AI 실패 안전망: 12초(또는 스트림 종료)에 결과지를 로컬 정밀 문장으로 먼저 연다.
+     · #view-result 의 레이아웃·디자인·CSS 는 건드리지 않고 .ch-body 내용만 교체한다.
+     ============================================================ */
+  var PF = {};                 /* 선행 생성 상태 — key → { state:'pending'|'done'|'failed', chapterNo, promise, res } */
+  var PAYSHEET = null;         /* 열려 있는 결제 시트 { kind:'single'|'full', no, chapterNo, key } */
+  var REVEAL = null;           /* 결제 직후 결과 공개 대기 상태 */
+  var INSTANT_GRACE_MS = 1000; /* 05장 선행 완료인데 캐시 응답이 늦을 때 그냥 결과를 여는 시간 */
+  var REVEAL_TIMEOUT_MS = 12000;
+
+  function prefetchTargetNo(kind, no) {
+    return kind === 'full' ? (CONFIG.PRICING.freeChapters + 1) : (+no || 0);
+  }
+  function pfKeyOf(c, chapterNo) {
+    var AI = window.HYAI;
+    if (!AI || typeof AI.prefetchPayload !== 'function') return '';
+    try {
+      var p = AI.prefetchPayload(c, chapterNo);
+      return p ? String(hash(JSON.stringify(p))) : '';
+    } catch (e) { return ''; }
+  }
+  /* v56.5 — 결제 시트가 열리는 순간 05장(또는 고른 한 장) 1장만 조용히 선행 요청. 세션당 1회. */
+  function prefetchChapter5(c, chapterNo) {
+    var AI = window.HYAI;
+    if (!AI || !AI.available() || typeof AI.prefetchChapter !== 'function' || !c) return null;
+    var no = +chapterNo || (CONFIG.PRICING.freeChapters + 1);
+    if (isOpen(c, 'full') || isChapterOpen(c, no)) return null;
+    var key = pfKeyOf(c, no);
+    if (!key) return null;
+    if (PF[key]) return PF[key].promise;
+    var rec = PF[key] = { state: 'pending', chapterNo: no, promise: null, res: null };
+    rec.promise = AI.prefetchChapter(c, no).then(function (res) {
+      rec.state = (res && res.ok) ? 'done' : 'failed';
+      rec.res = res || null;
+      if (PAYSHEET && PAYSHEET.key === key) updatePaySheet();
+      return res;
+    }, function () {
+      rec.state = 'failed';
+      if (PAYSHEET && PAYSHEET.key === key) updatePaySheet();
+      return null;
+    });
+    return rec.promise;
+  }
+  function pfStatusText(rec) {
+    if (!rec) return '';
+    var nm = pad2(rec.chapterNo) + '장';
+    if (rec.state === 'done') return nm + ' 미리 준비 완료 ✓';
+    if (rec.state === 'pending') return nm + ' 미리 쓰는 중…';
+    return '';
+  }
+
+  /* ---------- 결제 시트 ---------- */
+  function paySheetHtml(c, ps) {
+    var single = ps.kind === 'single';
+    var cc = single ? c.chapters[ps.no - 1] : null;
+    var credit = creditOf(c), left = fullPriceOf(c), n = lockedNos(c).length;
+    var price = single ? CONFIG.PRICING.snack.price : left;
+    var title = single ? (pad2(ps.no) + '장 「' + esc(cc ? cc.title : '') + '」') : ('남은 ' + n + '장 전부');
+    var sub = single ? (cc ? esc(cc.sub) : '') : ('본편 ' + pad2(CONFIG.PRICING.freeChapters + 1) + '~' + pad2(c.nCh) + '장과 질문 직답까지 한 번에');
+    var kicker = single ? '한 장 해금' : '전체 해금';
+    var note = single
+      ? '한 번만 결제 · 자동 결제 없음<br>낸 ' + won(price) + '은 남은 장 전체 금액에서 그대로 차감됩니다'
+      : ((credit > 0 ? '이미 낸 ' + won(credit) + '을 빼고 ' + won(left) + '<br>' : '') + '한 번만 결제 · 자동 결제 없음');
+    return '<div class="ps-dim" data-pay-close></div>' +
+      '<div class="ps-card" role="document">' +
+        '<p class="ps-kicker">' + kicker + '</p>' +
+        '<h2 class="ps-title" id="pay-sheet-title">' + title + '</h2>' +
+        '<p class="ps-sub">' + sub + '</p>' +
+        '<p class="ps-price"><b>' + won(price) + '</b><span>신용·체크카드</span></p>' +
+        '<p class="ps-pf" id="pay-pf" aria-live="polite"></p>' +
+        '<button type="button" class="ps-go" data-pay-go>결제하고 펼치기 · <b>' + won(price) + '</b></button>' +
+        '<button type="button" class="ps-cancel" data-pay-close>닫기</button>' +
+        '<p class="ps-note">' + note + '</p>' +
+      '</div>';
+  }
+  function paySheetEl() {
+    var el = $('#pay-sheet');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'pay-sheet';
+      el.className = 'pay-sheet';
+      el.setAttribute('role', 'dialog');
+      el.setAttribute('aria-modal', 'true');
+      el.setAttribute('aria-labelledby', 'pay-sheet-title');
+      el.addEventListener('click', function (e) {
+        var t = e.target;
+        if (!t || !t.closest) return;
+        if (t.closest('[data-pay-close]')) { closePaySheet(); return; }
+        if (t.closest('[data-pay-go]')) { paySheetGo(); return; }
+      });
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+  function updatePaySheet() {
+    var c = CTX;
+    if (!PAYSHEET || !c) return;
+    var pf = $('#pay-pf');
+    if (!pf) return;
+    var rec = PF[PAYSHEET.key];
+    var AI = window.HYAI;
+    var show = !!(AI && AI.available() && rec);
+    pf.textContent = show ? pfStatusText(rec) : '';
+    pf.classList.toggle('is-done', !!(rec && rec.state === 'done'));
+    pf.classList.toggle('is-on', !!(show && pf.textContent));
+  }
+  function openPaySheet(kind, no) {
+    var c = CTX; if (!c) return;
+    var chapterNo = prefetchTargetNo(kind, no);
+    PAYSHEET = { kind: kind, no: kind === 'single' ? no : 0, chapterNo: chapterNo, key: pfKeyOf(c, chapterNo) };
+    var el = paySheetEl();
+    el.innerHTML = paySheetHtml(c, PAYSHEET);
+    void el.offsetWidth;
+    el.classList.add('is-on');
+    document.body.classList.add('pay-sheet-on');
+    /* 시트가 열리는 순간 — 실제 결제 확정 전에 05장 1장만 미리 요청한다 */
+    prefetchChapter5(c, chapterNo);
+    updatePaySheet();
+  }
+  function closePaySheet() {
+    var el = $('#pay-sheet');
+    if (el) el.classList.remove('is-on');
+    document.body.classList.remove('pay-sheet-on');
+    PAYSHEET = null;
+  }
+  function paySheetGo() {
+    var ps = PAYSHEET; if (!ps) return;
+    var c = CTX; if (!c) return;
+    closePaySheet();
+    /* 실제 PG 연동 뒤에는 여기서 결제창을 열고, **서버 검증 성공 콜백**에서 confirmPayment 를 부른다 */
+    confirmPayment(c, ps.kind, ps.no);
+  }
+  function confirmPayment(c, kind, no) {
+    var AI = window.HYAI;
+    if (!AI || !AI.available()) {
+      if (kind === 'single') { applyUnlockSingle(c, no); renderUnlockSingle(c, no); }
+      else { applyUnlockAll(c); renderUnlockAll(c); }
+      return;
+    }
+    beginPaidReveal(c, kind, no);
+  }
+
+  /* ---------- 결제 직후 공개: 즉시(선행 완료) 또는 필순 로딩에서 대기 ---------- */
+  function beginPaidReveal(c, kind, no) {
+    var chapterNo = prefetchTargetNo(kind, no);
+    var key = pfKeyOf(c, chapterNo);
+    var rec = key ? PF[key] : null;
+
+    /* 1) 해금 상태는 먼저 적용하지만 아직 화면은 그리지 않는다 */
+    if (kind === 'single') applyUnlockSingle(c, no);
+    else applyUnlockAll(c);
+
+    var REV = {
+      c: c, kind: kind, no: no, chapterNo: chapterNo, t0: Date.now(),
+      ready: false, shown: false, failed: false, why: '', timer: 0, streamStarted: false,
+      mode: (rec && rec.state === 'done') ? 'instant' : 'pilsun'
+    };
+    REVEAL = REV;
+
+    function startStream() {
+      if (REV.streamStarted) return;
+      REV.streamStarted = true;
+      askAI(c);
+    }
+
+    if (REV.mode === 'instant') {
+      /* 05장 선행 완료 — 로딩 없이 캐시 응답(첫 장)만 짧게 기다린다. 늦으면 그냥 지금 연다 */
+      startStream();
+      REV.timer = setTimeout(function () { revealReady(REV, 'grace'); }, INSTANT_GRACE_MS);
+    } else {
+      /* 아직 생성 중 — 오늘 만든 필순 로딩 화면에서 기다린다 */
+      startPaidLoading(REV);
+      REV.timer = setTimeout(function () { revealReady(REV, 'timeout'); }, REVEAL_TIMEOUT_MS);
+      if (rec && rec.state === 'pending') {
+        /* 선행 요청이 끝난 뒤 스트림을 보낸다 — 같은 05장을 두 번 만들지 않도록 */
+        rec.promise.then(startStream, startStream);
+      } else {
+        startStream();
+      }
+    }
+  }
+  /* 결과 화면을 열어도 되는 순간 — 05장 도착 · 유예 초과 · 타임아웃 · AI 실패 */
+  function revealReady(REV, why) {
+    if (!REV || REV !== REVEAL || REV.shown) return;
+    REV.ready = true; REV.why = why;
+    if (REV.mode === 'instant') {
+      revealShow(REV, false);
+      return;
+    }
+    /* 필순: canLeave 게이트가 열리면 Pilsun 이 onLeave → revealShow. 폴백(WebGL 없음)에는 직접 알린다 */
+    if (REV.fallbackFinish) REV.fallbackFinish();
+    if (why === 'timeout' && !REV.streamStarted) {
+      /* 선행 요청이 오래 걸려 끊긴 경우 — 이제라도 스트림을 보낸다(결과는 먼저 열림) */
+      REV.streamStarted = true;
+      askAI(REV.c);
+    }
+  }
+  /* 결제 후 대기 — castSaju 의 필순 연출과 같은 화면을 그대로 쓴다(문구만 유료 대기로) */
+  function startPaidLoading(REV) {
+    var c = REV.c, sj = c.sj;
+    navigate('loading', { push: false });
+    var line = $('#load-line');
+    if (line) { line.textContent = ''; line.classList.remove('is-on'); }
+    var nd = C.narr(c);
+    var cap = $('.load-cap'); if (cap) cap.textContent = nd.loadingCap;
+    var stepEls = $$('#load-steps li');
+    stepEls.forEach(function (li, i) { if (nd.loadingSteps[i]) li.textContent = nd.loadingSteps[i]; li.classList.remove('is-done'); });
+    var say = function () {
+      if (!line) return;
+      line.textContent = (c.tone && c.tone.loadingSay) ? c.tone.loadingSay(c) : c.tone.first(c);
+      line.classList.add('is-on');
+    };
+    var leave = function () { revealShow(REV, true); };
+    var PL = window.LoadingPilsun;
+    if (PL && PL.play({
+      pillars: sj.pillars,
+      canLeave: function () { return REV.ready; },
+      onStep: function (i) { if (stepEls[i]) stepEls[i].classList.add('is-done'); },
+      onSay: say,
+      onLeave: leave
+    })) return;
+
+    /* 폴백(WebGL 없음 · 연출 스크립트 없음): 글자판을 텍스트로 세우고 05장이 도착할 때까지 단계·한마디만 점등 */
+    if (PL && PL.fallback) PL.fallback(sj.pillars);
+    stepEls.forEach(function (li, i) { setTimeout(function () { li.classList.add('is-done'); }, 380 + i * 380); });
+    setTimeout(say, 1400);
+    REV.fallbackFinish = function () { setTimeout(leave, 120); };
+    if (REV.ready) REV.fallbackFinish();
+  }
+  /* 결과지 공개 — 05장(또는 고른 한 장) AI 본문이 이미 c.aiBodies 에 들어 있다 */
+  function revealShow(REV, fresh) {
+    if (!REV || REV !== REVEAL || REV.shown) return;
+    REV.shown = true;
+    clearTimeout(REV.timer);
+    var c = REV.c;
+    REVEAL = null;
+    if (fresh) {
+      /* 필순 로딩에서 수묵 번짐·페이드로 전환 — navigate('result') 가 renderResult + show */
+      navigate('result');
+      var anchor = $('#v38-receipt') || document.querySelector('#view-result .ch-card[data-ch-no="' + REV.chapterNo + '"]') || $('#paid-zone');
+      if (anchor) anchor.scrollIntoView({ block: 'start' });
+    } else if (REV.kind === 'full') {
+      renderUnlockAll(c);
+    } else {
+      renderUnlockSingle(c, REV.no);
+    }
+  }
+  /* 스트림이 장을 만들지 못했거나 끝났는데 공개 대상 장이 없다 — 로컬 정밀 문장으로 먼저 연다 */
+  function settleReveal(c) {
+    var R = REVEAL;
+    if (!R || R.c !== c || R.shown) return;
+    R.failed = true;
+    revealReady(R, 'ai-failed');
   }
 
   /* 실시간 AI 풀이 — 설정이 없거나 응답이 없으면 조용히 로컬 정밀 엔진 그대로 둔다.
@@ -2956,6 +3228,8 @@
       requestAnimationFrame(function () { setTimeout(function () { card.style.minHeight = ''; }, 300); });
     }
   }
+  /* v56.5 — 공개 대기(REVEAL) 중에는 결과지가 아직 안 그려져 있으므로 .ch-body 를 건드리지 않고
+     c.aiBodies 에만 모아 둔다. 공개할 때 renderResult 가 aiBodies 로 한 번에 그린다. */
   function askAI(c) {
     var AI = window.HYAI;
     if (!AI || !AI.available() || !c || c.ai.state === 'loading' || c.ai.state === 'done') return;
@@ -2971,9 +3245,15 @@
         if (!res || !res.ok || !res.bodies || !Object.keys(res.bodies).length) {
           if (scope === 'full') { c.ai.state = 'fallback'; }
           else { c.ai.state = 'idle'; }   /* 단품 — 화면은 그대로(로컬 문장 유지) */
+          settleReveal(c);
           return;
         }
         Object.keys(res.bodies).forEach(function (k) { c.aiBodies[k] = res.bodies[k]; });
+        if (REVEAL && REVEAL.c === c && !REVEAL.shown) {
+          c.ai.state = scope === 'full' ? 'done' : 'single-done';
+          if (res.bodies[REVEAL.chapterNo]) revealReady(REVEAL, 'chapter'); else settleReveal(c);
+          return;
+        }
         if (scope === 'full') {
           c.ai.state = 'done';
           renderResult();
@@ -2992,21 +3272,36 @@
     AI.fetchPaidStream(c, {
       priority: 5,
       retry: !!c.ai.retried,
-      onChapter: function (no, ch) { if (ch && ch.body) { c.aiBodies[no] = ch.body; applyAIChapter(c, no); } }
+      onChapter: function (no, ch) {
+        if (!ch || !ch.body) return;
+        c.aiBodies[no] = ch.body;
+        if (REVEAL && REVEAL.c === c && !REVEAL.shown) {
+          if (no === REVEAL.chapterNo) revealReady(REVEAL, 'chapter');
+          return;   /* 공개 전 — 결과지를 그릴 때 aiBodies 로 한 번에 */
+        }
+        applyAIChapter(c, no);
+      }
     }).then(function (res) {
       if (res && res.code === 'HTTP_404') { c.ai.state = 'idle'; useJsonPath(); return; }
       if (res && res.fallbackJson) {
         if (res.ok && res.bodies && Object.keys(res.bodies).length) {
-          Object.keys(res.bodies).forEach(function (k) { c.aiBodies[k] = res.bodies[k]; applyAIChapter(c, +k); });
+          Object.keys(res.bodies).forEach(function (k) { c.aiBodies[k] = res.bodies[k]; });
           c.ai.state = scope === 'full' ? 'done' : 'single-done';
+          if (REVEAL && REVEAL.c === c && !REVEAL.shown) {
+            if (res.bodies[REVEAL.chapterNo]) revealReady(REVEAL, 'chapter'); else settleReveal(c);
+            return;
+          }
+          Object.keys(res.bodies).forEach(function (k) { applyAIChapter(c, +k); });
           if (scope === 'single' && isOpen(c, 'full')) { c.ai.state = 'idle'; askAI(c); }
         } else {
           c.ai.state = scope === 'full' ? 'fallback' : 'idle';
+          settleReveal(c);
         }
         return;
       }
       if (!res || !res.ok) {
         c.ai.state = scope === 'full' ? 'fallback' : 'idle';
+        settleReveal(c);
         return;
       }
       /* 부분 성공(일부 장 실패) — 캐시된 장은 화면에 그대로 두고, 빠진 장만 한 번 더 요청한다 */
@@ -3018,9 +3313,16 @@
       }
       if (scope === 'full') {
         c.ai.state = (res.failed && res.failed.length) ? 'fallback' : 'done';
+        if (REVEAL && REVEAL.c === c && !REVEAL.shown) {
+          if (c.aiBodies[REVEAL.chapterNo]) revealReady(REVEAL, 'chapter'); else settleReveal(c);
+        }
         return;
       }
       c.ai.state = 'single-done';
+      if (REVEAL && REVEAL.c === c && !REVEAL.shown) {
+        if (c.aiBodies[REVEAL.chapterNo]) revealReady(REVEAL, 'chapter'); else settleReveal(c);
+        return;
+      }
       /* 단품 응답을 기다리는 사이 전체 해금을 눌렀으면 이어서 전체 풀이를 요청한다 */
       if (isOpen(c, 'full')) { c.ai.state = 'idle'; askAI(c); }
     });

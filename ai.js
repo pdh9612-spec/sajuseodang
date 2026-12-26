@@ -211,6 +211,54 @@
 
   var inflight = false;
 
+  /* v56.5 — 결제 시트가 열릴 때 05장 1장만 미리 만든다(POST /api/interpret/prefetch).
+     · 결제 확정 전이라 paymentId 를 싣지 않는다.
+     · 응답에는 유료 본문이 없다(ok·warmed 만) — 결제 뒤 /api/interpret/stream 이
+       Worker KV 에 데워 둔 같은 내용(prefetch:…)을 캐시처럼 읽어 바로 내보낸다.
+     · 실패해도 throw 하지 않고 { ok:false, code } 로 돌려준다 — 결제 흐름을 막지 않는다. */
+  function prefetchPayload(c, chapterNo) {
+    if (!canUseWorker(c)) return null;
+    var legacy = payload(c);
+    var no = Number(chapterNo) || 5;
+    return {
+      menu: c.menu,
+      chapter: no,
+      saju: { chart: legacy.chart, compat: legacy.compat },
+      question: legacy.question || '',
+      name: legacy.name || '',
+      situ: legacy.situ || {}
+    };
+  }
+  function prefetchChapter(c, chapterNo, opts) {
+    opts = opts || {};
+    var body = prefetchPayload(c, chapterNo);
+    if (!body) return Promise.resolve({ ok: false, code: 'NO_WORKER' });
+    var headers = { 'Content-Type': 'application/json' };
+    var tt = workerTestToken();
+    if (tt) headers['x-test-token'] = tt;
+    var ctrl = null, timer = null;
+    try {
+      ctrl = new AbortController();
+      timer = setTimeout(function () { try { ctrl.abort(); } catch (e) { } }, opts.timeout || 40000);
+    } catch (e) { }
+    return fetch(workerUrl() + '/api/interpret/prefetch', {
+      method: 'POST', headers: headers, body: JSON.stringify(body), signal: ctrl ? ctrl.signal : undefined
+    }).then(function (res) {
+      clearTimeout(timer);
+      return res.json().catch(function () { return {}; }).then(function (j) {
+        if (!res.ok) return { ok: false, code: (j && j.code) || ('HTTP_' + res.status), status: res.status };
+        return {
+          ok: !!(j && j.ok), warmed: !!(j && j.warmed), cached: !!(j && j.cached),
+          chapterNo: (j && j.chapterNo) || body.chapter, ms: (j && j.ms) || 0
+        };
+      });
+    }).catch(function (err) {
+      clearTimeout(timer);
+      return { ok: false, code: 'FAIL', message: String(err && err.message || err) };
+    });
+  }
+  function prefetchChapter5(c, opts) { return prefetchChapter(c, 5, opts); }
+
   /* v54 — NDJSON 스트림(/api/interpret/stream). 결제 검증·바인딩은 서버에서 1회.
      opts: { priority?, retry?, idleTimeout?, totalTimeout?, onChapter(no, chapter, meta), onProgress(ev), onError(ev), onDone(ev) }
      → Promise<{ ok, bodies, chapters, failed, done, aborted, fallbackJson? , code? }>
@@ -379,6 +427,9 @@
     available: available,
     fetchPaid: fetchPaid,
     fetchPaidStream: fetchPaidStream,
+    prefetchChapter: prefetchChapter,
+    prefetchChapter5: prefetchChapter5,
+    prefetchPayload: prefetchPayload,
     payload: payload,
     scopeOf: scopeOf,
     workerUrl: workerUrl,

@@ -255,3 +255,94 @@ test('sanitize: Worker 응답의 script 는 제거된다', async () => {
   assert.ok(!r.bodies[7].includes('<script'));
   assert.ok(r.bodies[7].includes('<b>강조</b>'));
 });
+
+/* ============================================================
+   v56.5 — 결제 시트 선행 생성(prefetchChapter)
+   ============================================================ */
+
+test('prefetchChapter: Worker 로 { menu, chapter, saju, question, name, situ } 전송 · paymentId/scope 없음 · x-test-token', async () => {
+  const rec = recordingFetch(() => jsonRes({ ok: true, warmed: true, cached: false, chapterNo: 5, ms: 123 }));
+  const { HYAI } = loadAI({
+    store: {
+      'sajuseodang.workerUrl': 'http://localhost:8787/',
+      'sajuseodang.workerTestToken': 'tok-pf',
+      'sajuseodang.paymentId': 'pay_should_not_be_sent'
+    },
+    fetchImpl: rec.fetchImpl
+  });
+  const c = fakeCtx({ open: { full: false, single: [], talisman: false } });
+  assert.equal(HYAI.available(), true);
+  assert.equal(typeof HYAI.prefetchChapter, 'function');
+  assert.equal(typeof HYAI.prefetchChapter5, 'function');
+
+  const r = await HYAI.prefetchChapter(c, 5);
+  assert.equal(rec.calls.length, 1);
+  assert.equal(rec.calls[0].url, 'http://localhost:8787/api/interpret/prefetch');
+  assert.equal(rec.calls[0].opts.method, 'POST');
+  assert.equal(rec.calls[0].opts.headers['x-test-token'], 'tok-pf');
+  const b = rec.calls[0].body;
+  assert.equal(b.menu, 'wealth');
+  assert.equal(b.chapter, 5);
+  assert.equal(b.paymentId, undefined);     /* 결제 전 — 결제 번호를 싣지 않는다 */
+  assert.equal(b.scope, undefined);
+  assert.ok(b.saju && b.saju.chart && b.saju.chart.ilju.key === '庚子');
+  assert.equal(b.question, '돈이 들어오는 달이 언제인가요');
+  assert.equal(b.name, '테스터');
+  assert.equal(r.ok, true);
+  assert.equal(r.warmed, true);
+  assert.equal(r.chapterNo, 5);
+
+  /* 인자 없는 prefetchChapter5 는 5장 */
+  await HYAI.prefetchChapter5(c);
+  assert.equal(rec.calls[1].body.chapter, 5);
+});
+
+test('prefetchChapter: Worker URL·지원 종목이 아니면 요청하지 않는다', async () => {
+  const rec = recordingFetch(() => { throw new Error('should not fetch'); });
+  const { HYAI } = loadAI({ fetchImpl: rec.fetchImpl });
+  const r1 = await HYAI.prefetchChapter(fakeCtx(), 5);
+  assert.equal(r1.ok, false);
+  assert.equal(r1.code, 'NO_WORKER');
+
+  const { HYAI: HYAI2 } = loadAI({
+    store: { 'sajuseodang.workerUrl': 'https://api-staging.example.workers.dev' },
+    fetchImpl: rec.fetchImpl
+  });
+  const r2 = await HYAI2.prefetchChapter(fakeCtx({ menu: 'reunion' }), 5);
+  assert.equal(r2.ok, false);
+  assert.equal(r2.code, 'NO_WORKER');
+  assert.equal(rec.calls.length, 0);
+});
+
+test('prefetchChapter: HTTP 오류·네트워크 오류에도 throw 하지 않고 { ok:false, code } 를 돌려준다', async () => {
+  const rec = recordingFetch(() => jsonRes({ ok: false, code: 'PREFETCH_RATE_LIMITED' }, 429));
+  const { HYAI } = loadAI({
+    store: { 'sajuseodang.workerUrl': 'https://api-staging.example.workers.dev' },
+    fetchImpl: rec.fetchImpl
+  });
+  const r = await HYAI.prefetchChapter(fakeCtx(), 5);
+  assert.equal(r.ok, false);
+  assert.equal(r.code, 'PREFETCH_RATE_LIMITED');
+  assert.equal(r.status, 429);
+
+  const rec2 = recordingFetch(() => { throw new Error('network down'); });
+  const { HYAI: HYAI2 } = loadAI({
+    store: { 'sajuseodang.workerUrl': 'https://api-staging.example.workers.dev' },
+    fetchImpl: rec2.fetchImpl
+  });
+  const r2 = await HYAI2.prefetchChapter(fakeCtx(), 5);
+  assert.equal(r2.ok, false);
+  assert.equal(r2.code, 'FAIL');
+});
+
+test('prefetchPayload: 선행 요청 본문과 스트림 요청의 saju 가 같아 서버 캐시 키가 일치한다', async () => {
+  const { HYAI } = loadAI({ store: { 'sajuseodang.workerUrl': 'https://api-staging.example.workers.dev' } });
+  const c = fakeCtx({ open: { full: false, single: [], talisman: false } });
+  const pf = HYAI.prefetchPayload(c, 5);
+  const wp = HYAI.workerPayload(c);
+  assert.deepEqual(Object.keys(pf.saju), Object.keys(wp.saju));
+  assert.equal(JSON.stringify(pf.saju), JSON.stringify(wp.saju));
+  assert.equal(pf.question, wp.question);
+  assert.equal(pf.name, wp.name);
+  assert.deepEqual(pf.situ, wp.situ);
+});

@@ -140,6 +140,22 @@ worker/
 - v54 품질 변경: **1차 생성부터 `allowSoften`**(단정 표현 `확정·절대·반드시·무조건` → 완곡 치환, 문두 AI 티 표현 정리)을 적용해 재작성 왕복을 없앴다. `보장·치료·100%·투자 추천` 등 위험 금지어와 형식 문제는 예전처럼 재작성 1회 뒤에도 실패하면 거부(로그 `interpret_softened` 에 `softened:true`·`items`). 프롬프트에 **한글 전용 지침**(`신축월·병오월·화`, 한자 금지) 추가. OpenAI 폴백 타임아웃 상한 40s → **15s**(`OPENAI_ATTEMPT_TIMEOUT_MS`).
 - `/api/health.checks.stream = true`.
 
+### `POST /api/interpret/prefetch` — 05장 선행 생성 (v56.5)
+
+결제 시트가 열리는 순간(실제 결제 확정 **전**) 프론트가 05장 1장만 미리 만들어 KV 에 데워 두는 엔드포인트다.
+
+```json
+{ "menu": "wealth", "chapter": 5, "saju": { "chart": {…}, "compat": null }, "question": "…", "name": "…", "situ": {…} }
+```
+
+- `paymentId` · `scope` 는 없다(결제 전). `chapter` 는 5~11 만(기본 5, 12장은 400 `BAD_CHAPTER`).
+- **응답에 유료 본문을 싣지 않는다** — `{ "ok": true, "warmed": true, "cached": false, "chapterNo": 5, "ms": 4210 }`.
+  결제 전에 본문을 내려 주면 유료 장이 무료로 열리기 때문이다.
+- KV 키는 내용 해시다: `prefetch:{sha256 앞 24hex}:{menu}:{chapter}` (TTL 2시간). 같은 내용(같은 menu·사주·질문·이름·상황)은 몇 번을 불러도 생성은 1회(`cached:true`). 동시 도착은 같은 작업을 함께 기다린다.
+- 원가 보호: IP(`CF-Connecting-IP`)당 시간당 40회(`PREFETCH_RATE_MAX`)를 넘으면 429 `PREFETCH_RATE_LIMITED`.
+- **결제 뒤 사용**: `/api/interpret` · `/api/interpret/stream` 은 요청의 내용으로 같은 선행 키를 찾아(생성 중 작업 포함) 그 장을 `cached:true` 장으로 먼저 내보낸다. full 은 05장 이후 06~12장만 생성하고 `meta.prefetched=true`. 단품 05장은 선행 결과만으로 응답한다(AI 호출 0). 결제 검증·바인딩 게이트는 그대로 거친다.
+- `/api/health.checks.prefetch = true`.
+
 ### `GET /api/daily-zodiac` — 오늘의 띠별 한 줄
 
 - KV 키 `daily-zodiac:{YYYY-MM-DD}` 를 반환한다. 없으면 그 자리에서 1회 생성(같은 날짜는 이후 캐시).
