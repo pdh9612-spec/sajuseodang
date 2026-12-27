@@ -50,7 +50,7 @@
       mailorder: '2026-서울마포-3222', // 통신판매업 신고번호 — 2026-12-23 반영
       addr: '서울특별시 마포구 마포대로 73, 1714호(도화동, 에스케이허브그린)', // 사업장 주소 (도로명 + 상세)
       tel: '02-716-7778',    // 고객센터 유선번호 (휴대폰 불가) — 2026-12-22 반영
-      email: 'pdh9612@gmail.com', // 고객센터 이메일
+      email: 'sajuseodang@gmail.com', // 고객센터 이메일 — 2026-12-26 확정, PG 심사 제출 정보와 통일
       host: 'GitHub, Inc.'   // 호스팅 제공자 (전자상거래법 시행령 제11조의4)
     },
     /* 약관·정책 페이지 — 푸터에서 링크한다 */
@@ -236,18 +236,22 @@
     var pt = STATE.partner.set ? [STATE.partner.y, STATE.partner.m, STATE.partner.d].join('.') : '';
     return 'o' + String(hash([c.menu, c.name, c.sj.solar.y, c.sj.solar.m, c.sj.solar.d, STATE.cal, STATE.leap ? 'L' : '', h, acc, STATE.gender, pt, String(STATE.question || ''), JSON.stringify(STATE.situ || {})].join('|')));
   }
+  /* v56.6 — 주문 기록 · 결제 대기 복귀에 함께 쓰는 입력 스냅샷 */
+  function payInputSnapshot() {
+    return {
+      name: STATE.name, gender: STATE.gender, y: STATE.y, m: STATE.m, d: STATE.d, cal: STATE.cal, leap: !!STATE.leap,
+      hour: STATE.hour, hourSet: !!STATE.hourSet, hourAcc: STATE.hourAcc || 'exact',
+      partner: { y: STATE.partner.y, m: STATE.partner.m, d: STATE.partner.d, set: !!STATE.partner.set, skipped: !!STATE.partner.skipped, hour: STATE.partner.hour, hourSet: !!STATE.partner.hourSet },
+      question: STATE.question || '', situ: STATE.situ || {}
+    };
+  }
   function orderSave(c) {
     if (!c || !c.open) return;
     var sig = c.__osig || (c.__osig = orderSigOf(c));
     var rec = {
       id: sig, sig: sig, ts: Date.now(), menu: c.menu, name: c.name,
       open: { full: !!c.open.full, single: (c.open.single || []).slice(), talisman: !!c.open.talisman },
-      input: {
-        name: STATE.name, gender: STATE.gender, y: STATE.y, m: STATE.m, d: STATE.d, cal: STATE.cal, leap: !!STATE.leap,
-        hour: STATE.hour, hourSet: !!STATE.hourSet, hourAcc: STATE.hourAcc || 'exact',
-        partner: { y: STATE.partner.y, m: STATE.partner.m, d: STATE.partner.d, set: !!STATE.partner.set, skipped: !!STATE.partner.skipped, hour: STATE.partner.hour, hourSet: !!STATE.partner.hourSet },
-        question: STATE.question || '', situ: STATE.situ || {}
-      }
+      input: payInputSnapshot()
     };
     var list = ordersRead().filter(function (x) { return x.sig !== sig; });
     list.unshift(rec);
@@ -2472,6 +2476,17 @@
     if (isFullOnlyNo(no)) { showFullOnlyGuide(); return; }   /* v49.1 — 12장은 단품 해금 금지(전체 해금 전용) */
     if (singleNosOf(c).indexOf(no) >= 0) { scrollToCh(no); return; }
     if (singleUsed(c)) { toast((C.v29 && C.v29.sealNote) ? C.v29.sealNote(c, true) : '이 장은 남은 장과 함께 열려요.'); return; }
+    /* v56.6 — 한 장 1,990원: 포트원 테스트 결제창을 거친 뒤에만 연다 */
+    startPay({ name: '사주서당 ' + c.prod.name + ' ' + pad2(no) + '장', amount: CONFIG.PRICING.snack.price },
+      { kind: 'result', target: 'single', no: no, menu: c.menu, input: payInputSnapshot() },
+      function () { doUnlockSingle(no); });
+  }
+  /* 결제 성공 뒤 실제로 한 장을 편다 */
+  function doUnlockSingle(no) {
+    var c = CTX; if (!c || !no) return;
+    if (isOpen(c, 'full')) { scrollPaid(); return; }
+    if (singleNosOf(c).indexOf(no) >= 0) { scrollToCh(no); return; }
+    if (singleUsed(c)) { toast((C.v29 && C.v29.sealNote) ? C.v29.sealNote(c, true) : '이 장은 남은 장과 함께 열려요.'); return; }
     c.open.single = singleNosOf(c).concat([no]).sort(function (a, b) { return a - b; });
     SEL_NO = 0; JUST_OPENED = no; c.__v38Last = no;
     if (lockedNos(c).length === 0) c.open.full = true;
@@ -2885,39 +2900,128 @@
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     anim();
   }
+  /* ---------------------------------------------------------
+     v56.6 — 포트원 V2 테스트 결제 (pay.js · HYPay)
+     · 결제 버튼 → PortOne.requestPayment → 성공 콜백에서만 잠금을 연다.
+     · 취소·실패면 아무것도 열리지 않고 안내만 띄운다.
+     · PC는 반환값, 모바일은 redirectUrl 복귀(resumePayReturn)로 이어진다.
+     --------------------------------------------------------- */
+  var PAY_BUSY = false;
+  function startPay(order, pending, onPaid) {
+    var Pay = window.HYPay;
+    if (PAY_BUSY) return;
+    if (!Pay || !Pay.available()) { toast('결제 모듈을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요'); return; }
+    PAY_BUSY = true;
+    Pay.request({ orderName: order.name, totalAmount: order.amount, pending: pending }, function (res) {
+      PAY_BUSY = false;
+      if (res && res.ok) { onPaid(res); return; }
+      if (res && res.cancelled) { toast('결제를 취소했습니다'); return; }
+      toast((res && res.message) || '결제를 완료하지 못했습니다. 다시 시도해 주세요');
+    });
+  }
+
   function unlockIntro() {
     var c = CTX; if (!c) return;
     if (isOpen(c, 'full')) { scrollPaid(); return; }
     if (isOpen(c, 'intro')) { scrollPaid(); return; }
-    c.open.introNo = introNo(c);
-    c.open.intro = true;
-    renderResult();
-    scrollPaid();
+    startPay({ name: '사주서당 ' + c.prod.name + ' 직답', amount: introPriceOf(c) },
+      { kind: 'result', target: 'intro', menu: c.menu, input: payInputSnapshot() },
+      function () {
+        if (!CTX) return;
+        CTX.open.introNo = introNo(CTX);
+        CTX.open.intro = true;
+        orderSave(CTX);
+        renderResult();
+        scrollPaid();
+      });
   }
-  /* 9,900원 부적 — 시안에서는 결제 즉시 잠금 해제 (실서비스는 PG 결제 후 같은 플래그를 켠다) */
+  /* 9,900원 맞춤 부적 — 결제 성공 뒤 잠금 해제 */
   function unlockTalisman() {
     var c = CTX; if (!c) return;
     if (talismanUnlocked(c)) return;
-    var y = window.scrollY || 0;
-    c.open.talisman = true;
-    orderSave(c);
-    renderResult();
-    window.scrollTo(0, y);
-    toast(won(CONFIG.PRICING.talisman.price) + ' · 부적을 열었습니다. 잠금화면에 걸어 두세요');
+    startPay({ name: '사주서당 맞춤 부적', amount: CONFIG.PRICING.talisman.price },
+      { kind: 'result', target: 'talisman', menu: c.menu, input: payInputSnapshot() },
+      function () {
+        if (!CTX || talismanUnlocked(CTX)) return;
+        var y = window.scrollY || 0;
+        CTX.open.talisman = true;
+        orderSave(CTX);
+        renderResult();
+        window.scrollTo(0, y);
+        toast(won(CONFIG.PRICING.talisman.price) + ' · 부적을 열었습니다. 잠금화면에 걸어 두세요');
+      });
   }
   /* v48 — '한 장 더 보기' 다회 결제(data-snack-more)는 없앴다. 한 장을 펼치면 곧바로 남은 장 전부로 이어진다 */
   /* v29 — 남은 장 전부를 펼친다. 낸 1,990원은 전액 차감된 잔액이 버튼에 적혀 있다 */
   function unlockAll() {
     var c = CTX; if (!c) return;
     if (isOpen(c, 'full')) { scrollPaid(); return; }
-    c.open.full = true;
-    SEL_NO = 0; JUST_OPENED = 0;
-    orderSave(c);
-    renderResult();
-    var oz = $('#v38-receipt') || $('#opened-zone') || $('#paid-zone');
-    if (oz) oz.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    /* v39 — 전체 해금 확인 띠가 말하므로 토스트는 띄우지 않는다(Muse) */
-    askAI(c);
+    startPay({ name: '사주서당 ' + c.prod.name + ' 전체 해금', amount: fullPriceOf(c) },
+      { kind: 'result', target: 'full', menu: c.menu, input: payInputSnapshot() },
+      function () {
+        if (!CTX || isOpen(CTX, 'full')) return;
+        var ctx = CTX;
+        ctx.open.full = true;
+        SEL_NO = 0; JUST_OPENED = 0;
+        orderSave(ctx);
+        renderResult();
+        var oz = $('#v38-receipt') || $('#opened-zone') || $('#paid-zone');
+        if (oz) oz.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        /* v39 — 전체 해금 확인 띠가 말하므로 토스트는 띄우지 않는다(Muse) */
+        askAI(ctx);
+      });
+  }
+
+  /* v56.6 — 모바일 리다이렉트 결제 복귀: 쿼리(paymentId·code)와 대기 주문(sessionStorage)을 읽어 이어서 연다 */
+  function resumePayReturn() {
+    var Pay = window.HYPay;
+    var ret = (Pay && Pay.takeRedirectResult) ? Pay.takeRedirectResult() : null;
+    if (!ret) return false;
+    var pend = ret.pending || {};
+    if (!ret.ok) {
+      toast(ret.cancelled ? '결제를 취소했습니다' : '결제를 완료하지 못했습니다. 다시 시도해 주세요');
+      return true;
+    }
+    if (pend.kind === 'bujeok' && pend.id && TAL8[pend.id]) {
+      if (!bjHas(pend.id)) bjOpenIds([pend.id]);
+      renderBujeok({ id: pend.id });
+      try { history.replaceState({ v: 'bujeok' }, '', '#/bujeok/' + pend.id); } catch (e) { }
+      toast(won(bjPr().one) + ' · ' + TAL8[pend.id].ko + ' 봉인을 풀었습니다. 잠금화면에 걸어 두세요');
+      return true;
+    }
+    if (pend.kind === 'result' && pend.input && pend.menu) {
+      var inp = pend.input, pp = inp.partner || {};
+      STATE.menu = pend.menu; STATE.lpKey = pend.menu;
+      STATE.name = inp.name || ''; STATE.gender = inp.gender || 'f'; STATE.genderSet = true;
+      STATE.y = inp.y; STATE.m = inp.m; STATE.d = inp.d; STATE.birthRaw = '';
+      STATE.cal = inp.cal || 'solar'; STATE.leap = !!inp.leap;
+      STATE.hour = (typeof inp.hour === 'number') ? inp.hour : null; STATE.hourSet = true; STATE.hourAcc = inp.hourAcc || 'exact';
+      STATE.partner = { raw: '', y: pp.y || null, m: pp.m || null, d: pp.d || null, set: !!pp.set, skipped: !!pp.skipped, hour: (typeof pp.hour === 'number') ? pp.hour : null, hourSet: !!pp.hourSet };
+      STATE.question = inp.question || ''; STATE.questionSet = true; STATE.questionNote = ''; STATE.qError = ''; STATE.nameError = '';
+      STATE.situ = inp.situ || {}; STATE.situSet = true;
+      var ctx = ctxFromState();
+      if (!ctx) { toast('결제 기록을 여는 데 문제가 생겼습니다. 다시 시작해 주십시오'); return true; }
+      CTX = ctx; CARD_UNROLLED = false; SEL_NO = 0; JUST_OPENED = 0; SHARE_IDX = 0; SHARE_NAME_ON = false;
+      if (pend.target === 'full') {
+        ctx.open.full = true;
+      } else if (pend.target === 'single' && pend.no && !isFullOnlyNo(pend.no)) {
+        ctx.open.single = singleNosOf(ctx).concat([+pend.no]).sort(function (a, b) { return a - b; });
+        JUST_OPENED = +pend.no; ctx.__v38Last = +pend.no;
+        if (lockedNos(ctx).length === 0) ctx.open.full = true;
+      } else if (pend.target === 'talisman') {
+        ctx.open.talisman = true;
+      } else if (pend.target === 'intro') {
+        ctx.open.introNo = introNo(ctx); ctx.open.intro = true;
+      }
+      orderSave(ctx);
+      saveCurrent(ctx);
+      navigate('result');
+      if (pend.target === 'full' || pend.target === 'single') askAI(ctx);
+      if (pend.target === 'talisman') toast(won(CONFIG.PRICING.talisman.price) + ' · 부적을 열었습니다. 잠금화면에 걸어 두세요');
+      return true;
+    }
+    toast('결제가 완료되었습니다');
+    return true;
   }
 
   /* 실시간 AI 풀이 — 설정이 없거나 응답이 없으면 조용히 로컬 정밀 엔진 그대로 둔다 */
@@ -4124,9 +4228,16 @@
     copyText(bjGiftUrl(id, nm, ws), '부적 링크를 복사했습니다. 카톡에 붙여 넣으십시오', null);
   }
 
-  /* 데모 결제 — 시안에서는 결제 즉시 봉인이 풀린다 (실서비스는 PG 결제 후 같은 플래그를 켠다) */
+  /* v56.6 — 부적 한 장 9,900원: 포트원 테스트 결제창을 거친 뒤에만 봉인을 연다 */
   function bjBuyOne(id) {
     if (bjHas(id)) return;
+    if (!TAL8[id]) return;
+    startPay({ name: '사주서당 부적 한 장', amount: bjPr().one },
+      { kind: 'bujeok', id: id },
+      function () { doBjBuyOne(id); });
+  }
+  function doBjBuyOne(id) {
+    if (!TAL8[id] || bjHas(id)) return;
     bjOpenIds([id]);
     renderBujeok({ id: id });
     toast(won(bjPr().one) + ' · ' + TAL8[id].ko + ' 봉인을 풀었습니다. 잠금화면에 걸어 두세요');
@@ -4808,6 +4919,8 @@
     else if (r.v === 'bujeok') { renderBujeok(r); }
     else { if (r.k) STATE.lpKey = r.k; renderView(r.v); }
     try { history.replaceState({ v: r.v, k: r.k }, '', location.href); } catch (e) { }
+    /* v56.6 — 모바일 결제 리다이렉트 복귀(?pay_return=1&paymentId=…)면 이어서 연다 */
+    try { resumePayReturn(); } catch (e) { }
   }
   document.addEventListener('DOMContentLoaded', boot);
   if (document.readyState !== 'loading') boot();
