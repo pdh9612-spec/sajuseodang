@@ -6,6 +6,20 @@
 
 ---
 
+## v56.7 (2026-12-27) — 고객센터 이메일 sajuseodang.official@gmail.com 통일 · 카카오톡 채널 문의(@sajuseodang) 추가
+
+> **바로 보기(캐시 회피)**: `https://sajuseodang.kr/?v=567` (`gh-pages` `784cc83` · `main` `5bcf525` · PR #9 `fix/contact-email-official` rebase 머지 · 브랜치 커밋 `a66556f`)
+> 사용자 지시(2026-12-27): "ㅇㅇ사이트더 그걸로 통일해" — 고객센터 이메일을 `sajuseodang.official@gmail.com`으로 통일. 같은 날 개설한 카카오톡 채널 `@sajuseodang`(`https://pf.kakao.com/_YxebkX`)의 1:1 문의 링크(`https://pf.kakao.com/_YxebkX/chat`)를 푸터·약관 3페이지에 추가. PR #1·#4·#5 미접촉, `origin/main` `0749dd5`에서 분기.
+
+- **고객센터 이메일 통일**: `app.js` `CONFIG.BIZ.email` · `terms.html` 사업자 정보 · `privacy.html` §11 문의처·사업자 정보(2곳) · `refund.html` §4 환불 신청 방법·사업자 정보(2곳) · `README.md` v56.6 기록 2곳 — `sajuseodang@gmail.com` → `sajuseodang.official@gmail.com` (구 이메일 0건).
+- **카카오톡 1:1 문의 링크**: `CONFIG.BIZ.kakao = 'https://pf.kakao.com/_YxebkX/chat'` · `kakaoId = '@sajuseodang'`. `footHtml()` 문의 줄에 `카카오톡 문의 @sajuseodang` 링크(`target="_blank" rel="noopener noreferrer"`) — 홈·LP·결과지·부적소 공통 푸터. `styles.css` `.foot-info a` 링크 스타일 2줄 추가(기존 디자인 유지). 약관 3페이지 사업자 정보/문의처에 `카카오톡 문의 | @sajuseodang` 행 병기, `refund.html` §4 환불 신청 방법에도 `카카오톡(@sajuseodang)` 링크 추가.
+- **캐시**: `index.html` `app.js?v=77→78` · `styles.css?v=58→59`. 버전 쿼리 `?v=567`.
+- **검증(Playwright 390×844 iPhone UA · 로컬→라이브 `https://sajuseodang.kr/?v=567`)**: 홈·결과지 푸터 `sajuseodang.official@gmail.com` 노출 · 구 `sajuseodang@gmail.com` 0건 · `카카오톡 문의 @sajuseodang` 링크 1개(`href=https://pf.kakao.com/_YxebkX/chat` · `target=_blank` · `rel="noopener noreferrer"`) · 약관 3페이지 200·이메일·카카오톡 링크 정상 · 가로 넘침 0 · 콘솔/페이지/HTTP 에러 0 · `HYPay.available()` true(storeId `store-0df236fa-0abd-43b6-97bd-416a3cf75a51` · channelKey `channel-key-8fbaf204-ef3a-4d8d-8457-189b2841c598` 그대로) · OG/Twitter 메타 12개 그대로 · 로컬=라이브 sha256 일치(`app.js` `8396071c18fe` · `styles.css` `27476bd83bd7` · `index.html` `b765e8074ffd`).
+- **Draft PR 기록(무접촉)**: PR #1·#4·#5 브랜치에 `sajuseodang@gmail.com` 0건. 다만 세 브랜치 모두 더 이전 값 `pdh9612@gmail.com`이 `app.js`·약관 3페이지·README에 남아 있고, PR #5는 새 SEO 페이지(`2027/`·`manse/`·`today/`)·`tools/build-seo.mjs`에도 같은 값이 있다 — 나중에 머지하면 옛 이메일이 되살아나므로 머지 전 최신 `main` 반영(리베이스) 필요.
+- **산출물**: `deliverables/사주서당-이메일-카톡통일-2026-12-27/` — `live_home_390x844.png` · `live_home_footer_390x844.png` · `live_result_390x844.png` · `live_result_footer_390x844.png` · `live_terms.png` · `live_privacy.png` · `live_refund.png` · `report.json`.
+
+---
+
 ## v56.6 (2026-12-27) — 포트원(PortOne) V2 테스트모드 결제모듈 연동 · 고객센터 이메일 sajuseodang.official@gmail.com 통일
 
 > **바로 보기(캐시 회피)**: `https://sajuseodang.kr/?v=566` (`gh-pages` `93adfd5` · `main` `222cd9f` · PR #8 `feat/portone-test-mode` rebase 머지 · 브랜치 커밋 `21a210d`)
