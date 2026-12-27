@@ -50,7 +50,9 @@
       mailorder: '2026-서울마포-3222', // 통신판매업 신고번호 — 2026-12-23 반영
       addr: '서울특별시 마포구 마포대로 73, 1714호(도화동, 에스케이허브그린)', // 사업장 주소 (도로명 + 상세)
       tel: '02-716-7778',    // 고객센터 유선번호 (휴대폰 불가) — 2026-12-22 반영
-      email: 'sajuseodang@gmail.com', // 고객센터 이메일 — 2026-12-26 확정, PG 심사 제출 정보와 통일
+      email: 'sajuseodang.official@gmail.com', // 고객센터 이메일 — 2026-12-27 sajuseodang.official@gmail.com로 통일, PG 심사 제출 정보와 일치
+      kakao: 'https://pf.kakao.com/_YxebkX/chat', // 카카오톡 1:1 문의 채널 — 2026-12-27 개설 (@sajuseodang · https://pf.kakao.com/_YxebkX)
+      kakaoId: '@sajuseodang', // 카카오톡 채널 검색용 아이디
       host: 'GitHub, Inc.'   // 호스팅 제공자 (전자상거래법 시행령 제11조의4)
     },
     /* 약관·정책 페이지 — 푸터에서 링크한다 */
@@ -1029,6 +1031,7 @@
     var subLine = [];
     if (b.tel) subLine.push('고객센터 ' + esc(b.tel));
     if (b.email) subLine.push('문의 ' + esc(b.email));
+    if (b.kakao) subLine.push('<a href="' + esc(b.kakao) + '" target="_blank" rel="noopener noreferrer">카카오톡 문의 ' + esc(b.kakaoId || '') + '</a>');
     if (b.host) subLine.push('호스팅 ' + esc(b.host));
     if (b.mailorder) subLine.push('통신판매업 ' + esc(b.mailorder));
     return '<footer class="foot">' +
