@@ -6,6 +6,22 @@
 
 ---
 
+## v56.6 (2026-12-27) — 포트원(PortOne) V2 테스트모드 결제모듈 연동 · 고객센터 이메일 sajuseodang@gmail.com 통일
+
+> **바로 보기(캐시 회피)**: `https://sajuseodang.kr/?v=566` (`gh-pages` `93adfd5` · `main` `222cd9f` · PR #8 `feat/portone-test-mode` rebase 머지 · 브랜치 커밋 `21a210d`)
+> 사용자 지시(2026-12-27): "구현해놔" / "걍 지금해 심사 빨리돼게" — 포트원 메일(`[PortOne] PG 계약에 필요한 테스트모드 설정 안내`, 12-27 10:01) 대응. PR #1·#4·#5 미접촉, `origin/main` `39b9075`에서 분기.
+
+- **포트원 콘솔(admin.portone.io · 유엑트)**: 테스트 채널 추가 — 「사주서당 테스트 나이스페이」 · (신)나이스정보통신 `nice_v2` · 환경 테스트 · 공용 테스트 MID `iamport00m` · 채널키 `channel-key-8fbaf204-ef3a-4d8d-8457-189b2841c598` · 상점 `store-0df236fa-0abd-43b6-97bd-416a3cf75a51`. 실연동 채널 0개 · 실과금 없음.
+- **`pay.js` (신규)**: `window.HYPay` — `PortOne.requestPayment({ storeId, channelKey, paymentId, orderName, totalAmount, currency:'KRW', payMethod:'CARD', redirectUrl: location.origin+location.pathname+'?pay_return=1' })`. 나이스페이 orderName 규칙(40바이트 이하, `% & | $ - + = [ ]` 불가)에 맞춘 `safeOrderName()`. 대기 주문은 sessionStorage `sajuseodang.pending_pay.v1`, 모바일 복귀 쿼리(paymentId·code)는 `takeRedirectResult()`로 읽는다.
+- **`app.js`**: 결제 버튼 5곳(한 장 1,990원 · 남은 장 전부 9,900/7,910원 · 맞춤 부적 9,900원 · 부적소 한 장 9,900원 · 레거시 intro) → `startPay()` → **결제 성공 콜백에서만** 해금. 취소·실패는 토스트만 띄우고 잠금 유지. 모바일 리다이렉트 복귀 `resumePayReturn()`(boot)으로 결과지 복원·해금. `orderSave` 입력 스냅샷은 `payInputSnapshot()` 공유. `app.js?v=77`.
+- **`index.html`**: `https://cdn.portone.io/v2/browser-sdk.js` · `pay.js?v=1` 로드.
+- **고객센터 이메일**: `CONFIG.BIZ.email`·`terms.html`·`privacy.html`·`refund.html` `pdh9612@gmail.com` → `sajuseodang@gmail.com` (2026-12-26 확정값으로 통일).
+- **검증(Playwright)**: 로컬·라이브 390×844 iPhone UA — 결과지 05장 「선택한 05장 먼저 보기 · 1,990원에 펼치기」 클릭 → 나이스페이 테스트 결제창 `https://web.nicepay.co.kr/v3/smart/nPayment.jsp` 이동(상품명 「사주서당 재물운 05장」 1,990원) / PC 1280×900 iframe(`checkout-service.prod.iamport.co` → `https://web.nicepay.co.kr/v3/webstd/nPayment.jsp`, 789×819) 열림. 성공·취소·실패 콜백 모의(해금/유지·토스트) 및 redirect 복귀 시뮬레이션(`?pay_return=1&paymentId=…`) 복원 확인. 홈 OG/Twitter 12·5종목 LP·약관 3페이지 200·콘솔/페이지/HTTP 에러 0·가로 넘침 0·`pay.js`·`app.js` 로컬=라이브 sha256 일치(`34a63878bec5`·`fe0d372431aa`).
+- **산출물**: `deliverables/사주서당-포트원-테스트모드-2026-12-27/` — `live_nicepay_test_mobile_390x844.png` · `live_nicepay_test_desktop_iframe_1280x900.png` · `live_home_390x844.png` · `live_lp_{wealth,love,match,newyear,relation}_390x844.png` · `report.json`.
+- **남은 것**: 실결제 전환 시 실연동 채널키 교체 + 서버 결제 조회 검증, 토스페이먼츠 테스트 채널은 미생성(현재 심사 주 경로인 나이스페이로 구현).
+
+---
+
 ## v56.4 (2026-12-26) — 「필순」 v2.1.1 라이브 배포: 도화 낭자 로딩 한마디 호칭(도련님/아가씨) 제거
 
 > **바로 보기(캐시 회피)**: `https://sajuseodang.kr/?v=564` (`gh-pages` `5c36b68` · `main` `6c5b0a4` · PR #6 `feat/loading-pilsun` rebase 머지 · 브랜치 커밋 `c0561cb`)
